@@ -1,0 +1,104 @@
+:host {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  height: 100%;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  overflow: auto;
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+
+  button {
+    padding: 7px 10px;
+    font: inherit;
+    text-align: left;
+    color: #475569;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+
+    &:hover {
+      background: #e2e8f0;
+    }
+
+    &.selected {
+      font-weight: 600;
+      color: #1d4ed8;
+      background: #dbeafe;
+    }
+  }
+}
+
+article {
+  padding: 16px 24px 24px;
+  overflow: auto;
+  line-height: 1.55;
+  color: #334155;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: #1e293b;
+}
+
+h3 {
+  margin: 20px 0 6px;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+p {
+  margin: 0 0 10px;
+}
+
+ol,
+ul {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+
+li {
+  margin-bottom: 4px;
+}
+
+figure {
+  margin: 12px 0 16px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+// En una ventana estrecha, el índice pasa arriba.
+@media (max-width: 640px) {
+  :host {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  nav {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+
+    button {
+      flex: none;
+    }
+  }
+}

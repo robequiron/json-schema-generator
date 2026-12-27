@@ -1,0 +1,83 @@
+@use '../theme';
+
+.hint {
+  margin: 0;
+  color: theme.$text-muted;
+}
+
+.error {
+  @include theme.message(#991b1b, #fee2e2, #ef4444);
+}
+
+.warning {
+  @include theme.message(#92400e, #fffbeb, #f59e0b);
+}
+
+.detail-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: theme.$label;
+}
+
+.toggle {
+  @include theme.toggle;
+  font-size: 13px;
+  font-weight: 600;
+  color: theme.$label;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+
+  button {
+    @include theme.button;
+  }
+
+  .remove:enabled {
+    color: #b91c1c;
+  }
+
+  .remove:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.open-definition {
+  @include theme.button;
+  align-self: flex-start;
+}
+
+@include theme.primeng;
+
+textarea.json {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}

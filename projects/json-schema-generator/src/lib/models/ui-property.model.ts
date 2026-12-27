@@ -1,0 +1,42 @@
+import { JsgFieldType } from './field.model';
+import { JsgValue } from './rule.model';
+
+/**
+ * Control con el que se edita una propiedad de `x-ui`, y tipo de su valor:
+ * - `text` y `textarea`: texto
+ * - `number`: número
+ * - `boolean`: casilla; solo se guarda `true`
+ * - `select`: uno de los valores de `options`
+ * - `list`: lista de textos
+ * - `json`: cualquier valor JSON, escrito a mano
+ */
+export type JsgUiControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'list' | 'json';
+
+/** Opción de una propiedad de tipo `select`. */
+export interface JsgUiOption {
+  /** Texto que se ve en el desplegable. */
+  label: string;
+  /** Valor que se guarda. */
+  value: JsgValue;
+}
+
+/** Propiedad personalizada que la aplicación permite configurar en el `x-ui` de cada campo. */
+export interface JsgUiProperty {
+  /** Clave dentro de `x-ui`. No se puede repetir. */
+  name: string;
+  /** Control para editarla. */
+  control: JsgUiControl;
+  /** Título del control. Si falta, se usa `name`. */
+  label?: string;
+  /** Explicación que sale debajo del título. */
+  help?: string;
+  /** Texto de ejemplo del control vacío. */
+  placeholder?: string;
+  /** Solo para `select`: valores que se pueden elegir. */
+  options?: JsgUiOption[];
+  /** Tipos de campo en los que se puede usar. Si falta, en todos. */
+  fieldTypes?: JsgFieldType[];
+}
+
+/** Valores de `x-ui` de un campo, por nombre de propiedad. Tienen que poder guardarse como JSON. */
+export type JsgUiValues = Record<string, unknown>;

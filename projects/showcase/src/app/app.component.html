@@ -1,0 +1,93 @@
+<header class="toolbar">
+  <h1>JSON Schema <small>generador 2020-12</small></h1>
+  <!-- En la aplicación de escritorio, el menú Archivo es el de la barra de menús del sistema. -->
+  <div class="menu" *ngIf="!desktop" (click)="$event.stopPropagation()">
+    <button type="button" [attr.aria-expanded]="isFileMenuOpen" (click)="isFileMenuOpen = !isFileMenuOpen">Archivo</button>
+    <div class="menu__options" *ngIf="isFileMenuOpen">
+      <button type="button" (click)="runFileAction('new')">Nuevo JSON</button>
+      <button type="button" (click)="runFileAction('open')">Cargar JSON…</button>
+      <hr>
+      <button type="button" (click)="runFileAction('save')">Guardar</button>
+      <button type="button" (click)="runFileAction('saveAs')">Guardar como…</button>
+      <hr>
+      <button type="button" (click)="runFileAction('closeFile')">Cerrar fichero</button>
+    </div>
+    <input #fileInput type="file" accept=".json,application/json" multiple hidden (change)="onFilesSelected($event)">
+  </div>
+  <button type="button" (click)="loadExample()">Cargar ejemplo</button>
+  <span class="sep"></span>
+  <button type="button" (click)="openDialog = 'usage'">Cómo se usa</button>
+  <button type="button" (click)="openDialog = 'events'">Eventos</button>
+  <button type="button" (click)="openDialog = 'help'">Ayuda</button>
+  <select
+    #fileSelect
+    class="file"
+    aria-label="Fichero que se está editando"
+    [disabled]="isBusy"
+    [title]="file.path || 'Cambiar de fichero'"
+    (change)="selectFile(+fileSelect.value)"
+  >
+    <option *ngFor="let option of files; trackBy: trackFile" [value]="option.id" [selected]="option === file" [title]="option.path || option.name">
+      {{ option.name }}{{ hasUnsavedChanges(option) ? ' ● sin guardar' : '' }}
+    </option>
+  </select>
+  <span class="spacer"></span>
+  <span class="status">&#64;robequiron/json-schema-generator</span>
+</header>
+
+<p class="file-error" role="alert" *ngIf="fileError">
+  <span>{{ fileError }}</span>
+  <button type="button" (click)="fileError = null">Cerrar</button>
+</p>
+
+<p class="file-error" role="alert" *ngIf="!isRemembered && !fileError">
+  <span>El navegador no puede recordar los ficheros abiertos: guarda los cambios antes de cerrar.</span>
+</p>
+
+<main>
+  <jsg-json-schema-generator
+    [fields]="file.document.fields"
+    [rules]="file.document.rules"
+    [definitions]="file.document.definitions"
+    [definitionFiles]="definitionFiles"
+    [ui]="file.document.ui"
+    [rootKeywords]="file.document.rootKeywords"
+    [uiProperties]="uiProperties"
+    (fieldsChange)="onDocumentChange('fieldsChange', { fields: $event })"
+    (rulesChange)="onDocumentChange('rulesChange', { rules: $event })"
+    (definitionsChange)="onDocumentChange('definitionsChange', { definitions: $event })"
+    (definitionOpen)="openDefinition($event)"
+    (uiChange)="onDocumentChange('uiChange', { ui: $event })"
+    (schemaChange)="log('schemaChange', $event)"></jsg-json-schema-generator>
+</main>
+
+<div class="overlay" *ngIf="openDialog" (click)="closeDialog()">
+  <div
+    class="overlay__panel"
+    [class.overlay__panel--help]="openDialog === 'help'"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dialog-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="overlay__header">
+      <strong id="dialog-title">{{ dialogTitles[openDialog] }}</strong>
+      <span class="spacer"></span>
+      <span class="hint">Esc para cerrar</span>
+      <button type="button" (click)="closeDialog()">Cerrar</button>
+    </header>
+    <app-help-manual *ngIf="openDialog === 'help'"></app-help-manual>
+    <div class="overlay__body" *ngIf="openDialog !== 'help'">
+      <pre *ngIf="openDialog === 'usage'">{{ templateCode }}</pre>
+      <ng-container *ngIf="openDialog === 'events'">
+        <p class="hint" *ngIf="!events.length">Edita una propiedad para ver los eventos.</p>
+        <ol class="events" *ngIf="events.length">
+          <li *ngFor="let event of events; trackBy: trackEvent">
+            <strong>{{ event.output }}</strong>
+            <code [title]="event.payload">{{ event.payload }}</code>
+          </li>
+        </ol>
+      </ng-container>
+    </div>
+  </div>
+</div>

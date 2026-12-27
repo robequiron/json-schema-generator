@@ -1,0 +1,484 @@
+import { HelpSection } from '../models/help-section.model';
+
+/** Contenido del manual de ayuda. Para ampliarlo se añade una sección, o un bloque a una que ya existe. */
+export const HELP_SECTIONS: HelpSection[] = [
+  {
+    id: 'primeros-pasos',
+    title: 'Primeros pasos',
+    blocks: [
+      {
+        text:
+          'Con esta aplicación se crea un JSON Schema sin escribirlo a mano: se dibuja en el mapa y se rellena ' +
+          'en un formulario.',
+        image: { file: 'pantalla.png', caption: 'El mapa a la izquierda, el detalle a la derecha y el JSON Schema abajo.' },
+      },
+      {
+        heading: 'Crear un esquema',
+        steps: [
+          'Elige **Archivo > Nuevo JSON**.',
+          'Pulsa **Añadir propiedad**. La propiedad nueva sale en el mapa, ya seleccionada.',
+          'Escribe su nombre y elige su tipo en el panel de la derecha. Los cambios se aplican al escribir.',
+          'Repite con el resto de propiedades.',
+          'Elige **Archivo > Guardar**.',
+        ],
+        notes: ['Para ver uno ya hecho, pulsa **Cargar ejemplo**.'],
+      },
+    ],
+  },
+  {
+    id: 'ficheros',
+    title: 'Ficheros',
+    blocks: [
+      {
+        text:
+          'Puedes tener varios ficheros abiertos. El selector de la barra de arriba sirve para pasar de uno a ' +
+          'otro y señala los que están **sin guardar**.',
+      },
+      {
+        heading: 'Menú Archivo',
+        notes: [
+          '**Nuevo JSON** añade un esquema vacío.',
+          '**Cargar JSON…** abre uno o varios ficheros.',
+          '**Guardar** escribe en el fichero en la aplicación de escritorio. En el navegador, lo descarga.',
+          '**Guardar como…** guarda una copia y sigue con ella. En el navegador, descarga el fichero.',
+          '**Cerrar fichero** lo quita del selector. No borra nada del ordenador.',
+        ],
+      },
+      {
+        heading: 'Qué se recuerda',
+        text:
+          'Los ficheros abiertos siguen ahí al volver a entrar, también con los cambios sin guardar. Para que ' +
+          'lleguen a los ficheros del ordenador hay que guardarlos.',
+      },
+    ],
+  },
+  {
+    id: 'mapa',
+    title: 'Mapa',
+    blocks: [
+      {
+        text:
+          'El nodo azul es el esquema completo, y cada propiedad es un nodo. Su tipo se lee en la línea, y un ' +
+          'asterisco indica que es requerida.',
+      },
+      {
+        heading: 'Trabajar con las propiedades',
+        notes: [
+          '**Editar:** pulsa el nodo y se abre su formulario.',
+          '**Añadir una dentro de otra:** pulsa el **+** que sale al pasar el ratón por un objeto o un array de ' +
+            'objetos, o **Añadir hija** en el panel.',
+          '**Cambiar el orden:** arrastra el nodo arriba o abajo. Una línea azul señala dónde quedará, y ' +
+            '**Esc** lo cancela.',
+          '**Eliminar:** pulsa **Eliminar** en el panel. Se borra también lo que cuelga de ella, y no pide confirmación.',
+        ],
+      },
+      {
+        heading: 'Moverse por el mapa',
+        notes: [
+          'Arrastra el fondo para moverte y usa la rueda del ratón para acercar o alejar.',
+          'El círculo a la derecha de un nodo pliega o despliega su rama.',
+          'La lupa busca por nombre.',
+        ],
+      },
+      { text: 'Si dos propiedades del mismo nivel se llaman igual, se ven en rojo: en el esquema solo sale la última.' },
+    ],
+  },
+  {
+    id: 'detalle',
+    title: 'Detalle del campo',
+    blocks: [
+      {
+        text:
+          'Es el formulario de la propiedad seleccionada. Las opciones cambian según el tipo, y las que se ' +
+          'dejan vacías no salen en el esquema.',
+      },
+      {
+        heading: 'Lo principal',
+        notes: [
+          '**Nombre:** la clave en el JSON.',
+          '**Tipo:** texto (string), número (number o integer), sí o no (boolean), objeto (object), ' +
+            'lista (array) y otros.',
+          '**Requerido:** hay que ponerla siempre.',
+          '**Título:** el nombre que se ve en el formulario.',
+          '**Descripción:** una explicación.',
+          '**Valores permitidos:** una lista cerrada. Escribe cada valor y pulsa **Enter**.',
+        ],
+      },
+      {
+        heading: 'Más opciones',
+        text:
+          'Son las opciones menos usadas y están plegadas. Entre paréntesis pone cuántas tienes en uso. Las de la imagen ' +
+          'dan información sobre el campo, pero no cambian qué datos son válidos.',
+        image: { file: 'mas-opciones.png', caption: 'A la derecha, un ejemplo escrito. A la izquierda, cómo sale en el esquema.' },
+        notes: [
+          '**Texto de ejemplo:** valores de muestra para quien lea el esquema. Escribe cada uno y pulsa **Enter**.',
+          '**Solo lectura:** el valor lo pone el sistema y no se debe cambiar, como un identificador.',
+          '**Solo escritura:** el valor se envía, pero no se vuelve a enseñar, como una contraseña.',
+          '**Obsoleto:** el campo sigue valiendo, pero no se debe usar en configuraciones nuevas.',
+          'Solo lectura y solo escritura se contradicen: marca solo una.',
+        ],
+      },
+      {
+        text:
+          'De estas cuatro, Widget Generator solo usa **Obsoleto**. Las demás quedan en el esquema, pero no cambian ' +
+          'el formulario.',
+      },
+      {
+        text:
+          'En los números y en los objetos salen además otros límites, como el múltiplo o el mínimo y el máximo de ' +
+          'propiedades. Esos sí cambian qué datos son válidos.',
+      },
+      {
+        heading: 'Campo obsoleto (deprecated)',
+        text: 'Márcalo cuando un campo se vaya a dejar de usar, pero haya configuraciones que todavía lo tengan.',
+        steps: [
+          'Selecciona el campo y abre **Más opciones**.',
+          'Marca **Obsoleto**. En el esquema sale como "deprecated": true.',
+          'Si quieres, escribe el motivo en **Propiedades x-ui > Aviso**, por ejemplo qué campo usar en su lugar.',
+        ],
+      },
+      {
+        text: 'En Widget Generator sale un icono naranja junto al nombre:',
+        image: { file: 'obsoleto-resultado.png', caption: 'El campo Método HTTP, marcado como obsoleto.' },
+        notes: [
+          'Al pasar el ratón por el icono se lee el **Aviso**. Si no has escrito ninguno, pone «Propiedad obsoleta: ' +
+            'evita usarla en configuraciones nuevas».',
+          'El campo se puede seguir rellenando, y el JSON sigue siendo válido.',
+          'El **Aviso** solo se ve si el campo está marcado como obsoleto.',
+          'En los objetos y las listas, el icono sale también en el árbol de la izquierda.',
+        ],
+      },
+      {
+        heading: 'Un campo con varios tipos',
+        text:
+          'Elige **varios tipos (oneOf)** en **Tipo**. Cada tipo que admite cuelga del campo en el mapa y se ' +
+          'edita como un campo más.',
+      },
+    ],
+  },
+  {
+    id: 'campo-texto',
+    title: 'Campo de texto (string)',
+    blocks: [
+      {
+        text: 'Este es el formulario de un campo de tipo **string**. Solo hace falta rellenar el nombre: lo demás es opcional.',
+        image: { file: 'campo-texto.png', caption: 'Un campo requerido que solo admite tres valores.' },
+      },
+      {
+        heading: 'Qué es cada opción',
+        notes: [
+          '**Nombre:** la clave en el JSON. En la imagen, name.',
+          '**Tipo:** string. Al cambiarlo se borran el valor por defecto y los ejemplos.',
+          '**Requerido:** si está marcado, el JSON no es válido sin este campo.',
+          '**Título:** el nombre que se ve en el formulario.',
+          '**Descripción:** una explicación para quien lo rellena.',
+          '**Valores permitidos (enum):** la lista cerrada de valores. Se explica más abajo.',
+          '**Valor por defecto:** el que se propone al empezar. Si hay valores permitidos, pon uno de ellos.',
+          '**Longitud mínima y máxima:** cuántos caracteres puede tener.',
+          '**Patrón (regex):** la forma que tiene que tener el texto, con una expresión regular.',
+          '**Formato:** un tipo de texto conocido, como email, date o uri.',
+        ],
+      },
+      {
+        heading: 'Cómo queda en Widget Generator',
+        image: { file: 'campo-texto-resultado.png', caption: 'Un campo de texto, con un valor ya escrito.' },
+        notes: [
+          'Arriba sale el **título** y, entre paréntesis, el **nombre**. Sin título, sale solo el nombre.',
+          'Debajo sale la **descripción**.',
+        ],
+      },
+      {
+        heading: 'Valores permitidos (enum)',
+        text: 'Úsalos cuando el campo solo admite unos valores concretos.',
+        steps: ['Escribe un valor y pulsa **Enter**.', 'Repite con los demás.', 'Para quitar uno, pulsa su **x**.'],
+        image: { file: 'valores-permitidos.png', caption: 'Tres valores permitidos.' },
+        notes: ['Escríbelos exactamente como tienen que salir en el JSON: las mayúsculas y los guiones cuentan.'],
+      },
+      {
+        text: 'En Widget Generator, el campo pasa a ser un desplegable con esos valores:',
+        image: { file: 'valores-permitidos-resultado.png', caption: 'El mismo campo en Widget Generator, con widget-list elegido.' },
+        notes: [
+          'El asterisco rojo indica que el campo es **requerido**.',
+          'En una configuración nueva sale elegido el **valor por defecto**.',
+        ],
+      },
+      {
+        heading: 'Ejemplo de patrón',
+        text: 'Con ^PED-[0-9]+$ solo valen textos como PED-1024: empiezan por PED- y siguen con números.',
+      },
+      {
+        heading: 'A tener en cuenta',
+        notes: [
+          'Si hay valores permitidos, no hacen falta la longitud, el patrón ni el formato.',
+          'El formato es informativo: depende de cada validador que lo compruebe o no.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'propiedades-libres',
+    title: 'Objeto con propiedades libres',
+    blocks: [
+      {
+        text:
+          'Sirve para que quien rellena el formulario en Widget Generator añada sus propias propiedades, además de ' +
+          'las que ya tiene el objeto. En el ejemplo es extraInputComponent.',
+      },
+      {
+        heading: 'Configurarlo',
+        steps: [
+          'Selecciona el objeto en el mapa.',
+          'En **Otras propiedades, además de las definidas**, elige **Solo string**.',
+          'Más abajo, en **Propiedades x-ui**, busca **Control especial** y elige **Pares de propiedad y valor (objetos)**.',
+        ],
+        image: { file: 'propiedades-libres.png', caption: 'El objeto seleccionado en el mapa y su control especial.' },
+      },
+      {
+        heading: 'Títulos de las columnas',
+        text: 'Al final de **Propiedades x-ui** puedes cambiar los títulos de las dos columnas de los pares.',
+        image: { file: 'propiedades-libres-columnas.png', caption: 'Las columnas se llamarán Input y Valor.' },
+      },
+      {
+        heading: 'Propiedades predefinidas',
+        text:
+          'Las propiedades que añadas al objeto en el mapa se ofrecen ya hechas, para no tener que escribir su nombre.',
+        image: { file: 'propiedades-libres-mapa.png', caption: 'El objeto tiene idWidget, wcTitle y headerActions.' },
+        notes: [
+          'Las de texto, número o sí y no se rellenan como un par. Aquí, idWidget y wcTitle.',
+          'Las listas y los objetos se rellenan con su propio formulario. Aquí, headerActions.',
+        ],
+      },
+      {
+        heading: 'Cómo queda en Widget Generator',
+        text:
+          'El objeto sale como un botón con una llave, debajo de los campos. Mientras no tenga ninguna propiedad, no ' +
+          'aparece en el JSON.',
+        image: { file: 'propiedades-libres-resultado.png', caption: 'A la izquierda, el JSON. A la derecha, el botón del objeto.' },
+      },
+      {
+        text: 'Al pulsar el botón se abren los pares:',
+        image: { file: 'propiedades-libres-pares.png', caption: 'Dos pares, idWidget y color, y debajo la lista headerActions.' },
+        notes: [
+          '**Añadir par** añade una propiedad con el nombre que quieras.',
+          '**Predefinidos** ofrece las propiedades simples del objeto que aún no se han añadido.',
+          'La papelera quita una propiedad.',
+        ],
+      },
+      {
+        heading: 'Rellenar una lista',
+        steps: [
+          'Pulsa la lista, debajo de los pares.',
+          'Pulsa **Añadir elemento**.',
+          'Rellena sus campos. Para añadir otro, vuelve a la lista o pulsa su **+** en el árbol de la izquierda.',
+        ],
+        image: { file: 'propiedades-libres-elemento.png', caption: 'El primer elemento de headerActions.' },
+      },
+      {
+        heading: 'Si no deja añadir propiedades',
+        text:
+          'Revisa el **Control especial**. Si está vacío o tiene otro valor, Widget Generator enseña solo las ' +
+          'propiedades definidas en el objeto.',
+      },
+    ],
+  },
+  {
+    id: 'lista-varios-tipos',
+    title: 'Lista con elementos de varios tipos',
+    blocks: [
+      {
+        text:
+          'Sirve para una lista en la que cada elemento puede ser de un tipo distinto. En el ejemplo, cada elemento de ' +
+          'columns es un campo suelto (un objeto) o un array de campos.',
+      },
+      {
+        heading: '1. Elegir varios tipos',
+        steps: [
+          'Selecciona la lista en el mapa. Su **Tipo** es **array**.',
+          'En **Tipo de elemento**, elige **varios tipos (oneOf)**.',
+        ],
+        image: { file: 'lista-tipo-elemento.png', caption: 'La opción está en el desplegable Tipo de elemento.' },
+        notes: ['Lo que tenían los elementos se conserva como primera opción, y se añade otra.'],
+      },
+      {
+        heading: '2. Definir cada opción',
+        text: 'La lista pasa a ser un «array de varios tipos», y cada tipo que admite es una opción que cuelga de ella.',
+        steps: [
+          'Pulsa una opción en el mapa y elige **object** en **Tipo**: es el campo suelto.',
+          'Pulsa la otra y elige **array** en **Tipo** y **object** en **Tipo de elemento**: es el array de campos.',
+          'En cada una, pulsa **Añadir hija** para poner las propiedades del objeto.',
+        ],
+        image: { file: 'lista-nodo.png', caption: 'Las dos opciones de columns, cada una con su propiedad. Aquí ya tienen nombre.' },
+        notes: [
+          'Para añadir otra opción, selecciona la lista y pulsa **Añadir tipo**.',
+          'Si las dos opciones tienen los mismos campos, ponlos en una definición y úsala en ambas con **referencia ($ref)**.',
+          'Un elemento tiene que encajar en una sola opción. Si dos se parecen, sale un aviso.',
+        ],
+      },
+      {
+        heading: '3. Poner nombre a cada opción',
+        steps: [
+          'Pulsa la opción en el mapa: es el nodo que cuelga directamente de la lista.',
+          'Escribe su texto en **Nombre de la opción (title)**.',
+        ],
+        image: { file: 'lista-nombre-opcion.png', caption: 'Es el primer campo del panel de la opción.' },
+      },
+      {
+        text: 'El nombre sale en el nodo de la opción:',
+        image: { file: 'lista-opciones.png', caption: 'La opción seleccionada es «Nuevo array de campos».' },
+        notes: [
+          'El título de las propiedades que hay dentro, como nuevoCampo, es otra cosa: solo da nombre a ese campo.',
+        ],
+      },
+      {
+        heading: 'Cómo queda en Widget Generator',
+        text: 'Al pulsar el **+** de la lista se elige qué añadir, con el nombre de cada opción.',
+        image: { file: 'lista-menu.png', caption: 'Las dos opciones de columns.' },
+        notes: ['Si sale «Elemento», esa opción no tiene nombre.'],
+      },
+    ],
+  },
+  {
+    id: 'definiciones',
+    title: 'Definiciones',
+    blocks: [
+      { text: 'Una definición es un esquema con nombre que se escribe una vez y se usa en varios campos.' },
+      {
+        heading: 'Crear una y usarla',
+        steps: [
+          'Pulsa **Añadir definición** y rellénala como cualquier campo.',
+          'Selecciona el campo que la va a usar y elige el tipo **referencia ($ref)**.',
+          'Elige la definición en el desplegable.',
+        ],
+        notes: [
+          '**Editar la definición** lleva a su formulario.',
+          'Mientras la use algún campo, una definición no se puede eliminar.',
+        ],
+      },
+      {
+        heading: 'Convertir una propiedad en definición',
+        steps: [
+          'Pasa el ratón por el nodo de la propiedad en el mapa.',
+          'Pulsa el botón del enlace, al lado del **+**.',
+          'Lee el aviso, que dice cómo se va a llamar la definición, y pulsa **Convertir**.',
+          'La propiedad pasa a **Definiciones** con todo lo que tiene, y en su sitio queda una referencia.',
+          'Cambia el nombre de la definición si quieres: la referencia la sigue.',
+        ],
+        notes: [
+          'También vale para una opción de una lista de varios tipos.',
+          'El botón no sale en una definición, en un campo que ya es una referencia, ni en una propiedad cuyo valor ' +
+            'compara una regla.',
+        ],
+      },
+      {
+        heading: 'Definiciones de otro fichero',
+        text:
+          'Abre también el otro fichero. Sus definiciones salen en el mismo desplegable, con el nombre del ' +
+          'fichero al lado.',
+      },
+    ],
+  },
+  {
+    id: 'x-ui',
+    title: 'Propiedades x-ui',
+    blocks: [
+      {
+        text:
+          'Dicen cómo se enseña un campo en Widget Generator, por ejemplo su icono o su sección. No cambian qué ' +
+          'datos son válidos. Están debajo del detalle, y cada tipo de campo tiene las suyas.',
+      },
+      {
+        heading: 'Las más usadas',
+        notes: [
+          '**Icono:** la clase de PrimeIcons, por ejemplo pi pi-table.',
+          '**Texto de ejemplo:** se ve dentro del campo cuando está vacío.',
+          '**Orden:** los campos con un número menor salen antes.',
+          '**Sección:** agrupa campos. Los que tienen la misma sección salen juntos.',
+          '**Control especial:** cambia la forma de rellenar el campo, por ejemplo con un texto largo o con ' +
+            'pares de propiedad y valor.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'traducciones',
+    title: 'Campo con traducciones',
+    blocks: [
+      {
+        text:
+          'Sirve para un texto que se traduce, como la etiqueta de una columna. El campo guarda una clave, y debajo se ' +
+          'escribe su texto en cada idioma. En el ejemplo, el campo es label.',
+      },
+      {
+        heading: '1. Definir los idiomas',
+        steps: [
+          'Añade un campo de tipo **object** para las traducciones, por ejemplo i18n.',
+          'Dentro, añade otro **object** por cada idioma: es y en.',
+        ],
+        image: { file: 'traducciones-mapa.png', caption: 'i18n, con es y en, está dentro de config. El campo label usa sus idiomas.' },
+        notes: [
+          'Para ver y editar todas las traducciones juntas, elige en cada idioma **Pares de propiedad y valor** en ' +
+            '**Control especial**.',
+        ],
+      },
+      {
+        heading: '2. Configurar el campo',
+        steps: [
+          'Selecciona el campo que se traduce. Su **Tipo** es **string**.',
+          'En **Propiedades x-ui**, elige **Clave de traducción** en **Control especial**.',
+          'En **Ruta de las traducciones**, escribe el camino completo hasta el objeto de los idiomas, separado por puntos. ' +
+            'En el ejemplo es **config.i18n**.',
+        ],
+        notes: [
+          'La ruta empieza en el widget, no en el fichero ni en el campo. Si i18n no está dentro de nada, es solo i18n.',
+        ],
+      },
+      {
+        heading: 'Cómo queda en Widget Generator',
+        steps: ['Escribe la clave, por ejemplo label.name.', 'Escribe debajo su texto en cada idioma.'],
+        image: { file: 'traducciones-resultado.png', caption: 'La marca verde indica que ese idioma ya tiene texto.' },
+        notes: [
+          'En el campo se guarda la clave, y los textos, en config.i18n.es y config.i18n.en.',
+          'Los idiomas aparecen al escribir la clave. Si a uno le falta el texto, sale un aviso.',
+          'Dos campos con la misma clave comparten los textos.',
+          'Si cambias la clave, los textos de la anterior no se borran ni se copian a la nueva.',
+          'Si sale «No hay idiomas definidos», revisa la **Ruta de las traducciones**.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'reglas',
+    title: 'Reglas',
+    blocks: [
+      { text: 'Relacionan las propiedades de un mismo objeto. Se editan debajo del detalle, al seleccionar el objeto.' },
+      {
+        heading: 'Tipos de regla',
+        notes: [
+          '**Según el valor de otra propiedad:** si una propiedad tiene cierto valor, otras son obligatorias, ' +
+            'están prohibidas o solo se permiten en ese caso.',
+          '**Al menos una obligatoria:** hay que poner como mínimo una de varias.',
+          '**Exactamente una obligatoria:** hay que poner una de varias, y solo una.',
+        ],
+      },
+      { text: 'Un triángulo señala las reglas que no salen en el esquema. Al abrirlas se lee el motivo.' },
+    ],
+  },
+  {
+    id: 'json-schema',
+    title: 'JSON Schema',
+    blocks: [
+      {
+        text:
+          'El panel de abajo enseña el esquema que se va a guardar y se actualiza con cada cambio. Los iconos ' +
+          'de su barra lo ponen a todo el alto, a la mitad o lo ocultan.',
+      },
+      {
+        notes: [
+          'Pulsa una clave para abrir el formulario de esa propiedad.',
+          'Al pasar el ratón por una línea salen los botones para copiar su valor o su ruta. En la primera, se ' +
+            'copia el esquema completo.',
+        ],
+      },
+    ],
+  },
+];

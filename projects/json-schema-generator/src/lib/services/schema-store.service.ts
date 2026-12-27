@@ -1,0 +1,410 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, Observable, Subject, combineLatest } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+import { JsgDefinitionFile } from '../models/definition-file.model';
+import { JsgField, JsgFieldType } from '../models/field.model';
+import { JsgRule } from '../models/rule.model';
+import { JsgKeywords, JsgSchema } from '../models/schema.model';
+import { JsgUiProperty, JsgUiValues } from '../models/ui-property.model';
+import { StoreEdit } from '../models/store-edit.model';
+import { DEFAULT_DEFINITION_NAME, createDefinitionFrom, createReferenceTo } from '../utils/definition.utils';
+import { hasRepeatedName } from '../utils/field-map.utils';
+import { buildJsonSchema } from '../utils/json-schema.builder';
+import { findDefinitionUsers } from '../utils/reference.utils';
+import { isGroupRule, removeFieldFromRules } from '../utils/rule.utils';
+import { keepApplicableValues } from '../utils/ui-property.utils';
+import {
+  acceptsChildren,
+  addChildToTree,
+  convertFromItemOptions,
+  convertFromOptions,
+  convertToItemOptions,
+  convertToOptions,
+  createField,
+  createOption,
+  findAncestorIds,
+  findFieldById,
+  findSiblings,
+  hasOptions,
+  moveFieldInTree,
+  removeFieldFromTree,
+  replaceFieldInTree,
+  updateFieldInTree,
+} from '../utils/field-tree.utils';
+import { findFieldAtPointer } from '../utils/schema-pointer.utils';
+
+/**
+ * Única fuente de verdad del árbol de campos. Árbol, detalle y vista previa solo leen de aquí.
+ * Cada generador tiene la suya, para poder poner varios en la misma página.
+ */
+@Injectable()
+export class SchemaStoreService {
+  // 3. Variables públicas
+  /** Se van a cargar otros campos desde fuera. Se emite antes que `fields$`. */
+  public readonly loaded$: Observable<void>;
+  public readonly fields$: Observable<JsgField[]>;
+  /** Reglas entre las propiedades raíz. Las de cada objeto están en su campo. */
+  public readonly rules$: Observable<JsgRule[]>;
+  /** Definiciones reutilizables (`$defs`). */
+  public readonly definitions$: Observable<JsgField[]>;
+  /** Definiciones de otros ficheros. */
+  public readonly definitionFiles$: Observable<JsgDefinitionFile[]>;
+  /** Valores de `x-ui` de la raíz. Los de cada campo están en él. */
+  public readonly ui$: Observable<JsgUiValues>;
+  /** Propiedades de `x-ui` que la aplicación permite configurar. */
+  public readonly uiProperties$: Observable<JsgUiProperty[]>;
+  /** Palabras clave de la raíz que el editor no conoce. Se conservan tal cual. */
+  public readonly rootKeywords$: Observable<JsgKeywords>;
+  /** Solo los cambios que hace el usuario, no lo que se carga desde fuera. */
+  public readonly editedFields$: Observable<JsgField[]>;
+  public readonly editedRules$: Observable<JsgRule[]>;
+  public readonly editedUi$: Observable<JsgUiValues>;
+  public readonly editedDefinitions$: Observable<JsgField[]>;
+  /** Una vez por cambio del usuario, después de los anteriores. */
+  public readonly editedSchema$: Observable<JsgSchema>;
+  public readonly selectedId$: Observable<string | null>;
+  public readonly selectedField$: Observable<JsgField | null>;
+  public readonly schema$: Observable<JsgSchema>;
+
+  // 4. Variables privadas
+  private readonly loadedSubject = new Subject<void>();
+  private readonly fieldsSubject = new BehaviorSubject<JsgField[]>([]);
+  private readonly rulesSubject = new BehaviorSubject<JsgRule[]>([]);
+  private readonly definitionsSubject = new BehaviorSubject<JsgField[]>([]);
+  private readonly definitionFilesSubject = new BehaviorSubject<JsgDefinitionFile[]>([]);
+  private readonly uiSubject = new BehaviorSubject<JsgUiValues>({});
+  private readonly rootKeywordsSubject = new BehaviorSubject<JsgKeywords>({});
+  private readonly uiPropertiesSubject = new BehaviorSubject<JsgUiProperty[]>([]);
+  private readonly editedFieldsSubject = new Subject<JsgField[]>();
+  private readonly editedRulesSubject = new Subject<JsgRule[]>();
+  private readonly editedUiSubject = new Subject<JsgUiValues>();
+  private readonly editedDefinitionsSubject = new Subject<JsgField[]>();
+  private readonly editedSchemaSubject = new Subject<JsgSchema>();
+  private readonly selectedIdSubject = new BehaviorSubject<string | null>(null);
+
+  constructor() {
+    this.loaded$ = this.loadedSubject.asObservable();
+    this.fields$ = this.fieldsSubject.asObservable();
+    this.rules$ = this.rulesSubject.asObservable();
+    this.definitions$ = this.definitionsSubject.asObservable();
+    this.definitionFiles$ = this.definitionFilesSubject.asObservable();
+    this.ui$ = this.uiSubject.asObservable();
+    this.uiProperties$ = this.uiPropertiesSubject.asObservable();
+    this.rootKeywords$ = this.rootKeywordsSubject.asObservable();
+    this.editedFields$ = this.editedFieldsSubject.asObservable();
+    this.editedRules$ = this.editedRulesSubject.asObservable();
+    this.editedUi$ = this.editedUiSubject.asObservable();
+    this.editedDefinitions$ = this.editedDefinitionsSubject.asObservable();
+    this.editedSchema$ = this.editedSchemaSubject.asObservable();
+    this.selectedId$ = this.selectedIdSubject.asObservable();
+    this.selectedField$ = combineLatest([this.fields$, this.definitions$, this.selectedId$]).pipe(
+      map(([fields, definitions, selectedId]) =>
+        selectedId === null ? null : findFieldById([...fields, ...definitions], selectedId) ?? null,
+      ),
+    );
+    this.schema$ = combineLatest([this.fields$, this.rules$, this.ui$, this.rootKeywords$, this.definitions$]).pipe(
+      map(([fields, rules, ui, rootKeywords, definitions]) => buildJsonSchema(fields, rules, ui, rootKeywords, definitions)),
+    );
+  }
+
+  /** Sustituye todos los campos por otros y quita la selección. Si ya son los actuales, no hace nada. */
+  loadFields(fields: JsgField[]): void {
+    if (fields === this.fieldsSubject.value) {
+      return;
+    }
+    this.selectedIdSubject.next(null);
+    this.loadedSubject.next();
+    this.fieldsSubject.next(fields);
+  }
+
+  /** Sustituye las reglas de la raíz. */
+  loadRules(rules: JsgRule[]): void {
+    if (rules !== this.rulesSubject.value) {
+      this.rulesSubject.next(rules);
+    }
+  }
+
+  /** Sustituye las definiciones. */
+  loadDefinitions(definitions: JsgField[]): void {
+    if (definitions !== this.definitionsSubject.value) {
+      this.definitionsSubject.next(definitions);
+    }
+  }
+
+  loadDefinitionFiles(definitionFiles: JsgDefinitionFile[]): void {
+    this.definitionFilesSubject.next(definitionFiles);
+  }
+
+  /** Sustituye los valores de `x-ui` de la raíz. */
+  loadUi(ui: JsgUiValues): void {
+    if (ui !== this.uiSubject.value) {
+      this.uiSubject.next(ui);
+    }
+  }
+
+  /** Sustituye las palabras clave de la raíz que el editor no conoce. */
+  loadRootKeywords(rootKeywords: JsgKeywords): void {
+    this.rootKeywordsSubject.next(rootKeywords);
+  }
+
+  /** Cambia las propiedades de `x-ui` que se pueden configurar. No toca los valores de los campos. */
+  loadUiProperties(uiProperties: JsgUiProperty[]): void {
+    this.uiPropertiesSubject.next(uiProperties);
+  }
+
+  /** Cambia los valores de `x-ui` de un campo (null = raíz). */
+  updateUi(fieldId: string | null, ui: JsgUiValues | undefined): void {
+    if (fieldId === null) {
+      this.saveEdit({ ui: ui ?? {} });
+    } else {
+      this.updateField(fieldId, { ui });
+    }
+  }
+
+  /** Cambia las reglas de un objeto (null = raíz). */
+  updateRules(parentId: string | null, rules: JsgRule[]): void {
+    if (parentId === null) {
+      this.saveEdit({ rules });
+    } else {
+      this.updateField(parentId, { rules });
+    }
+  }
+
+  /** Añade un campo nuevo, o una opción si el padre es de varios tipos, y lo selecciona (padre null = raíz). */
+  addField(parentId: string | null): void {
+    const parent = parentId === null ? undefined : this.findField(parentId);
+    const siblings = parentId === null ? this.fieldsSubject.value : parent?.children ?? [];
+    const newField = parent && hasOptions(parent) ? createOption(siblings) : createField(siblings);
+    this.saveTree(parentId, (tree) => addChildToTree(tree, parentId, newField));
+    this.selectedIdSubject.next(newField.id);
+  }
+
+  /** Añade una definición y la selecciona. */
+  addDefinition(): void {
+    const definitions = this.definitionsSubject.value;
+    const newDefinition = createField(definitions, DEFAULT_DEFINITION_NAME);
+    this.saveEdit({ definitions: [...definitions, newDefinition] });
+    this.selectedIdSubject.next(newDefinition.id);
+  }
+
+  /**
+   * Indica si un campo se puede convertir en definición. No, si ya lo es o ya usa una, ni si una regla compara su
+   * valor: las reglas no comparan el de una referencia.
+   */
+  canConvertToDefinition(fieldId: string): boolean {
+    const field = this.findField(fieldId);
+    if (!field || field.type === 'ref' || this.isDefinition(fieldId)) {
+      return false;
+    }
+    const parentId = this.findAncestorIds(fieldId).pop();
+    const rules = parentId === undefined ? this.rulesSubject.value : this.findField(parentId)?.rules ?? [];
+    return !rules.some((rule) => !isGroupRule(rule) && rule.fieldId === fieldId);
+  }
+
+  /** Nombre que tendría la definición de un campo si se convierte, o null si no se puede. */
+  findConvertedName(fieldId: string): string | null {
+    const field = this.findField(fieldId);
+    return field && this.canConvertToDefinition(fieldId)
+      ? createDefinitionFrom(field, this.isOption(fieldId), this.definitionsSubject.value).name
+      : null;
+  }
+
+  /** Pasa un campo a las definiciones, deja en su sitio una referencia y selecciona la definición. */
+  convertToDefinition(fieldId: string): void {
+    const field = this.findField(fieldId);
+    if (!field || !this.canConvertToDefinition(fieldId)) {
+      return;
+    }
+    const definitions = this.definitionsSubject.value;
+    const newDefinition = createDefinitionFrom(field, this.isOption(fieldId), definitions);
+    const reference = createReferenceTo(newDefinition, field);
+    if (this.isInDefinitions(fieldId)) {
+      this.saveEdit({ definitions: [...replaceFieldInTree(definitions, fieldId, reference), newDefinition] });
+    } else {
+      this.saveEdit({
+        fields: replaceFieldInTree(this.fieldsSubject.value, fieldId, reference),
+        definitions: [...definitions, newDefinition],
+      });
+    }
+    this.selectedIdSubject.next(newDefinition.id);
+  }
+
+  /** Añade un campo dentro del indicado o, si no admite hijos, en su mismo nivel (null = raíz). */
+  addFieldFrom(fieldId: string | null): void {
+    const field = fieldId === null ? undefined : this.findField(fieldId);
+    if (!field) {
+      this.addField(null);
+      return;
+    }
+    if (this.isDefinition(field.id) && !acceptsChildren(field)) {
+      this.addDefinition();
+      return;
+    }
+    const parentId = this.findAncestorIds(field.id).pop() ?? null;
+    this.addField(acceptsChildren(field) ? field.id : parentId);
+  }
+
+  /** Ids de los campos que contienen al indicado, del más externo a su padre directo. */
+  findAncestorIds(fieldId: string): string[] {
+    return findAncestorIds(this.getTree(fieldId), fieldId);
+  }
+
+  /** Ids de los campos del mismo nivel que otro, él incluido, en su orden. */
+  findSiblingIds(fieldId: string): string[] {
+    return findSiblings(this.getTree(fieldId), fieldId).map((sibling) => sibling.id);
+  }
+
+  /** Cambia un campo de posición dentro de su nivel. `targetIndex` es su sitio entre los demás. */
+  moveField(fieldId: string, targetIndex: number): void {
+    if (this.findSiblingIds(fieldId).indexOf(fieldId) !== targetIndex) {
+      this.saveTree(fieldId, (tree) => moveFieldInTree(tree, fieldId, targetIndex));
+    }
+  }
+
+  /** Indica si otro campo del mismo nivel se llama igual. */
+  isNameRepeated(field: JsgField): boolean {
+    return !this.isOption(field.id) && hasRepeatedName(field, findSiblings(this.getTree(field.id), field.id));
+  }
+
+  /** Indica si es una de las opciones de un campo de varios tipos. */
+  isOption(fieldId: string): boolean {
+    const parentId = this.findAncestorIds(fieldId).pop();
+    const parent = parentId === undefined ? undefined : this.findField(parentId);
+    return parent !== undefined && hasOptions(parent);
+  }
+
+  /** Indica si es una definición, y no uno de los campos que hay dentro de ella. */
+  isDefinition(fieldId: string): boolean {
+    return this.definitionsSubject.value.some((definition) => definition.id === fieldId);
+  }
+
+  /** Indica si es una definición o está dentro de una. */
+  isInDefinitions(fieldId: string): boolean {
+    return findFieldById(this.definitionsSubject.value, fieldId) !== undefined;
+  }
+
+  /** Rutas de los campos que usan una definición. */
+  findDefinitionUsers(definition: JsgField): string[] {
+    return findDefinitionUsers(
+      definition,
+      this.fieldsSubject.value,
+      this.definitionsSubject.value,
+      this.rootKeywordsSubject.value,
+    );
+  }
+
+  /** Elimina un campo y sus hijos, también de las reglas que lo usan. */
+  removeField(fieldId: string): void {
+    const rules = this.rulesSubject.value;
+    const isRootField = this.fieldsSubject.value.some((field) => field.id === fieldId);
+    this.saveTree(
+      fieldId,
+      (tree) => removeFieldFromTree(tree, fieldId),
+      isRootField && rules.length > 0 ? { rules: removeFieldFromRules(rules, fieldId) } : {},
+    );
+    if (this.selectedIdSubject.value === fieldId) {
+      this.selectedIdSubject.next(null);
+    }
+  }
+
+  /** Aplica cambios parciales a un campo. Si cambia de tipo, pierde los valores de `x-ui` que no son para el nuevo. */
+  updateField(fieldId: string, changes: Partial<JsgField>): void {
+    const field = this.findField(fieldId);
+    const typeChanges = field && changes.type && changes.type !== field.type ? this.changeType(field, changes.type) : {};
+    const allChanges = { ...changes, ...typeChanges };
+    const itemChanges = field ? changeItemType(field, { ...field, ...allChanges }) : {};
+    this.saveTree(fieldId, (tree) => updateFieldInTree(tree, fieldId, { ...allChanges, ...itemChanges }));
+  }
+
+  /** Marca el campo que se edita en el panel de detalle. */
+  selectField(fieldId: string | null): void {
+    this.selectedIdSubject.next(fieldId);
+  }
+
+  /** Selecciona el campo al que pertenece un sitio del esquema generado (JSON Pointer), o la raíz si no es de ninguno. */
+  selectFieldAtPointer(pointer: string): void {
+    this.selectField(findFieldAtPointer(this.fieldsSubject.value, this.definitionsSubject.value, pointer)?.id ?? null);
+  }
+
+  /** Selecciona una definición por su nombre. */
+  selectDefinition(name: string): void {
+    const definition = this.definitionsSubject.value.find((candidate) => candidate.name === name);
+    this.selectField(definition?.id ?? null);
+  }
+
+  /** Lo que cambia en un campo, además del tipo, al pasar a otro. */
+  private changeType(field: JsgField, newType: JsgFieldType): Partial<JsgField> {
+    const optionChanges =
+      newType === 'oneOf'
+        ? convertToOptions(field)
+        : hasOptions(field)
+        ? convertFromOptions(field, newType)
+        : {};
+    const ui = 'ui' in optionChanges ? optionChanges.ui : field.ui;
+    return {
+      ...optionChanges,
+      ui: ui && keepApplicableValues(ui, this.uiPropertiesSubject.value, newType),
+    };
+  }
+
+  /** Busca un campo entre las propiedades y las definiciones. */
+  private findField(fieldId: string): JsgField | undefined {
+    return findFieldById(this.getTree(fieldId), fieldId);
+  }
+
+  /** Árbol en el que está un campo: el de las definiciones o el de las propiedades. */
+  private getTree(fieldId: string): JsgField[] {
+    return this.isInDefinitions(fieldId) ? this.definitionsSubject.value : this.fieldsSubject.value;
+  }
+
+  /** Cambia el árbol en el que está un campo (null = las propiedades de la raíz). */
+  private saveTree(fieldId: string | null, change: (tree: JsgField[]) => JsgField[], otherEdits: StoreEdit = {}): void {
+    if (fieldId !== null && this.isInDefinitions(fieldId)) {
+      this.saveEdit({ ...otherEdits, definitions: change(this.definitionsSubject.value) });
+    } else {
+      this.saveEdit({ ...otherEdits, fields: change(this.fieldsSubject.value) });
+    }
+  }
+
+  /** Guarda un cambio del usuario y avisa de lo que ha cambiado. */
+  private saveEdit({ fields, rules, ui, definitions }: StoreEdit): void {
+    // Primero las definiciones: un campo puede empezar a usar una nueva.
+    if (definitions && definitions !== this.definitionsSubject.value) {
+      this.definitionsSubject.next(definitions);
+      this.editedDefinitionsSubject.next(definitions);
+    }
+    if (fields && fields !== this.fieldsSubject.value) {
+      this.fieldsSubject.next(fields);
+      this.editedFieldsSubject.next(fields);
+    }
+    if (rules && rules !== this.rulesSubject.value) {
+      this.rulesSubject.next(rules);
+      this.editedRulesSubject.next(rules);
+    }
+    if (ui && ui !== this.uiSubject.value) {
+      this.uiSubject.next(ui);
+      this.editedUiSubject.next(ui);
+    }
+    this.editedSchemaSubject.next(
+      buildJsonSchema(
+        this.fieldsSubject.value,
+        this.rulesSubject.value,
+        this.uiSubject.value,
+        this.rootKeywordsSubject.value,
+        this.definitionsSubject.value,
+      ),
+    );
+  }
+}
+
+/** Lo que cambia en un array cuando sus elementos pasan a ser de varios tipos, o dejan de serlo. */
+function changeItemType(oldField: JsgField, newField: JsgField): Partial<JsgField> {
+  if (newField.type !== 'array' || newField.itemType === undefined || oldField.type === 'oneOf') {
+    return {};
+  }
+  if (hasOptions(newField) && !hasOptions(oldField)) {
+    return convertToItemOptions(oldField.type === 'array' ? oldField : { ...newField, itemType: oldField.type });
+  }
+  return hasOptions(oldField) && !hasOptions(newField) ? convertFromItemOptions(oldField, newField.itemType) : {};
+}

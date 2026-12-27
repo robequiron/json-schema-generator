@@ -1,0 +1,196 @@
+@use '../theme';
+
+// Ocupa el alto de su contenedor. El reparto depende del ancho del generador, no del de la ventana.
+:host {
+  display: block;
+  height: 100%;
+  min-height: 480px;
+  container-type: inline-size;
+  font-size: 14px;
+  color: theme.$text;
+}
+
+.layout {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 6px var(--jsg-panel-width);
+  height: 100%;
+  min-height: inherit;
+
+  &.resizing {
+    cursor: col-resize;
+    user-select: none;
+
+    // Mientras se arrastra, el mapa y el visor no deben reaccionar al ratón.
+    .workspace,
+    .panel {
+      pointer-events: none;
+    }
+  }
+}
+
+// El mapa y, debajo, el JSON Schema: solo su barra, la mitad o todo el alto.
+.workspace {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+
+  &--half {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  &--full {
+    .map {
+      visibility: hidden;
+    }
+
+    .schema {
+      position: absolute;
+      inset: 0;
+    }
+  }
+}
+
+.map {
+  min-width: 0;
+  min-height: 0;
+}
+
+.schema {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fff;
+  border-top: 1px solid theme.$border;
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 6px 10px;
+
+    h2 {
+      @include theme.section-title;
+      margin: 0;
+    }
+  }
+
+  &__toggle {
+    @include theme.toggle;
+  }
+
+  &__views {
+    display: flex;
+    gap: 2px;
+  }
+
+  // Del color del título, sin borde; el activo solo lleva un fondo gris.
+  &__view {
+    display: flex;
+    padding: 5px;
+    color: theme.$text-muted;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    fill: currentColor;
+
+    &:hover {
+      background: theme.$hover;
+    }
+
+    &:focus-visible {
+      outline: 2px solid theme.$primary;
+    }
+
+    &--active,
+    &--active:hover {
+      background: theme.$border-soft;
+    }
+  }
+
+  &__icon-frame {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+  }
+
+  &__preview {
+    flex: 1;
+    min-height: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+.resizer {
+  cursor: col-resize;
+  touch-action: none;
+  background: theme.$border;
+  transition: background 0.15s;
+
+  &:hover,
+  .resizing & {
+    background: theme.$primary;
+  }
+}
+
+.panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  overflow: auto;
+  background: #fff;
+
+  h2 {
+    @include theme.section-title;
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.add-root,
+.add-definition {
+  @include theme.button;
+}
+
+@container (max-width: 800px) {
+  .layout {
+    grid-template-rows: 60vh auto;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+
+  .resizer {
+    display: none;
+  }
+
+  .panel {
+    overflow: visible;
+    border-top: 1px solid theme.$border;
+  }
+}

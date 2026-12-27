@@ -1,0 +1,21 @@
+{
+  "name": "@robequiron/json-schema-generator",
+  "version": "0.1.0",
+  "description": "Generador visual de JSON Schema 2020-12 para Angular 15.",
+  "peerDependencies": {
+    "@angular/animations": "^15.2.1",
+    "@angular/common": "^15.2.1",
+    "@angular/core": "^15.2.1",
+    "@angular/forms": "^15.2.1",
+    "@angular/router": "^15.2.1",
+    "primeicons": "^6.0.1",
+    "primeng": "^15.4.1",
+    "rxjs": "^7.5.0"
+  },
+  "dependencies": {
+    "@robequiron/json-map": "^1.2.0",
+    "@robequiron/json-viewer": "^1.5.1",
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

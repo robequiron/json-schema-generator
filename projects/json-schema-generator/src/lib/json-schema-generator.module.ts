@@ -1,0 +1,46 @@
+import { CommonModule } from '@angular/common';
+import { NgModule } from '@angular/core';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { JsonMapModule } from '@robequiron/json-map';
+import { JsonViewerModule } from '@robequiron/json-viewer';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ChipsModule } from 'primeng/chips';
+import { DialogModule } from 'primeng/dialog';
+import { DropdownModule } from 'primeng/dropdown';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputTextareaModule } from 'primeng/inputtextarea';
+import { MultiSelectModule } from 'primeng/multiselect';
+
+import { FieldDetailComponent } from './components/field-detail/field-detail.component';
+import { FieldMapComponent } from './components/field-map/field-map.component';
+import { JsonSchemaGeneratorComponent } from './components/json-schema-generator/json-schema-generator.component';
+import { RuleListComponent } from './components/rule-list/rule-list.component';
+import { SchemaPreviewComponent } from './components/schema-preview/schema-preview.component';
+import { UiPropertyListComponent } from './components/ui-property-list/ui-property-list.component';
+
+@NgModule({
+  declarations: [
+    JsonSchemaGeneratorComponent,
+    FieldMapComponent,
+    FieldDetailComponent,
+    RuleListComponent,
+    SchemaPreviewComponent,
+    UiPropertyListComponent,
+  ],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    JsonMapModule,
+    JsonViewerModule,
+    CheckboxModule,
+    ChipsModule,
+    DialogModule,
+    DropdownModule,
+    InputTextModule,
+    InputTextareaModule,
+    MultiSelectModule,
+  ],
+  exports: [JsonSchemaGeneratorComponent],
+})
+export class JsonSchemaGeneratorModule {}

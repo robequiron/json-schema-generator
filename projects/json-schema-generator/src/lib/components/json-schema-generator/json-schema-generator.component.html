@@ -1,0 +1,65 @@
+<div class="layout" [class.resizing]="resizing" [style.--jsg-panel-width]="panelWidth + 'px'">
+  <div class="workspace workspace--{{ schemaView }}">
+    <jsg-field-map class="map"></jsg-field-map>
+
+    <section class="schema" aria-label="JSON Schema">
+      <div class="schema__bar">
+        <h2>
+          <button type="button" class="schema__toggle" [attr.aria-expanded]="schemaView !== 'hidden'" (click)="toggleSchema()">
+            <i class="pi" [ngClass]="schemaView === 'hidden' ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+            JSON Schema
+          </button>
+        </h2>
+        <div class="schema__views">
+          <button
+            *ngFor="let option of schemaViewOptions"
+            type="button"
+            class="schema__view"
+            [class.schema__view--active]="option.view === schemaView"
+            [attr.aria-pressed]="option.view === schemaView"
+            [title]="option.title"
+            [attr.aria-label]="option.title"
+            (click)="showSchema(option.view)"
+          >
+            <svg viewBox="0 0 16 14" width="13" height="11.4" aria-hidden="true">
+              <rect class="schema__icon-frame" x="0.75" y="0.75" width="14.5" height="12.5" rx="2" />
+              <rect x="2" [attr.y]="12 - option.iconFill" width="12" [attr.height]="option.iconFill" rx="0.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <jsg-schema-preview class="schema__preview" [hidden]="schemaView === 'hidden'" (fieldSelect)="panel.scrollTop = 0"></jsg-schema-preview>
+    </section>
+  </div>
+
+  <div
+    class="resizer"
+    title="Arrastra para cambiar el ancho · doble clic para volver al ancho inicial"
+    (pointerdown)="onResizeStart($event)"
+    (pointermove)="onResizeMove($event)"
+    (lostpointercapture)="onResizeEnd()"
+    (dblclick)="resetPanelWidth()"
+  ></div>
+
+  <div class="panel" #panel>
+    <div class="panel__header">
+      <h2>Detalle del campo</h2>
+      <div class="panel__buttons">
+        <button type="button" class="add-root" (click)="addRootField()">
+          <i class="pi pi-plus" aria-hidden="true"></i> Añadir propiedad
+        </button>
+        <button
+          type="button"
+          class="add-definition"
+          title="Un esquema con nombre, dentro de $defs, que se puede usar en varios campos"
+          (click)="addDefinition()"
+        >
+          <i class="pi pi-plus" aria-hidden="true"></i> Añadir definición
+        </button>
+      </div>
+    </div>
+    <jsg-field-detail (definitionOpen)="definitionOpen.emit($event)"></jsg-field-detail>
+    <jsg-ui-property-list></jsg-ui-property-list>
+    <jsg-rule-list></jsg-rule-list>
+  </div>
+</div>

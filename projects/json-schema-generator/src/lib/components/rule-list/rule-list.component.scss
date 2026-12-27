@@ -1,0 +1,146 @@
+@use '../theme';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h2 {
+  @include theme.section-title;
+}
+
+.hint {
+  margin: 0;
+  color: theme.$text-muted;
+}
+
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: #f8fafc;
+  border: 1px solid theme.$border-soft;
+  border-radius: 6px;
+}
+
+.toggle {
+  @include theme.toggle;
+
+  .pi {
+    flex: none;
+  }
+}
+
+.toggle-all {
+  @include theme.button;
+
+  align-self: flex-start;
+}
+
+// Una sola línea: lo que no cabe se ve entero al pasar el ratón.
+.rule-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warning {
+  color: #b45309;
+
+  &--broken {
+    color: #b91c1c;
+  }
+}
+
+.word {
+  font-size: 13px;
+  color: theme.$label;
+}
+
+.effect {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 2px solid theme.$border;
+
+  .word {
+    font-weight: 600;
+  }
+
+  .hint {
+    font-size: 12px;
+  }
+}
+
+.summary {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 4px 6px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid theme.$border-soft;
+  }
+
+  th {
+    font-weight: 600;
+    color: theme.$text-muted;
+  }
+}
+
+.condition,
+.footer {
+  display: flex;
+  gap: 8px;
+
+  p-dropdown,
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.footer {
+  margin-top: 4px;
+}
+
+.add-rule,
+.remove-rule {
+  @include theme.button;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.remove-rule {
+  flex: none;
+  color: #b91c1c;
+}
+
+.problem {
+  @include theme.message(#78350f, #fffbeb, #f59e0b);
+
+  &--broken {
+    @include theme.message(#991b1b, #fee2e2, #ef4444);
+  }
+}
+
+@include theme.primeng;

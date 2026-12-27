@@ -1,0 +1,254 @@
+import { JsgField, JsgFieldType, JsgItemType } from '../models/field.model';
+import { createId } from './id.utils';
+import { removeFieldFromRules } from './rule.utils';
+
+const DEFAULT_FIELD_NAME = 'nuevoCampo';
+
+/** Lo que guarda un array sobre sus elementos, vacío. */
+const EMPTY_ITEM_CONTENT: Partial<JsgField> = {
+  rules: undefined,
+  minProperties: undefined,
+  maxProperties: undefined,
+  extraProperties: undefined,
+  definitionId: undefined,
+  reference: undefined,
+  customItems: undefined,
+  itemKeywords: undefined,
+};
+
+/** Un campo puede tener propiedades hijas si es objeto, o array de objetos. */
+export function acceptsChildProperties(field: JsgField): boolean {
+  return field.type === 'object' || (field.type === 'array' && field.itemType === 'object');
+}
+
+/** Los hijos de un campo son opciones, y no propiedades, si él o los elementos de su array son de varios tipos. */
+export function hasOptions(field: JsgField): boolean {
+  return field.type === 'oneOf' || (field.type === 'array' && field.itemType === 'oneOf');
+}
+
+/** Un campo tiene hijos en el mapa si admite propiedades o si es de varios tipos: entonces son sus opciones. */
+export function acceptsChildren(field: JsgField): boolean {
+  return hasOptions(field) || acceptsChildProperties(field);
+}
+
+/** Crea una opción vacía para un campo de varios tipos. El tipo es el primero de los habituales que aún no tiene. */
+export function createOption(siblings: JsgField[]): JsgField {
+  const usedTypes = siblings.map((sibling) => sibling.type);
+  const usualTypes: JsgFieldType[] = ['string', 'object', 'array', 'boolean', 'number'];
+  return {
+    id: createId(),
+    name: '',
+    type: usualTypes.find((type) => !usedTypes.includes(type)) ?? 'string',
+    required: false,
+    description: '',
+    children: [],
+  };
+}
+
+/**
+ * Lo que cambia en un campo al pasar a varios tipos: lo que tenía es su primera opción, y se añade otra.
+ * En el campo se quedan el nombre, las descripciones y las marcas, que valen para todas.
+ */
+export function convertToOptions(field: JsgField): Partial<JsgField> {
+  const firstOption: JsgField = {
+    ...field,
+    id: createId(),
+    name: '',
+    title: undefined,
+    description: '',
+    required: false,
+    deprecated: undefined,
+    readOnly: undefined,
+    writeOnly: undefined,
+    ui: undefined,
+  };
+  return {
+    children: [firstOption, createOption([firstOption])],
+    rules: undefined,
+    default: undefined,
+    examples: undefined,
+    otherKeywords: undefined,
+  };
+}
+
+/** Lo que cambia en un campo de varios tipos al dejar solo uno: se queda con lo que tenía la opción de ese tipo. */
+export function convertFromOptions(field: JsgField, type: JsgFieldType): Partial<JsgField> {
+  const keptOption = field.children.find((option) => option.type === type);
+  if (!keptOption) {
+    return { children: [], rules: undefined };
+  }
+  const { id, name, title, required, description, deprecated, readOnly, writeOnly, ui, otherKeywords, ...optionContent } =
+    keptOption;
+  return {
+    rules: undefined,
+    ...optionContent,
+    ui: field.ui || ui ? { ...ui, ...field.ui } : undefined,
+    otherKeywords:
+      field.otherKeywords || otherKeywords ? { ...otherKeywords, ...field.otherKeywords } : undefined,
+  };
+}
+
+/**
+ * Lo que cambia en un array cuando sus elementos pasan a ser de varios tipos: lo que tenían es la primera opción,
+ * y se añade otra.
+ */
+export function convertToItemOptions(field: JsgField): Partial<JsgField> {
+  const itemType = field.itemType ?? 'string';
+  const isObject = itemType === 'object';
+  const firstOption: JsgField = {
+    id: createId(),
+    name: '',
+    type: itemType,
+    required: false,
+    description: '',
+    children: isObject ? field.children : [],
+    rules: isObject ? field.rules : undefined,
+    minProperties: field.minProperties,
+    maxProperties: field.maxProperties,
+    extraProperties: field.extraProperties,
+    definitionId: field.definitionId,
+    reference: field.reference,
+    customSchema: field.customItems,
+    otherKeywords: field.itemKeywords,
+  };
+  return { ...EMPTY_ITEM_CONTENT, children: [firstOption, createOption([firstOption])] };
+}
+
+/** Lo contrario: los elementos se quedan con lo que tenía la opción de su nuevo tipo. */
+export function convertFromItemOptions(field: JsgField, itemType: JsgItemType): Partial<JsgField> {
+  const keptOption = field.children.find((option) => option.type === itemType);
+  return {
+    ...EMPTY_ITEM_CONTENT,
+    children: keptOption?.children ?? [],
+    rules: keptOption?.rules,
+    minProperties: keptOption?.minProperties,
+    maxProperties: keptOption?.maxProperties,
+    extraProperties: keptOption?.extraProperties,
+    definitionId: keptOption?.definitionId,
+    reference: keptOption?.reference,
+    customItems: keptOption?.customSchema,
+    itemKeywords: keptOption?.otherKeywords,
+  };
+}
+
+/** Indica si un valor podría encajar en dos opciones: son del mismo tipo, o una es number y otra integer. */
+export function hasSimilarOptions(field: JsgField): boolean {
+  const comparableTypes = field.children
+    .filter((option) => option.type !== 'custom' && option.type !== 'ref')
+    .map((option) => (option.type === 'integer' ? 'number' : option.type));
+  return hasOptions(field) && new Set(comparableTypes).size < comparableTypes.length;
+}
+
+/** Crea un campo nuevo con valores por defecto y un nombre que no repite el de sus hermanos. */
+export function createField(siblings: JsgField[], baseName = DEFAULT_FIELD_NAME): JsgField {
+  return {
+    id: createId(),
+    name: buildUniqueName(siblings, baseName),
+    type: 'string',
+    required: false,
+    description: '',
+    children: [],
+  };
+}
+
+/** Devuelve el nombre indicado o, si ya está en uso, seguido de un 2, un 3… */
+function buildUniqueName(siblings: JsgField[], baseName: string): string {
+  const usedNames = new Set(siblings.map((sibling) => sibling.name));
+  let candidateName = baseName;
+  for (let suffix = 2; usedNames.has(candidateName); suffix++) {
+    candidateName = `${baseName}${suffix}`;
+  }
+  return candidateName;
+}
+
+/** Busca un campo en todo el árbol, a cualquier profundidad. */
+export function findFieldById(fields: JsgField[], fieldId: string): JsgField | undefined {
+  for (const field of fields) {
+    if (field.id === fieldId) {
+      return field;
+    }
+    const foundInChildren = findFieldById(field.children, fieldId);
+    if (foundInChildren) {
+      return foundInChildren;
+    }
+  }
+  return undefined;
+}
+
+/** Ids de los campos que contienen a otro, del más externo a su padre directo. Vacío si está en la raíz. */
+export function findAncestorIds(fields: JsgField[], fieldId: string): string[] {
+  for (const field of fields) {
+    if (findFieldById(field.children, fieldId)) {
+      return [field.id, ...findAncestorIds(field.children, fieldId)];
+    }
+  }
+  return [];
+}
+
+/** Devuelve un árbol nuevo con el campo modificado. Los nodos no tocados se reutilizan. */
+export function updateFieldInTree(
+  fields: JsgField[],
+  fieldId: string,
+  changes: Partial<JsgField>,
+): JsgField[] {
+  return fields.map((field) => {
+    if (field.id === fieldId) {
+      return { ...field, ...changes };
+    }
+    return { ...field, children: updateFieldInTree(field.children, fieldId, changes) };
+  });
+}
+
+/** Devuelve un árbol nuevo con otro campo en el sitio del indicado. */
+export function replaceFieldInTree(fields: JsgField[], fieldId: string, newField: JsgField): JsgField[] {
+  return fields.map((field) =>
+    field.id === fieldId ? newField : { ...field, children: replaceFieldInTree(field.children, fieldId, newField) },
+  );
+}
+
+/** Campos del mismo nivel que otro, él incluido. */
+export function findSiblings(fields: JsgField[], fieldId: string): JsgField[] {
+  const parentId = findAncestorIds(fields, fieldId).pop();
+  return parentId === undefined ? fields : findFieldById(fields, parentId)?.children ?? [];
+}
+
+/** Devuelve un árbol nuevo con el campo en otra posición de su mismo nivel. `targetIndex` no lo cuenta a él. */
+export function moveFieldInTree(fields: JsgField[], fieldId: string, targetIndex: number): JsgField[] {
+  const movedField = fields.find((field) => field.id === fieldId);
+  if (!movedField) {
+    return fields.map((field) => ({ ...field, children: moveFieldInTree(field.children, fieldId, targetIndex) }));
+  }
+  const otherFields = fields.filter((field) => field !== movedField);
+  return [...otherFields.slice(0, targetIndex), movedField, ...otherFields.slice(targetIndex)];
+}
+
+/** Devuelve un árbol nuevo sin el campo indicado, que también se quita de las reglas de su objeto. */
+export function removeFieldFromTree(fields: JsgField[], fieldId: string): JsgField[] {
+  return fields
+    .filter((field) => field.id !== fieldId)
+    .map((field) => {
+      const isParent = field.children.some((childField) => childField.id === fieldId);
+      return {
+        ...field,
+        children: removeFieldFromTree(field.children, fieldId),
+        ...(isParent && field.rules ? { rules: removeFieldFromRules(field.rules, fieldId) } : {}),
+      };
+    });
+}
+
+/** Devuelve un árbol nuevo con el campo añadido al padre (o a la raíz si el padre es null). */
+export function addChildToTree(
+  fields: JsgField[],
+  parentId: string | null,
+  newField: JsgField,
+): JsgField[] {
+  if (parentId === null) {
+    return [...fields, newField];
+  }
+  return fields.map((field) => {
+    if (field.id === parentId) {
+      return { ...field, children: [...field.children, newField] };
+    }
+    return { ...field, children: addChildToTree(field.children, parentId, newField) };
+  });
+}

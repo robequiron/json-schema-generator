@@ -1,0 +1,622 @@
+# @robequiron/json-schema-generator
+
+Librería Angular 15 para crear un [JSON Schema 2020-12](https://json-schema.org/draft/2020-12) de forma visual:
+las propiedades se dibujan en un mapa de nodos, se configuran en un formulario y el esquema se genera al momento.
+
+Este repositorio contiene la librería, un showcase (una aplicación de ejemplo que la usa) y una aplicación de escritorio
+para Mac y Windows hecha con ese showcase.
+
+## Instalación
+
+La librería todavía no está publicada en npm. Para usarla en otra aplicación, compílala y empaquétala:
+
+```bash
+npm install
+npm run build
+npm pack ./dist/json-schema-generator
+```
+
+El último comando crea `robequiron-json-schema-generator-0.1.0.tgz`. En la otra aplicación:
+
+```bash
+npm install /ruta/a/robequiron-json-schema-generator-0.1.0.tgz primeng@15.4.1 primeicons@6
+```
+
+Necesita Angular 15 (desde la 15.2.1) con `@angular/forms`, `@angular/animations` y `@angular/router`, que PrimeNG exige
+aunque la aplicación no tenga rutas. `@robequiron/json-map` y `@robequiron/json-viewer` se instalan con ella.
+
+Los inputs son de PrimeNG, así que la aplicación tiene que cargar un tema y los iconos en `styles` de `angular.json`. El
+aspecto está ajustado para `lara-light-blue`:
+
+```json
+"styles": [
+  "node_modules/primeicons/primeicons.css",
+  "node_modules/primeng/resources/themes/lara-light-blue/theme.css",
+  "node_modules/primeng/resources/primeng.min.css"
+]
+```
+
+## Uso
+
+```ts
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { JsonSchemaGeneratorModule } from '@robequiron/json-schema-generator';
+
+@NgModule({
+  imports: [BrowserAnimationsModule, JsonSchemaGeneratorModule]
+})
+export class AppModule {}
+```
+
+```ts
+import { JsgField, JsgRule, JsgSchema } from '@robequiron/json-schema-generator';
+
+export class MiComponente {
+  fields: JsgField[] = [];
+  rules: JsgRule[] = [];
+  definitions: JsgField[] = [];
+  schema?: JsgSchema;
+}
+```
+
+```html
+<jsg-json-schema-generator
+  [(fields)]="fields"
+  [(rules)]="rules"
+  [(definitions)]="definitions"
+  (schemaChange)="schema = $event"></jsg-json-schema-generator>
+```
+
+El generador ocupa el alto de su contenedor, con un mínimo de 480 px.
+
+Se pueden poner varios generadores en la misma página: cada uno tiene sus propias propiedades.
+
+### Inputs
+
+| Input | Tipo | Por defecto | Qué hace |
+| --- | --- | --- | --- |
+| `fields` | `JsgField[] \| null` | `[]` | Propiedades que se editan. Al recibir un array distinto, lo carga y quita la selección |
+| `rules` | `JsgRule[] \| null` | `[]` | [Reglas](#reglas-allof-anyof-y-oneof) entre las propiedades de la raíz. Las de cada objeto van dentro de su propiedad, en `rules` |
+| `definitions` | `JsgField[] \| null` | `[]` | [Definiciones reutilizables](#definiciones-reutilizables-defs-y-ref), que salen en `$defs` |
+| `definitionFiles` | `JsgDefinitionFile[] \| null` | `[]` | Otros ficheros, con su `name` y los nombres de sus `definitions`, que se pueden elegir en una referencia |
+| `ui` | `JsgUiValues \| null` | `{}` | Valores de [`x-ui`](#propiedades-personalizadas-x-ui) de la raíz del esquema. Los de cada campo van dentro de su propiedad, en `ui` |
+| `rootKeywords` | `JsgKeywords \| null` | `{}` | Palabras clave de la raíz que el generador no edita, como `$id`. Salen tal cual en el esquema |
+| `uiProperties` | `JsgUiProperty[] \| null` | `[]` | [Propiedades personalizadas](#propiedades-personalizadas-x-ui) que se pueden configurar en la raíz y en cada campo |
+
+### Outputs
+
+| Output | Valor | Cuándo |
+| --- | --- | --- |
+| `fieldsChange` | `JsgField[]` | En cada cambio del usuario: todas las propiedades, en un array nuevo |
+| `rulesChange` | `JsgRule[]` | Cuando el usuario cambia una regla de la raíz o elimina una propiedad que usan |
+| `definitionsChange` | `JsgField[]` | Cuando el usuario cambia una definición o lo que hay dentro |
+| `definitionOpen` | `JsgDefinitionLocation` | Al pulsar **Editar la definición** en una referencia a otro de los `definitionFiles`: `{ file, definition }`. La aplicación decide cómo abrirlo |
+| `uiChange` | `JsgUiValues` | Cuando el usuario cambia el `x-ui` de la raíz |
+| `schemaChange` | `JsgSchema` | En cada cambio del usuario: el JSON Schema completo |
+
+- `fieldsChange`, `rulesChange`, `definitionsChange`, `uiChange` y `schemaChange` no se emiten al cargar `fields`, `rules`, `definitions` o `ui`. Para tener el esquema de unas propiedades sin que el usuario las edite, usa
+  `buildJsonSchema(fields, rules, ui, rootKeywords, definitions)`.
+- Si la aplicación devuelve a `fields` lo que recibe, tiene que ser el mismo array, como hace `[(fields)]`. Con una
+  copia, el generador lo toma por una carga nueva y quita la selección.
+- Para seguir editando otro día, guarda lo que llega en `fieldsChange`, `rulesChange`, `definitionsChange` y `uiChange`, y
+  pásalo después en `fields`, `rules`, `definitions` y `ui`. También puedes guardar solo el esquema y [volver a abrirlo](#abrir-un-esquema-existente).
+- Al cargar otras propiedades, cambia también `rules`, `definitions` y `ui`: las reglas y las referencias apuntan por `id`.
+
+El componente tiene además el método `selectDefinition(nombre)`, para llevar a una definición después de abrir su fichero.
+
+### Funciones y tipos
+
+| Exportado | Qué es |
+| --- | --- |
+| `parseJsonSchema(schema)` | Lo contrario: convierte un JSON Schema en un `JsgDocument`. Lanza un error, con su explicación, si no se puede editar |
+| `keepOriginalStyle(schema, original)` | Ordena un esquema como el original del que viene, para que al guardar solo cambie lo editado |
+| `findOmissions(fields, rules?, definitions?)` | Frases que explican lo que está en el editor y no sale en el esquema: nombres repetidos, reglas incompletas y referencias sin definición |
+| `JsgDocument` | Lo que se edita de un esquema: `fields`, `rules`, `ui`, `definitions` y `rootKeywords` |
+| `JsgKeywords` | Palabras clave con sus valores, sin interpretar |
+| `buildJsonSchema(fields, rules?, ui?, rootKeywords?, definitions?)` | Convierte las propiedades, y lo demás de la raíz si lo hay, en su JSON Schema, sin necesidad del componente |
+| `JsgField` | Una propiedad: `id`, `name`, `type`, `required`, `description`, `children`, `rules`, `ui` y las opciones de su tipo |
+| `JsgFieldType` | Tipos de una propiedad, incluidos `oneOf` para varios y `ref` para usar una definición |
+| `JsgItemType` | Tipos de los elementos de un `array` |
+| `JsgExtraProperties` | Propiedades sin definir que admite un objeto: `none`, `string`, `number`, `integer` o `boolean` |
+| `JsgRule` | Una regla: `JsgConditionRule` o `JsgGroupRule` |
+| `JsgConditionRule` | Regla según el valor de otra propiedad: `id`, `fieldId`, `operator`, `values`, `requiredIds`, `forbiddenIds`, `onlyAllowedIds` (opcional) y `comment` |
+| `JsgGroupRule` | Regla de «al menos una» o «exactamente una»: `kind` (`'anyOf'` u `'oneOf'`), `id`, `fieldIds` y `comment` |
+| `JsgRuleOperator` | Comparaciones de una regla: `is`, `isNot`, `isOneOf` e `isNotOneOf` |
+| `JsgValue` | Valor de una regla o de un `enum`: texto, número o booleano |
+| `JsgUiProperty` | Configuración de una propiedad de `x-ui`. Usa los tipos `JsgUiControl` y `JsgUiOption` |
+| `JsgUiValues` | Valores de `x-ui` de un campo o de la raíz, por nombre |
+| `JsgSchema` | JSON Schema generado |
+
+El `id` de cada `JsgField` tiene que ser único, contando también las definiciones. No aparece en el esquema.
+
+### Abrir un esquema existente
+
+```ts
+const { fields, rules, ui, definitions, rootKeywords } = parseJsonSchema(JSON.parse(texto));
+```
+
+Esos cinco valores se pasan a los inputs del mismo nombre. No se pierde nada del esquema:
+
+- Un campo que el editor no sabe representar, como un `type` con varios tipos, sale con el tipo **otro (JSON)** y se edita a mano.
+- Las palabras clave sueltas que no conoce, como `const`, y las reglas con otra forma se conservan tal cual. El detalle dice cuáles son.
+- Se abren los esquemas cuya raíz es un objeto y los que solo tienen definiciones (`$defs`). Los demás se rechazan con un aviso.
+
+Al guardar, `keepOriginalStyle(esquema, original)` mantiene el orden de las claves del original.
+
+### Estilos
+
+Los colores y las medidas son los de json-map. El tipo de letra de los paneles es el de la aplicación, y el azul principal
+es el del tema de PrimeNG (`--primary-color`). La vista previa usa además las variables `--jv-*` de
+`@robequiron/json-viewer`.
+
+## Funciones
+
+A la izquierda está el mapa, con el JSON Schema en un desplegable en la parte inferior. A la derecha, un panel con el
+detalle, las propiedades `x-ui` y las reglas. Si el generador mide 800 px de ancho o menos, ese panel se coloca debajo.
+
+El borde del panel se arrastra para cambiar su ancho, y un doble clic vuelve al inicial (380 px).
+
+### Mapa de propiedades
+
+Usa [`@robequiron/json-map`](https://www.npmjs.com/package/@robequiron/json-map). El nodo azul es el esquema completo, cada
+propiedad es un nodo y su tipo aparece en la línea. Un asterisco indica que es requerida.
+
+| Acción | Cómo |
+| --- | --- |
+| Añadir una propiedad en la raíz | Botón **Añadir propiedad** del panel, o el **+** del nodo azul |
+| Añadir una definición | Botón **Añadir definición** del panel, o el **+** del nodo **Definiciones** |
+| Convertir una propiedad en definición | Botón del enlace, al lado del **+** de su nodo ([explicación](#convertir-una-propiedad-en-definición)) |
+| Añadir una propiedad hija | **+** que sale al pasar el ratón por un `object` o un `array` de `object`, o **Añadir hija** en el detalle |
+| Añadir un tipo a un campo de varios tipos | **+** de su nodo o del de una opción, o **Añadir tipo** en el detalle |
+| Añadir una propiedad al lado de otra | **+** que sale al pasar el ratón por un nodo de otro tipo |
+| Seleccionar una propiedad para editarla | Pulsar su nodo, o su clave en el [JSON Schema](#json-schema-vista-previa) |
+| Cambiar el orden | Arrastrar un nodo arriba o abajo entre los de su nivel. Una línea azul señala dónde quedará. **Esc** cancela. Cerca del borde, el mapa se desplaza solo |
+| Eliminar una propiedad y todas sus hijas | Botón **Eliminar** del detalle; no pide confirmación |
+| Plegar o desplegar una rama | Círculo **−** o **+** a la derecha del nodo |
+| Ver solo una rama | Botón **→** que sale debajo de un nodo con hijas; **⌂** vuelve al mapa completo |
+| Buscar por nombre | Botón de la lupa, arriba a la derecha; **Enter** y **Mayús + Enter** recorren los resultados |
+| Moverse y hacer zoom | Arrastrar el fondo y girar la rueda del ratón, o los botones **−** y **+** de arriba a la izquierda |
+
+- Una propiedad nueva es de tipo `string`, no es requerida, queda seleccionada y el mapa se mueve si hace falta para verla.
+- Se llama `nuevoCampo` o, si ese nombre ya existe en su nivel, `nuevoCampo2`, `nuevoCampo3`…
+- Se puede anidar a cualquier profundidad.
+- Si dos propiedades del mismo nivel se llaman igual, sus nodos se ven en rojo y el detalle lo avisa: en el esquema solo
+  sale la última.
+- Un objeto con una regla que ha dejado de valer también se ve en rojo.
+- Al editar se conservan la posición, el zoom y las ramas plegadas.
+
+### Detalle del campo
+
+Edita la propiedad seleccionada. Los cambios se aplican al escribir, sin botón de guardar.
+
+| Opción | Tipos | En el esquema |
+| --- | --- | --- |
+| Nombre | Todos | Clave dentro de `properties` |
+| Tipo | Todos | `type`: `string`, `number`, `integer`, `boolean`, `object` o `array`. Con **varios tipos**, `oneOf` ([explicación](#varios-tipos-oneof)). Con **referencia**, `$ref` ([explicación](#definiciones-reutilizables-defs-y-ref)). Con **otro (JSON)**, el esquema se escribe a mano |
+| Requerido | Todos | Añade el nombre al `required` de su objeto padre |
+| Título | Todos | `title` |
+| Descripción | Todos | `description` |
+| Valores permitidos (enum) | `string`, `number`, `integer` | `enum`. Se escribe cada valor y se pulsa **Enter**; en un número se descarta lo que no lo sea |
+| Valor por defecto | Todos | `default`, con el tipo del campo. En un `object` o un `array` se escribe en JSON |
+| Longitud mínima | `string` | `minLength` |
+| Longitud máxima | `string` | `maxLength` |
+| Patrón (regex) | `string` | `pattern` |
+| Formato | `string` | `format`: se elige de la lista de JSON Schema 2020-12 (`email`, `date`, `uri`, `uuid`…) |
+| Mínimo | `number`, `integer` | `minimum` |
+| Máximo | `number`, `integer` | `maximum` |
+| Tipo de elemento | `array` | `type` de `items`: `string`, `number`, `integer`, `boolean` u `object`. Con **varios tipos**, `items.oneOf` ([explicación](#elementos-de-varios-tipos)). Con **referencia**, una definición. Con **otro (JSON)**, `items` se escribe a mano |
+| Mínimo y máximo de elementos | `array` | `minItems` y `maxItems` |
+| Sin elementos repetidos | `array` | `uniqueItems` |
+| Otras propiedades | `object`, `array` de `object` | `additionalProperties`: se admite cualquiera (no sale), ninguna (`false`) o solo las de un tipo (`{ "type": … }`) |
+
+Las menos usadas están en **Más opciones**, que se despliega pulsando su título. Encogida, dice cuántas hay en uso:
+
+| Opción | Tipos | En el esquema |
+| --- | --- | --- |
+| Mayor que y menor que | `number`, `integer` | `exclusiveMinimum` y `exclusiveMaximum` |
+| Múltiplo de | `number`, `integer` | `multipleOf` |
+| Mínimo y máximo de propiedades | `object`, `array` de `object` | `minProperties` y `maxProperties` |
+| Texto de ejemplo que se muestra en el JSON Schema | Todos menos `boolean` | `examples`. En un `object` o un `array` se escribe una lista JSON |
+| Solo lectura, solo escritura y obsoleto | Todos | `readOnly`, `writeOnly` y `deprecated` |
+
+- Las opciones vacías no aparecen en el esquema. Un `0` sí cuenta como valor.
+- Al cambiar el tipo, el esquema solo incluye las opciones del tipo nuevo, y se borran el valor por defecto y los ejemplos.
+- En un `array` de `object`, las opciones de propiedades se aplican a cada elemento.
+- Si el valor por defecto o los ejemplos no valen, se avisa y se mantiene el último valor correcto.
+- Una cantidad negativa o con decimales no sale en el esquema, ni un múltiplo que no sea mayor que 0.
+- `format` es informativo: cada validador decide si lo comprueba. En Ajv hace falta el paquete `ajv-formats`.
+- El título, el valor por defecto, los ejemplos y las marcas tampoco cambian qué datos son válidos.
+
+### Varios tipos (oneOf)
+
+Un mismo campo puede admitir, por ejemplo, un texto, un objeto o una lista. En **Tipo** se elige **varios tipos (oneOf)**, y
+cada tipo que admite es una opción que cuelga del campo en el mapa. Una opción se edita como cualquier campo: un `string`
+con sus límites, un `object` con sus propiedades y sus reglas, un `array` con sus elementos.
+
+```json
+"avisos": {
+  "oneOf": [
+    { "type": "string", "format": "email", "title": "Un email" },
+    { "type": "array", "items": { "type": "string" }, "title": "Varios" },
+    { "type": "object", "properties": { "nombre": { "type": "string" } }, "title": "Persona" }
+  ]
+}
+```
+
+- Al elegir varios tipos, lo que tenía el campo pasa a ser su primera opción y se añade otra. El nombre, la descripción,
+  si es requerido, las marcas y el `x-ui` se quedan en el campo.
+- Al volver a un solo tipo, el campo recupera lo que tenía la opción de ese tipo, y las demás se borran.
+- El nombre de una opción es opcional y sale como `title`. Un formulario puede usarlo en el selector de tipo.
+- Un valor tiene que encajar en una sola opción. Si hay dos del mismo tipo, o una `number` y otra `integer`, se avisa.
+- El valor por defecto y los ejemplos del campo se escriben en JSON: un texto lleva comillas.
+- Un campo de varios tipos no se puede usar como condición de una regla, pero sí en sus efectos.
+- En los datos, el campo tiene `type: 'oneOf'` y sus opciones están en `children`.
+
+#### Elementos de varios tipos
+
+Los elementos de un `array` también pueden ser de varios tipos: en **Tipo de elemento** se elige **varios tipos (oneOf)**. Las
+opciones cuelgan del `array` en el mapa. Por ejemplo, una lista en la que cada elemento es un objeto o una lista de objetos:
+
+```json
+"acciones": {
+  "type": "array",
+  "items": {
+    "oneOf": [
+      { "type": "object", "properties": { "name": { "type": "string" } }, "title": "Acción" },
+      { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" } } }, "title": "Grupo" }
+    ]
+  }
+}
+```
+
+- Lo que tenían los elementos pasa a ser la primera opción y se añade otra. Al volver a un solo tipo, se recupera la suya.
+- En los datos, el campo tiene `itemType: 'oneOf'` y las opciones de sus elementos están en `children`.
+
+### Definiciones reutilizables ($defs y $ref)
+
+Una definición es un esquema con nombre que se escribe una vez y se usa en varios campos. Las definiciones cuelgan del nodo
+**Definiciones** del mapa, que aparece al añadir la primera, y se editan como cualquier campo. Para usar una, se elige el
+tipo **referencia ($ref)** en un campo, en una opción o en los elementos de un `array`, y después la definición.
+
+```json
+"properties": {
+  "movil": { "$ref": "#/$defs/telefono" },
+  "otros": { "type": "array", "items": { "$ref": "#/$defs/telefono" } }
+},
+"$defs": {
+  "telefono": { "type": "string", "pattern": "^\\+[0-9]{8,15}$" }
+}
+```
+
+- Al cambiar el nombre de una definición, los campos que la usan la siguen.
+- El detalle de una definición dice qué campos la usan. Mientras la use alguno, no se puede eliminar.
+- **Editar la definición**, en un campo que la usa, pasa a su formulario.
+- Una definición puede usar otras, o a sí misma dentro de una propiedad, por ejemplo en un árbol.
+- También se pueden elegir las definiciones de los ficheros que indique la aplicación en `definitionFiles`. Salen con el nombre
+  del fichero al lado, por ejemplo **icono · utils.json**, y generan `utils.json#/$defs/icono`. Si el fichero no tiene esa definición, se avisa.
+- Con **Escribir la dirección…** se pone a mano la de cualquier otro sitio. No se comprueba que exista.
+- Una referencia sin definición no sale en el esquema: el campo admite cualquier valor, y se avisa.
+- Si solo hay definiciones, el esquema no lleva `type` ni `properties`: es un fichero para usarlas desde otros.
+- En los datos, un campo así tiene `type: 'ref'` y el `id` de la definición en `definitionId`, o la dirección en `reference`.
+
+#### Convertir una propiedad en definición
+
+El botón del enlace, que sale al pasar el ratón por un nodo, avisa del cambio y, si se confirma, pasa la propiedad a las definiciones con todo lo que tiene:
+tipo, límites, título, descripción, `x-ui`, propiedades y reglas. En su sitio queda una referencia con su nombre y si es
+requerida, y se abre la definición para poder cambiarle el nombre.
+
+- También vale para una opción de un campo de varios tipos. La opción conserva su nombre, y la definición lo toma sin
+  espacios ni acentos: «Nuevo Campo» es `nuevoCampo`. Si el nombre ya existe, se añade un número.
+- No sale en una definición, en un campo que ya es una referencia, ni en una propiedad cuyo valor compara una regla.
+
+### Propiedades personalizadas (x-ui)
+
+Cada campo, y también la raíz, puede llevar en el esquema un objeto `x-ui` con datos que no son de JSON Schema y que no afectan a la validación;
+por ejemplo, para que otra aplicación sepa cómo pintarlo. La librería no trae ninguna propiedad: las define la aplicación
+en `uiProperties`, y el panel muestra un control para cada una debajo del detalle. Sin nada
+seleccionado se editan las de la raíz; para volver a ella, pulsa el nodo azul.
+
+La sección se encoge y se expande pulsando su título. Empieza desplegada y se queda como la dejes al pasar de un campo a
+otro.
+
+```ts
+uiProperties: JsgUiProperty[] = [
+  { name: 'placeholder', control: 'text', label: 'Texto de ejemplo' },
+  { name: 'order', control: 'number', label: 'Orden' },
+  {
+    name: 'control',
+    control: 'select',
+    label: 'Control especial',
+    options: [{ label: 'Texto largo', value: 'textarea' }],
+    fieldTypes: ['string']
+  }
+];
+```
+
+```html
+<jsg-json-schema-generator [(fields)]="fields" [uiProperties]="uiProperties"></jsg-json-schema-generator>
+```
+
+Con un texto de ejemplo y un orden, el campo sale así:
+
+```json
+"codigo": {
+  "type": "string",
+  "x-ui": { "placeholder": "PED-001", "order": 1 }
+}
+```
+
+| Opción de `JsgUiProperty` | Qué es |
+| --- | --- |
+| `name` | Clave dentro de `x-ui`. No se puede repetir |
+| `control` | Control para editarla (tabla siguiente) |
+| `label` | Título del control. Si falta, se usa `name` |
+| `help` | Explicación que sale debajo del control |
+| `placeholder` | Texto de ejemplo del control vacío |
+| `options` | Solo para `select`: lista de `{ label, value }` |
+| `fieldTypes` | Tipos de campo en los que sale. Si falta, en todos |
+
+| `control` | Cómo se edita | Valor que guarda |
+| --- | --- | --- |
+| `text`, `textarea` | Texto de una línea o de varias | Texto |
+| `number` | Número | Número |
+| `boolean` | Casilla | `true`; sin marcar no se guarda |
+| `select` | Desplegable con `options` | El `value` elegido: texto, número o booleano |
+| `list` | Se escribe cada valor y se pulsa **Enter** | Lista de textos |
+| `json` | JSON escrito a mano, para objetos y listas de cualquier tipo | Ese JSON. Si no es válido, avisa y mantiene el último correcto. Para quitarlo, se deja vacío o `null` |
+
+- Los valores de un campo están en `ui`, dentro de su `JsgField`, así que se guardan y se cargan con `fields`. Los de la
+  raíz van aparte, en `[(ui)]`.
+- En la raíz salen las propiedades que valen para un `object`.
+- Un control vacío no aparece en el esquema. Un `0` sí cuenta como valor.
+- Al cambiar el tipo de un campo se borran sus valores que no son para el tipo nuevo, según `fieldTypes`.
+- Los valores que no están en `uiProperties` no se ven en el panel, pero se conservan y salen en el esquema.
+- Ajv, en su modo estricto, rechaza las palabras que no conoce. Para validar con él, usa `ajv.addVocabulary(['x-ui'])`.
+
+### Reglas (allOf, anyOf y oneOf)
+
+Cada objeto puede tener varias reglas entre sus propiedades, y se aplican todas. Se editan debajo del detalle, al
+seleccionar un `object` o un `array` de `object`. Sin nada seleccionado se editan las de la raíz, en **Reglas del
+esquema**. Al añadir una regla se elige su tipo, y al cambiarlo se conserva la nota (y las propiedades, entre `anyOf` y `oneOf`):
+
+- **Según el valor de otra propiedad:** condicional, con `if`, `then` y `else` dentro de `allOf`.
+- **Al menos una obligatoria (anyOf):** hay que poner como mínimo una de varias propiedades.
+- **Exactamente una obligatoria (oneOf):** hay que poner una de varias propiedades, y solo una.
+
+Cada regla se ve contraída en una línea, con su tipo y sus propiedades, por ejemplo «Al menos una obligatoria: url, evento».
+Al pulsarla se expande para editarla; una regla nueva sale ya expandida. El título dice cuántas hay y, si hay más de una,
+**Contraer todas** o **Expandir todas** las cambia a la vez. Un triángulo señala las que no salen en el esquema.
+
+#### Según el valor de otra propiedad
+
+La regla decide, según el valor de una propiedad, si otras del mismo objeto son obligatorias, están prohibidas o solo se
+permiten en ese caso. Se pueden usar varios efectos en la misma regla.
+
+| Parte | Qué se elige | En el esquema |
+| --- | --- | --- |
+| Si | Una propiedad `string`, `number`, `integer` o `boolean`, y si **es**, **no es**, **es uno de** o **no es uno de** los valores | `if`, con `const` o `enum`; dentro de `not` si se niega |
+| Obligatorias | Propiedades que hay que poner si se cumple | `required` dentro de `then` |
+| Prohibidas | Propiedades que no se pueden poner si se cumple | `false` en `properties`, dentro de `then` |
+| Solo permitidas en este caso | Propiedades opcionales si se cumple y prohibidas si no | `false` en `properties`, dentro de `else` |
+| Nota | Texto libre, opcional | `$comment` |
+
+Por ejemplo, «si `entrega` es `DOMICILIO`, `direccion` es obligatoria» genera:
+
+```json
+"allOf": [
+  {
+    "$comment": "direccion obligatoria en DOMICILIO",
+    "if": {
+      "properties": { "entrega": { "const": "DOMICILIO" } },
+      "required": ["entrega"]
+    },
+    "then": { "required": ["direccion"] }
+  }
+]
+```
+
+- Debajo de los efectos, una tabla resume cómo queda cada propiedad si se cumple la condición y si no.
+- Una propiedad que esté a la vez en **Obligatorias** y en **Solo permitidas en este caso** es obligatoria si se cumple y
+  está prohibida si no.
+- Si la propiedad de la condición tiene valores permitidos o es `boolean`, el valor se elige de una lista. Si no, se escribe.
+- Cuando falta la propiedad de la condición, **es** y **es uno de** no se cumplen; **no es** y **no es uno de**, sí.
+- Al renombrar una propiedad, sus reglas usan el nombre nuevo.
+- Al eliminar una propiedad se quita de los efectos de las reglas, y se borran las que se quedan sin ninguno. Si era la de
+  la condición, la regla se conserva con un aviso para que elijas otra.
+- Una regla que no se puede generar no sale en el esquema y explica el motivo: en amarillo si está a medio rellenar, y en
+  rojo si ha dejado de valer o se contradice, por ejemplo al prohibir una propiedad marcada como requerida.
+
+#### Al menos una (anyOf) y exactamente una (oneOf)
+
+Se eligen dos o más propiedades. Con `anyOf` hay que poner al menos una; con `oneOf`, una y solo una. Con `url` y `event` genera:
+
+```json
+"anyOf": [
+  { "required": ["url"] },
+  { "required": ["event"] }
+]
+```
+
+- «Exactamente una» genera lo mismo dentro de `oneOf`.
+- Un objeto solo admite un `anyOf` y un `oneOf` directos. Si tiene varias reglas del mismo tipo, o la regla lleva nota, van dentro de
+  `allOf`.
+- Si una de las propiedades ya es requerida, la regla no tiene sentido: no sale en el esquema y se avisa en rojo.
+
+### JSON Schema (vista previa)
+
+Muestra el esquema generado, en solo lectura, y se actualiza con cada cambio. Está en un desplegable debajo del mapa, que
+empieza oculto:
+
+| Icono de la barra | Qué hace |
+| --- | --- |
+| Rectángulo relleno | El JSON Schema ocupa todo el alto y tapa el mapa |
+| Relleno hasta la mitad | Mitad para el mapa y mitad para el JSON Schema |
+| Relleno solo abajo | Lo oculta: solo queda la barra |
+
+Pulsar el título **JSON Schema** lo oculta, o lo abre con el último tamaño que tuvo.
+
+Usa
+[`@robequiron/json-viewer`](https://www.npmjs.com/package/@robequiron/json-viewer), que permite:
+
+| Acción | Cómo |
+| --- | --- |
+| Editar una propiedad | Pulsar su clave: el detalle pasa a su formulario y queda seleccionada en el mapa. También vale una clave de dentro, como `maxLength`, o su nombre en una regla. Las claves de la raíz, como `$schema`, quitan la selección |
+| Plegar y desplegar bloques | Flecha de cada bloque; al empezar está todo desplegado |
+| Buscar claves y valores | Botón de la lupa; **Enter** y **Mayús + Enter** recorren los resultados, **Esc** cierra |
+| Ir a una línea | Botón junto a la lupa, o **Ctrl/⌘ + G** con el foco en el visor |
+| Copiar un valor o su ruta | Botones que aparecen al pasar el ratón por una línea; en la primera, copia el esquema completo |
+
+## Ejemplo
+
+Con una propiedad `codigo` (`string`, requerida, longitud máxima 10) y otra `lineas` (`array` de `object`) con una
+hija `cantidad` (`integer`, mínimo 1), se genera:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "codigo": {
+      "type": "string",
+      "maxLength": 10
+    },
+    "lineas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cantidad": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "codigo"
+  ]
+}
+```
+
+## Limitaciones actuales
+
+- No se comprueba que las opciones sean coherentes: por ejemplo, un mínimo mayor que el máximo, un ejemplo que no cumple los límites o un patrón no válido.
+- Una regla condicional tiene una sola condición y compara valores exactos: no hay «mayor que» ni condiciones combinadas con «y» u «o».
+- `allOf` y `anyOf` solo se editan como reglas. Las demás palabras clave que no conoce se conservan, pero no se editan.
+- Al cambiar el nombre de una definición no se cambian las `$ref` escritas a mano dentro de un JSON.
+- Solo se editan las definiciones de `$defs` de la raíz.
+- Al renombrar o eliminar una definición no se cambian ni se cuentan las referencias que hay en otros ficheros. Al abrir uno de esos campos se avisa.
+- El fichero de una referencia se reconoce por su nombre, sin la carpeta ni el `$id`.
+- No se abren esquemas cuya raíz no es un objeto, salvo los que solo tienen `$defs`.
+- `x-ui` no se puede poner en el `items` de un array.
+- Para un array de arrays se elige **varios tipos (oneOf)** en los elementos y se deja solo la opción `array`.
+- No hay controles para el tipo `null` ni un valor fijo (`const`): se escriben a mano con el tipo **otro (JSON)**.
+- La raíz no tiene título, descripción ni las demás opciones de un `object`.
+- El generador no guarda nada por sí mismo: la aplicación decide dónde guardar lo que recibe en `fieldsChange`, `rulesChange`, `definitionsChange` y `uiChange`.
+- Los textos solo están en español.
+- Solo se ha probado con Angular 15.
+- No se puede crear un esquema a partir de un JSON de ejemplo.
+- Al arrastrar, una propiedad no se puede pasar a otro objeto.
+- Las propiedades cuyo nombre es un número entero, como `10`, salen siempre las primeras en el esquema: JavaScript las ordena así.
+
+## Showcase
+
+```bash
+npm install
+npm start
+```
+
+Queda en <http://localhost:4200>, con un pedido de ejemplo ya cargado, que incluye reglas de varios tipos, una definición y propiedades `x-ui` de ejemplo con
+todos los controles. En la barra de arriba:
+
+| Botón | Qué hace |
+| --- | --- |
+| **Archivo** | [Nuevo, cargar y guardar](#menú-archivo). En la aplicación de escritorio está en la barra de menús del sistema |
+| **Cargar ejemplo** | Abre el pedido de ejemplo como un fichero nuevo |
+| **Cómo se usa** | Enseña la plantilla para usar la librería |
+| **Eventos** | Enseña los últimos eventos que recibe la aplicación |
+| **Ayuda** | Abre el [manual de ayuda](#manual-de-ayuda) |
+
+Al lado, un selector tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro.
+
+Las propiedades `x-ui` del showcase son las que entiende Widget Generator. Están en
+`projects/showcase/src/app/ui-properties.example.ts`: para añadir otra, se pone un bloque más en esa lista.
+No está `label`, porque hace lo mismo que el **Título** del campo. Al abrir un fichero, el
+showcase pasa cada etiqueta al título y la quita de `x-ui`; si había las dos, se queda el texto de la etiqueta, que es el
+que enseña Widget Generator. El fichero sale «sin guardar» y solo cambia al guardarlo.
+
+### Manual de ayuda
+
+Es un cuadro de diálogo con un índice y una sección para cada parte de la aplicación. Para ampliarlo:
+
+- El texto está en `projects/showcase/src/app/help-manual/help-sections.ts`. Cada sección tiene bloques, y un bloque puede llevar
+  título, texto, pasos numerados, una imagen y una lista. Lo que va entre `**` sale en negrita.
+- Las imágenes van en `projects/showcase/src/assets/help/`, y en el bloque se pone el nombre del fichero y su pie.
+
+### Varios ficheros abiertos
+
+- Cada fichero nuevo o cargado se añade al selector, sin cerrar los que había. **Cargar JSON…** permite elegir varios a la vez.
+- Las definiciones de los demás ficheros abiertos se pueden elegir en una referencia. **Editar la definición** pasa a su
+  fichero y la selecciona.
+- Los ficheros abiertos, con sus cambios sin guardar, se recuerdan en el `localStorage` y siguen ahí al volver a entrar. Si el
+  navegador no puede recordarlos, se avisa.
+- Eso no escribe en los ficheros del ordenador: para eso hay que **Guardar** cada uno.
+- Cargar un fichero que ya está abierto lo actualiza con lo que hay en el disco; si tiene cambios sin guardar, pregunta antes. En
+  el navegador se reconoce por el nombre.
+- Dos pestañas del navegador comparten lo recordado, y se queda lo de la última en la que se ha cambiado algo.
+
+### Menú Archivo
+
+El JSON es el JSON Schema que se está editando.
+
+| Opción | Atajo | En la aplicación de escritorio | En el navegador |
+| --- | --- | --- | --- |
+| **Nuevo JSON** | Ctrl/⌘ + N | Añade un esquema vacío | Igual, sin atajo |
+| **Cargar JSON…** | Ctrl/⌘ + O | Elige uno o varios ficheros y los abre | Igual |
+| **Guardar** | Ctrl/⌘ + S | Escribe en el fichero abierto. Si es nuevo, pregunta dónde | Lo descarga |
+| **Guardar como…** | Ctrl/⌘ + Mayús + S | Pregunta dónde y sigue con ese fichero | Lo descarga |
+| **Cerrar fichero** | Ctrl/⌘ + Mayús + W | Lo quita del selector. No borra nada del ordenador | Igual, sin atajo |
+
+- Con cambios sin guardar, pregunta antes de cerrar el fichero. En la aplicación de escritorio se puede guardar, no guardar o cancelar.
+- Al cerrar la ventana no pregunta, porque los cambios se recuerdan.
+- No detecta si otro programa ha cambiado el fichero: al guardar, se queda lo del generador.
+- Al guardar se conservan el orden de las claves, la sangría y lo que el generador no conoce. Los saltos de línea dentro de una lista corta sí pueden cambiar.
+- Si algo del editor no va a salir en el fichero (un nombre repetido, una regla incompleta o una referencia sin definición), avisa antes de guardar.
+- Si un fichero no se puede abrir o guardar, sale el motivo y lo que se estaba editando no cambia.
+
+## Aplicación de escritorio
+
+El mismo showcase, como aplicación de Electron. No necesita conexión ni servidor.
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run electron:start` | Compila el showcase y lo abre en una ventana de escritorio |
+| `npm run electron:dist` | Crea los `.dmg` para Mac con Intel (`x64`) y con Apple Silicon (`arm64`); solo se puede hacer en un Mac |
+| `npm run electron:dist:win` | Crea el instalador y la versión portable para Windows (`x64`); también funciona desde un Mac |
+
+Los ficheros quedan en `release/`. La primera vez se descarga Electron.
+
+No están firmados con un certificado, así que al abrirlos en otro ordenador Mac y Windows avisan de que el desarrollador no
+es de confianza. La aplicación usa el icono por defecto de Electron.
+
+## Desarrollo
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm start` | Showcase en desarrollo, con recarga al guardar también al cambiar la librería |
+| `npm run build` | Compila la librería en `dist/json-schema-generator`, con este README |
+| `npm run build:showcase` | Compila el showcase en `dist/showcase` |
+| `npm test` | Tests de la librería en Chrome; se repiten al guardar |
+| `npm run test:ci` | Los mismos tests, una vez y sin abrir ventana |
+
+| Ruta | Contenido |
+| --- | --- |
+| `projects/json-schema-generator/src/public-api.ts` | Lo que exporta la librería |
+| `projects/json-schema-generator/src/lib/components/` | Generador, mapa, detalle, propiedades `x-ui`, reglas y vista previa |
+| `projects/json-schema-generator/src/lib/services/schema-store.service.ts` | Estado de cada generador: propiedades, reglas y selección |
+| `projects/json-schema-generator/src/lib/utils/` | Conversión a JSON Schema y desde él, y operaciones sobre el árbol |
+| `projects/json-schema-generator/src/lib/models/` | Interfaces |
+| `projects/showcase/` | Aplicación de ejemplo |
+| `electron/` | Aplicación de escritorio: ventana y ficheros (`main.js`), menú (`menu.js`) y puente con la página (`preload.js`); el showcase compilado se copia en `electron/showcase` |
+| `electron-builder.json` | Configuración de los instaladores |

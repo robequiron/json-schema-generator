@@ -1,0 +1,35 @@
+<jm-json-map
+  #map
+  [data]="mapRoot"
+  [config]="mapConfig"
+  [actions]="mapActions"
+  searchPlaceholder="Buscar propiedad"
+  [sortable]="true"
+  (nodeMove)="moveNode($event)"
+  (nodeSelect)="selectNode($event)"
+  (nodeAction)="runAction($event)"
+></jm-json-map>
+
+<p-dialog
+  header="Convertir en definición"
+  [(visible)]="isConversionOpen"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  closeAriaLabel="Cerrar"
+  [style]="{ width: '440px', maxWidth: '92vw' }"
+>
+  <ng-container *ngIf="conversion">
+    <p>
+      «{{ conversion.fieldLabel }}» pasará a <strong>Definiciones</strong> con el nombre
+      <strong>{{ conversion.definitionName }}</strong>, con todo lo que tiene. En su sitio quedará una referencia ($ref).
+    </p>
+    <p>Lo que cambies después en la definición cambiará en todos los campos que la usen.</p>
+    <p class="warning">No hay ningún botón para deshacerlo.</p>
+  </ng-container>
+  <ng-template pTemplate="footer">
+    <button type="button" class="cancel" autofocus (click)="isConversionOpen = false">Cancelar</button>
+    <button type="button" class="confirm" (click)="confirmConversion()">Convertir</button>
+  </ng-template>
+</p-dialog>

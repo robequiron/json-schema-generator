@@ -1,0 +1,191 @@
+:host {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100vh;
+}
+
+button {
+  font: inherit;
+  padding: 5px 10px;
+  color: #1e293b;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid #cbd5e1;
+
+  h1 {
+    margin: 0 8px 0 0;
+    font-size: 15px;
+
+    small {
+      font-weight: 400;
+      color: #64748b;
+    }
+  }
+}
+
+.sep {
+  width: 1px;
+  height: 24px;
+  background: #cbd5e1;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.status,
+.hint {
+  margin: 0;
+  color: #64748b;
+}
+
+.menu {
+  position: relative;
+
+  &__options {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    min-width: 170px;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+
+    button {
+      text-align: left;
+      border-color: transparent;
+    }
+
+    hr {
+      width: 100%;
+      margin: 4px 0;
+      border: 0;
+      border-top: 1px solid #e2e8f0;
+    }
+  }
+}
+
+.file {
+  max-width: 320px;
+  padding: 5px 8px;
+  font: inherit;
+  color: #475569;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.file-error {
+  display: flex;
+  grid-row: 2;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 16px;
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+main {
+  grid-row: 3;
+  min-height: 0;
+  overflow: auto;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  padding: 24px;
+  background: rgb(15 23 42 / 0.5);
+
+  &__panel {
+    display: flex;
+    flex: 0 1 720px;
+    flex-direction: column;
+    align-self: center;
+    min-width: 0;
+    max-height: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgb(0 0 0 / 0.25);
+  }
+
+  // Siempre del mismo tamaño, para que no salte al pasar de una sección a otra.
+  &__panel--help {
+    flex-basis: 1000px;
+    height: min(720px, 100%);
+
+    app-help-manual {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  &__body {
+    padding: 16px;
+    overflow: auto;
+  }
+}
+
+pre {
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.events {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+  }
+
+  code {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

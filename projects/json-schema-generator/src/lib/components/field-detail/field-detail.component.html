@@ -1,0 +1,334 @@
+<p class="hint" *ngIf="!selectedField">
+  Pulsa una propiedad del mapa para editarla. Para añadir otra, pasa el ratón por un nodo y pulsa su botón +.
+</p>
+<p class="hint" *ngIf="!selectedField && otherKeywordNames">
+  También tiene <strong>{{ otherKeywordNames }}</strong>. No se edita aquí, pero se conserva en el esquema.
+</p>
+
+<form *ngIf="selectedField" class="detail-form" [formGroup]="fieldForm">
+  <label class="field">
+    <span>{{ isOption ? 'Nombre de la opción (title)' : isDefinition ? 'Nombre de la definición' : 'Nombre' }}</span>
+    <input pInputText type="text" formControlName="name">
+  </label>
+  <p class="error" *ngIf="isNameRepeated">
+    {{ isDefinition ? 'Otra definición' : 'Otra propiedad de este nivel' }} se llama igual: en el esquema solo sale la última.
+  </p>
+  <p class="hint" *ngIf="isDefinition">
+    {{ definitionUsers.length ? 'La usan: ' + definitionUsers.join(', ') + '.' : 'Aún no la usa ningún campo. Para usarla, elige en un campo el tipo «referencia».' }}
+  </p>
+
+  <div class="row">
+    <div class="field">
+      <label [attr.for]="idPrefix + 'type'">Tipo</label>
+      <p-dropdown
+        formControlName="type"
+        [inputId]="idPrefix + 'type'"
+        [options]="typeOptions"
+        scrollHeight="260px"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+      ></p-dropdown>
+    </div>
+
+    <div class="field" *ngIf="selectedType === 'array'">
+      <label [attr.for]="idPrefix + 'itemType'">Tipo de elemento</label>
+      <p-dropdown
+        formControlName="itemType"
+        [inputId]="idPrefix + 'itemType'"
+        [options]="itemTypeOptions"
+        scrollHeight="260px"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+      ></p-dropdown>
+    </div>
+  </div>
+
+  <ng-container *ngIf="isReference">
+    <div class="field">
+      <label [attr.for]="idPrefix + 'definition'">Definición</label>
+      <p-dropdown
+        formControlName="definitionId"
+        [inputId]="idPrefix + 'definition'"
+        [options]="definitionOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Elige una"
+        scrollHeight="260px"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+      ></p-dropdown>
+    </div>
+    <label class="field" *ngIf="isReferenceWritten">
+      <span>Dirección de la definición ($ref)</span>
+      <input pInputText type="text" spellcheck="false" formControlName="reference" placeholder="utils.json#/$defs/icono">
+    </label>
+    <p class="warning" *ngIf="referenceProblem as problem">{{ problem }}: mientras tanto admite cualquier valor.</p>
+    <p class="warning" *ngIf="isExternalMissing && externalLocation as location">
+      {{ location.file }} no tiene ninguna definición llamada «{{ location.definition }}».
+    </p>
+    <button
+      type="button"
+      class="open-definition"
+      *ngIf="(selectedField.definitionId && !referenceProblem) || (externalLocation && !isExternalMissing)"
+      (click)="openDefinition()"
+    >
+      Editar la definición
+    </button>
+  </ng-container>
+
+  <label class="field" *ngIf="selectedType === 'custom'">
+    <span>Esquema (JSON)</span>
+    <textarea
+      pInputTextarea
+      class="json"
+      rows="5"
+      spellcheck="false"
+      formControlName="customJson"
+      [placeholder]="customPlaceholder"
+    ></textarea>
+  </label>
+  <p class="error" *ngIf="selectedType === 'custom' && customProblem as problem">{{ problem }}</p>
+
+  <label class="field" *ngIf="selectedType === 'array' && fieldForm.controls.itemType.value === 'custom'">
+    <span>Esquema de cada elemento (JSON)</span>
+    <textarea
+      pInputTextarea
+      class="json"
+      rows="5"
+      spellcheck="false"
+      formControlName="customItemsJson"
+      [placeholder]="customPlaceholder"
+    ></textarea>
+  </label>
+  <p class="error" *ngIf="selectedType === 'array' && fieldForm.controls.itemType.value === 'custom' && customItemsProblem as problem">{{ problem }}</p>
+
+  <p class="hint" *ngIf="selectedType === 'oneOf'">
+    Cada tipo que admite es una opción: pulsa una en el mapa para editarla. Un valor tiene que encajar en una sola.
+  </p>
+  <p class="hint" *ngIf="hasItemOptions">
+    Cada tipo que admite un elemento es una opción: pulsa una en el mapa para editarla. Un elemento tiene que encajar en una sola.
+  </p>
+  <p class="warning" *ngIf="hasSimilarOptions">
+    Hay opciones parecidas: un valor que encaje en dos no será válido.
+  </p>
+
+  <p-checkbox *ngIf="!isOption && !isDefinition" formControlName="required" [binary]="true" label="Requerido"></p-checkbox>
+
+  <label class="field" *ngIf="!isOption">
+    <span>Título</span>
+    <input pInputText type="text" formControlName="title">
+  </label>
+
+  <label class="field">
+    <span>Descripción</span>
+    <textarea pInputTextarea rows="2" formControlName="description"></textarea>
+  </label>
+
+  <div class="field" *ngIf="acceptsEnum">
+    <label [attr.for]="idPrefix + 'enum'">Valores permitidos (enum)</label>
+    <p-chips
+      formControlName="enumValues"
+      [inputId]="idPrefix + 'enum'"
+      [addOnBlur]="true"
+      [allowDuplicate]="false"
+      placeholder="Escribe un valor y pulsa Enter"
+    ></p-chips>
+  </div>
+
+  <div class="field">
+    <label [attr.for]="idPrefix + 'default'">Valor por defecto</label>
+    <p-dropdown
+      *ngIf="selectedType === 'boolean'; else defaultInput"
+      formControlName="defaultText"
+      [inputId]="idPrefix + 'default'"
+      [options]="booleanValues"
+      [showClear]="true"
+      placeholder="Ninguno"
+      appendTo="body"
+      panelStyleClass="jsg-dropdown-panel"
+    ></p-dropdown>
+    <ng-template #defaultInput>
+      <textarea
+        *ngIf="isJson; else defaultLine"
+        pInputTextarea
+        class="json"
+        rows="2"
+        spellcheck="false"
+        formControlName="defaultText"
+        [id]="idPrefix + 'default'"
+        [placeholder]="jsonPlaceholder"
+      ></textarea>
+    </ng-template>
+    <ng-template #defaultLine>
+      <input pInputText type="text" formControlName="defaultText" [id]="idPrefix + 'default'">
+    </ng-template>
+    <p class="error" *ngIf="defaultProblem as problem">{{ problem }}</p>
+  </div>
+
+  <ng-container *ngIf="selectedType === 'string'">
+    <div class="row">
+      <label class="field">
+        <span>Longitud mínima</span>
+        <input pInputText type="number" min="0" formControlName="minLength">
+      </label>
+      <label class="field">
+        <span>Longitud máxima</span>
+        <input pInputText type="number" min="0" formControlName="maxLength">
+      </label>
+    </div>
+    <label class="field">
+      <span>Patrón (regex)</span>
+      <input pInputText type="text" formControlName="pattern">
+    </label>
+    <div class="field">
+      <label [attr.for]="idPrefix + 'format'">Formato</label>
+      <p-dropdown
+        formControlName="format"
+        [inputId]="idPrefix + 'format'"
+        [options]="formatOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="Ninguno"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+      ></p-dropdown>
+    </div>
+  </ng-container>
+
+  <div class="row" *ngIf="isNumeric">
+    <label class="field">
+      <span>Mínimo</span>
+      <input pInputText type="number" step="any" formControlName="minimum">
+    </label>
+    <label class="field">
+      <span>Máximo</span>
+      <input pInputText type="number" step="any" formControlName="maximum">
+    </label>
+  </div>
+
+  <ng-container *ngIf="selectedType === 'array'">
+    <div class="row">
+      <label class="field">
+        <span>Mínimo de elementos</span>
+        <input pInputText type="number" min="0" formControlName="minItems">
+      </label>
+      <label class="field">
+        <span>Máximo de elementos</span>
+        <input pInputText type="number" min="0" formControlName="maxItems">
+      </label>
+    </div>
+    <p-checkbox formControlName="uniqueItems" [binary]="true" label="Sin elementos repetidos"></p-checkbox>
+  </ng-container>
+  <p class="error" *ngIf="hasInvalidLimit">Una cantidad negativa o con decimales no sale en el esquema.</p>
+
+  <div class="field" *ngIf="hasProperties">
+    <label [attr.for]="idPrefix + 'extra'">Otras propiedades, además de las definidas</label>
+    <p-dropdown
+      formControlName="extraProperties"
+      [inputId]="idPrefix + 'extra'"
+      [options]="extraPropertiesOptions"
+      optionLabel="label"
+      optionValue="value"
+      [showClear]="true"
+      placeholder="Se admite cualquiera"
+      appendTo="body"
+      panelStyleClass="jsg-dropdown-panel"
+    ></p-dropdown>
+  </div>
+
+  <button
+    type="button"
+    class="toggle"
+    [attr.aria-expanded]="isMoreExpanded"
+    [attr.aria-controls]="idPrefix + 'more'"
+    (click)="isMoreExpanded = !isMoreExpanded"
+  >
+    <i class="pi" [ngClass]="isMoreExpanded ? 'pi-chevron-down' : 'pi-chevron-right'" aria-hidden="true"></i>
+    <span>Más opciones{{ usedMoreCount ? ' (' + usedMoreCount + ' en uso)' : '' }}</span>
+  </button>
+
+  <div class="more" [id]="idPrefix + 'more'" [hidden]="!isMoreExpanded">
+    <ng-container *ngIf="isNumeric">
+      <div class="row">
+        <label class="field">
+          <span>Mayor que</span>
+          <input pInputText type="number" step="any" formControlName="exclusiveMinimum">
+        </label>
+        <label class="field">
+          <span>Menor que</span>
+          <input pInputText type="number" step="any" formControlName="exclusiveMaximum">
+        </label>
+      </div>
+      <label class="field">
+        <span>Múltiplo de</span>
+        <input pInputText type="number" min="0" step="any" formControlName="multipleOf">
+      </label>
+      <p class="error" *ngIf="fieldForm.controls.multipleOf.invalid">Tiene que ser mayor que 0: no sale en el esquema.</p>
+    </ng-container>
+
+    <ng-container *ngIf="hasProperties">
+      <div class="row">
+        <label class="field">
+          <span>Mínimo de propiedades</span>
+          <input pInputText type="number" min="0" formControlName="minProperties">
+        </label>
+        <label class="field">
+          <span>Máximo de propiedades</span>
+          <input pInputText type="number" min="0" formControlName="maxProperties">
+        </label>
+      </div>
+      <p class="error" *ngIf="hasInvalidPropertyLimit">Una cantidad negativa o con decimales no sale en el esquema.</p>
+    </ng-container>
+
+    <div class="field" *ngIf="acceptsEnum">
+      <label [attr.for]="idPrefix + 'examples'">Texto de ejemplo que se muestra en el JSON Schema</label>
+      <p-chips
+        formControlName="exampleTexts"
+        [inputId]="idPrefix + 'examples'"
+        [addOnBlur]="true"
+        [allowDuplicate]="false"
+        placeholder="Escribe un valor y pulsa Enter"
+      ></p-chips>
+    </div>
+    <label class="field" *ngIf="isJson">
+      <span>Ejemplos (lista JSON)</span>
+      <textarea
+        pInputTextarea
+        class="json"
+        rows="2"
+        spellcheck="false"
+        formControlName="examplesJson"
+        [placeholder]="selectedType === 'array' ? '[ [ ] ]' : selectedType === 'object' ? '[ { } ]' : '[ ]'"
+      ></textarea>
+    </label>
+    <p class="error" *ngIf="isJson && examplesProblem as problem">{{ problem }}</p>
+
+    <p-checkbox formControlName="readOnly" [binary]="true" label="Solo lectura"></p-checkbox>
+    <p-checkbox formControlName="writeOnly" [binary]="true" label="Solo escritura"></p-checkbox>
+    <p-checkbox formControlName="deprecated" [binary]="true" label="Obsoleto"></p-checkbox>
+  </div>
+
+  <p class="hint" *ngIf="otherKeywordNames">
+    También tiene <strong>{{ otherKeywordNames }}</strong>. No se edita aquí, pero se conserva en el esquema.
+  </p>
+
+  <div class="buttons">
+    <button type="button" class="add-child" *ngIf="canAddChild" (click)="addChild()">
+      <i class="pi pi-plus" aria-hidden="true"></i> {{ selectedType === 'oneOf' || hasItemOptions ? 'Añadir tipo' : 'Añadir hija' }}
+    </button>
+    <button
+      type="button"
+      class="remove"
+      [disabled]="definitionUsers.length > 0"
+      [title]="definitionUsers.length ? 'No se puede eliminar mientras la usen otros campos' : ''"
+      (click)="removeField()"
+    >
+      <i class="pi pi-trash" aria-hidden="true"></i> Eliminar
+    </button>
+  </div>
+</form>

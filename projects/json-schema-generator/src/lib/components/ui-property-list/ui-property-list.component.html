@@ -1,0 +1,97 @@
+<ng-container *ngIf="views.length">
+  <h2>
+    <button
+      type="button"
+      class="toggle"
+      [attr.aria-expanded]="isExpanded"
+      [attr.aria-controls]="idPrefix + 'content'"
+      (click)="isExpanded = !isExpanded"
+    >
+      <i class="pi" [ngClass]="isExpanded ? 'pi-chevron-down' : 'pi-chevron-right'" aria-hidden="true"></i>
+      <span>Propiedades <span class="keyword">x-ui</span>{{ isRoot ? ' del esquema' : '' }}</span>
+    </button>
+  </h2>
+
+  <!-- Se oculta sin quitarla, para no perder lo que está a medio escribir. -->
+  <div class="content" [id]="idPrefix + 'content'" [hidden]="!isExpanded">
+    <div class="property" *ngFor="let view of views; index as index; trackBy: trackView" [ngSwitch]="view.property.control">
+      <label *ngIf="view.property.control !== 'boolean'" [attr.for]="idPrefix + index">
+        {{ view.property.label || view.property.name }}
+      </label>
+      <p-checkbox
+        *ngSwitchCase="'boolean'"
+        [binary]="true"
+        [inputId]="idPrefix + index"
+        [label]="view.property.label || view.property.name"
+        [ngModel]="view.value === true"
+        (ngModelChange)="changeValue(view, $event)"
+      ></p-checkbox>
+
+      <input
+        *ngSwitchCase="'text'"
+        pInputText
+        type="text"
+        [id]="idPrefix + index"
+        [placeholder]="view.property.placeholder || ''"
+        [ngModel]="view.value"
+        (ngModelChange)="changeValue(view, $event)"
+      >
+      <textarea
+        *ngSwitchCase="'textarea'"
+        pInputTextarea
+        rows="2"
+        [id]="idPrefix + index"
+        [placeholder]="view.property.placeholder || ''"
+        [ngModel]="view.value"
+        (ngModelChange)="changeValue(view, $event)"
+      ></textarea>
+      <input
+        *ngSwitchCase="'number'"
+        pInputText
+        type="number"
+        step="any"
+        [id]="idPrefix + index"
+        [placeholder]="view.property.placeholder || ''"
+        [ngModel]="view.value"
+        (ngModelChange)="changeValue(view, $event)"
+      >
+      <p-dropdown
+        *ngSwitchCase="'select'"
+        [inputId]="idPrefix + index"
+        [options]="view.property.options || []"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        [placeholder]="view.property.placeholder || 'Sin valor'"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+        [ngModel]="view.value"
+        (ngModelChange)="changeValue(view, $event)"
+      ></p-dropdown>
+      <p-chips
+        *ngSwitchCase="'list'"
+        [inputId]="idPrefix + index"
+        [addOnBlur]="true"
+        [allowDuplicate]="false"
+        [placeholder]="view.property.placeholder || 'Escribe un valor y pulsa Enter'"
+        [ngModel]="view.value"
+        (ngModelChange)="changeValue(view, $event)"
+      ></p-chips>
+      <ng-container *ngSwitchCase="'json'">
+        <textarea
+          class="json"
+          pInputTextarea
+          rows="4"
+          spellcheck="false"
+          [id]="idPrefix + index"
+          [placeholder]="view.property.placeholder || ''"
+          [ngModel]="getJsonText(view)"
+          (ngModelChange)="changeJsonText(view, $event)"
+        ></textarea>
+        <p class="error" *ngIf="isJsonInvalid(view)">No es un JSON válido: se mantiene el último valor correcto.</p>
+      </ng-container>
+
+      <span class="help" *ngIf="view.property.help">{{ view.property.help }}</span>
+    </div>
+  </div>
+</ng-container>

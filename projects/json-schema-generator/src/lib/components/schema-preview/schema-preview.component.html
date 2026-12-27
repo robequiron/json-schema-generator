@@ -1,0 +1,8 @@
+<jv-json-viewer
+  class="schema-preview"
+  lang="es"
+  [value]="schema$ | async"
+  [defaultDepth]="expandedDepth"
+  keyTitle="Editar en el formulario"
+  (keySelect)="selectField($event)"
+></jv-json-viewer>

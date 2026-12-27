@@ -1,0 +1,237 @@
+<ng-container *ngIf="scope$ | async as scope">
+  <div class="header">
+    <h2>{{ scope.parentId === null ? 'Reglas del esquema' : 'Reglas' }}{{ scope.ruleViews.length ? ' (' + scope.ruleViews.length + ')' : '' }}</h2>
+    <button type="button" class="add-rule" [disabled]="!scope.fieldOptions.length" (click)="addRule(scope)">
+      <i class="pi pi-plus" aria-hidden="true"></i> Añadir regla
+    </button>
+  </div>
+  <p class="hint" *ngIf="!scope.ruleViews.length">
+    Una regla decide, según el valor de una propiedad, si otras son obligatorias, están prohibidas o solo se permiten en ese caso. También puede exigir al menos una de varias, o exactamente una.
+  </p>
+
+  <button type="button" class="toggle-all" *ngIf="scope.ruleViews.length > 1" (click)="toggleAllRules(scope)">
+    {{ hasExpandedRules(scope) ? 'Contraer todas' : 'Expandir todas' }}
+  </button>
+
+  <section class="rule" *ngFor="let view of scope.ruleViews; trackBy: trackRule">
+    <button
+      type="button"
+      class="toggle"
+      [title]="view.summary"
+      [attr.aria-expanded]="isExpanded(view.rule.id)"
+      (click)="toggleRule(view.rule.id)"
+    >
+      <i class="pi" [ngClass]="isExpanded(view.rule.id) ? 'pi-chevron-down' : 'pi-chevron-right'" aria-hidden="true"></i>
+      <span class="rule-summary">{{ view.summary }}</span>
+      <i
+        *ngIf="view.problem"
+        class="pi pi-exclamation-triangle warning"
+        [class.warning--broken]="!view.problem.isIncomplete"
+        role="img"
+        [title]="'No sale en el esquema: ' + view.problem.message + '.'"
+        [attr.aria-label]="'No sale en el esquema: ' + view.problem.message + '.'"
+      ></i>
+    </button>
+
+    <ng-container *ngIf="isExpanded(view.rule.id)">
+      <p-dropdown
+        class="kind"
+        ariaLabel="Tipo de regla"
+        [options]="kindOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+        [ngModel]="view.rule.kind || 'condition'"
+        (ngModelChange)="changeKind(scope, view.rule, $event)"
+      ></p-dropdown>
+
+      <div class="effect" *ngIf="view.groupRule as rule">
+        <span class="word">{{ rule.kind === 'anyOf' ? 'Al menos una de estas' : 'Exactamente una de estas' }}</span>
+        <span class="hint">
+          {{ rule.kind === 'anyOf' ? 'Hay que poner una como mínimo; se pueden poner varias.' : 'Hay que poner una, y solo una.' }}
+        </span>
+        <p-multiSelect
+          ariaLabel="Propiedades entre las que se elige"
+          defaultLabel="Ninguna"
+          [options]="scope.fieldOptions"
+          optionLabel="label"
+          optionValue="value"
+          [showHeader]="false"
+          [maxSelectedLabels]="20"
+          appendTo="body"
+          panelStyleClass="jsg-dropdown-panel"
+          [ngModel]="rule.fieldIds"
+          (ngModelChange)="updateRule(scope, rule.id, { fieldIds: $event })"
+        ></p-multiSelect>
+      </div>
+
+      <ng-container *ngIf="view.conditionRule as rule">
+        <span class="word">Si</span>
+        <div class="condition">
+          <p-dropdown
+            ariaLabel="Propiedad de la condición"
+            placeholder="Propiedad"
+            [options]="scope.conditionOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="rule.fieldId"
+            (ngModelChange)="changeConditionField(scope, rule, $event)"
+          ></p-dropdown>
+          <p-dropdown
+            ariaLabel="Comparación"
+            [options]="operatorOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="rule.operator"
+            (ngModelChange)="changeOperator(scope, rule, $event)"
+          ></p-dropdown>
+        </div>
+
+        <ng-container *ngIf="view.conditionField" [ngSwitch]="true">
+          <p-multiSelect
+            *ngSwitchCase="view.valueOptions !== null && view.acceptsManyValues"
+            ariaLabel="Valores"
+            defaultLabel="Valores"
+            [options]="view.valueOptions!"
+            optionLabel="label"
+            optionValue="value"
+            [showHeader]="false"
+            [maxSelectedLabels]="20"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="rule.values"
+            (ngModelChange)="updateRule(scope, rule.id, { values: $event })"
+          ></p-multiSelect>
+          <p-dropdown
+            *ngSwitchCase="view.valueOptions !== null && !view.acceptsManyValues"
+            ariaLabel="Valor"
+            placeholder="Valor"
+            [options]="view.valueOptions!"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="view.singleValue"
+            (ngModelChange)="changeValue(scope, rule, $event)"
+          ></p-dropdown>
+          <p-chips
+            *ngSwitchCase="view.valueOptions === null && view.acceptsManyValues"
+            placeholder="Escribe un valor y pulsa Enter"
+            [addOnBlur]="true"
+            [allowDuplicate]="false"
+            [ngModel]="rule.values"
+            (ngModelChange)="changeWrittenValues(scope, view, $event)"
+          ></p-chips>
+          <ng-container *ngSwitchDefault>
+            <input
+              *ngIf="isNumeric(view.conditionField)"
+              pInputText
+              type="number"
+              step="any"
+              aria-label="Valor"
+              placeholder="Valor"
+              [ngModel]="view.singleValue"
+              (ngModelChange)="changeValue(scope, rule, $event)"
+            >
+            <input
+              *ngIf="!isNumeric(view.conditionField)"
+              pInputText
+              type="text"
+              aria-label="Valor"
+              placeholder="Valor"
+              [ngModel]="view.singleValue"
+              (ngModelChange)="changeValue(scope, rule, $event)"
+            >
+          </ng-container>
+        </ng-container>
+
+        <span class="word">Entonces, elige uno o varios efectos:</span>
+        <div class="effect">
+          <span class="word">Obligatorias</span>
+          <span class="hint">Hay que ponerlas si se cumple.</span>
+          <p-multiSelect
+            ariaLabel="Propiedades obligatorias"
+            defaultLabel="Ninguna"
+            [options]="view.effectOptions"
+            optionLabel="label"
+            optionValue="value"
+            [showHeader]="false"
+            [maxSelectedLabels]="20"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="rule.requiredIds"
+            (ngModelChange)="updateRule(scope, rule.id, { requiredIds: $event })"
+          ></p-multiSelect>
+        </div>
+        <div class="effect">
+          <span class="word">Prohibidas</span>
+          <span class="hint">No se pueden poner si se cumple.</span>
+          <p-multiSelect
+            ariaLabel="Propiedades prohibidas"
+            defaultLabel="Ninguna"
+            [options]="view.effectOptions"
+            optionLabel="label"
+            optionValue="value"
+            [showHeader]="false"
+            [maxSelectedLabels]="20"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="rule.forbiddenIds"
+            (ngModelChange)="updateRule(scope, rule.id, { forbiddenIds: $event })"
+          ></p-multiSelect>
+        </div>
+        <div class="effect">
+          <span class="word">Solo permitidas en este caso</span>
+          <span class="hint">Opcionales si se cumple; prohibidas si no.</span>
+          <p-multiSelect
+            ariaLabel="Propiedades solo permitidas en este caso"
+            defaultLabel="Ninguna"
+            [options]="view.effectOptions"
+            optionLabel="label"
+            optionValue="value"
+            [showHeader]="false"
+            [maxSelectedLabels]="20"
+            appendTo="body"
+            panelStyleClass="jsg-dropdown-panel"
+            [ngModel]="rule.onlyAllowedIds"
+            (ngModelChange)="updateRule(scope, rule.id, { onlyAllowedIds: $event })"
+          ></p-multiSelect>
+        </div>
+
+        <table class="summary" *ngIf="view.outcomes.length">
+          <thead>
+            <tr><th>Resultado</th><th>Si se cumple</th><th>Si no</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let outcome of view.outcomes">
+              <td>{{ outcome.name }}</td><td>{{ outcome.whenMet }}</td><td>{{ outcome.whenNotMet }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </ng-container>
+
+      <div class="footer">
+        <input
+          pInputText
+          type="text"
+          aria-label="Nota"
+          placeholder="Nota ($comment)"
+          [ngModel]="view.rule.comment"
+          (ngModelChange)="updateRule(scope, view.rule.id, { comment: $event })"
+        >
+        <button type="button" class="remove-rule" title="Eliminar regla" aria-label="Eliminar regla" (click)="removeRule(scope, view.rule.id)">
+          <i class="pi pi-trash" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <p class="problem" *ngIf="view.problem" [class.problem--broken]="!view.problem.isIncomplete">
+        No sale en el esquema: {{ view.problem.message }}.
+      </p>
+    </ng-container>
+  </section>
+</ng-container>

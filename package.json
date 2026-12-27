@@ -1,0 +1,52 @@
+{
+  "name": "json-schema-generator-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve showcase",
+    "build": "ng build json-schema-generator && cp README.md dist/json-schema-generator/",
+    "build:showcase": "ng build showcase",
+    "test": "ng test json-schema-generator",
+    "test:ci": "ng test json-schema-generator --watch=false --browsers=ChromeHeadless",
+    "electron:web": "ng build showcase --base-href ./ --output-path electron/showcase",
+    "electron:start": "npm run electron:web && electron electron",
+    "electron:dist": "npm run electron:web && electron-builder --mac --config electron-builder.json",
+    "electron:dist:win": "npm run electron:web && electron-builder --win --config electron-builder.json"
+  },
+  "dependencies": {
+    "@angular/animations": "~15.2.0",
+    "@angular/common": "~15.2.0",
+    "@angular/compiler": "~15.2.0",
+    "@angular/core": "~15.2.0",
+    "@angular/forms": "~15.2.0",
+    "@angular/platform-browser": "~15.2.0",
+    "@angular/platform-browser-dynamic": "~15.2.0",
+    "@angular/router": "~15.2.0",
+    "@robequiron/json-map": "^1.2.1",
+    "@robequiron/json-viewer": "^1.5.1",
+    "primeicons": "^6.0.1",
+    "primeng": "^15.4.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.12.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "~15.2.0",
+    "@angular/cli": "~15.2.0",
+    "@angular/compiler-cli": "~15.2.0",
+    "@types/jasmine": "~4.3.0",
+    "ajv": "^8.20.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "jasmine-core": "~4.5.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.1.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.0.0",
+    "ng-packagr": "~15.2.2",
+    "typescript": "~4.9.4"
+  },
+  "description": "Workspace de la librería @robequiron/json-schema-generator"
+}

@@ -1,0 +1,189 @@
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { JmLayoutNode, JmMapConfig, JmNode, JmNodeAction, JmNodeActionEvent, JmNodeMoveEvent, JsonMapComponent } from '@robequiron/json-map';
+import { Subscription, combineLatest } from 'rxjs';
+
+import { DefinitionConversion } from '../../models/definition-conversion.model';
+import { SchemaStoreService } from '../../services/schema-store.service';
+import {
+  MAP_DEFINITIONS_ID,
+  MAP_ROOT_ID,
+  buildMapNodes,
+  createDefinitionsNode,
+  createMapRoot,
+  describeBrokenRule,
+} from '../../utils/field-map.utils';
+
+/** Margen que se deja alrededor de un nodo al traerlo a la vista, en px. */
+const REVEAL_MARGIN = 48;
+
+/** Nodos que no son un campo: el esquema completo y el que agrupa las definiciones. */
+const FIXED_NODE_IDS: (string | null)[] = [MAP_ROOT_ID, MAP_DEFINITIONS_ID];
+
+const ADD_ACTION: JmNodeAction = { name: 'add', icon: 'pi pi-plus', title: 'Añadir propiedad' };
+const CONVERT_ACTION: JmNodeAction = { name: 'convertToDefinition', icon: 'pi pi-link', title: 'Convertir en definición' };
+
+/** Botones de un nodo, según se pueda convertir en definición o no. */
+const BASIC_ACTIONS: JmNodeAction[] = [ADD_ACTION];
+const CONVERTIBLE_ACTIONS: JmNodeAction[] = [ADD_ACTION, CONVERT_ACTION];
+
+/** Mapa de propiedades, dibujado con json-map. */
+@Component({
+  selector: 'jsg-field-map',
+  templateUrl: './field-map.component.html',
+  styleUrls: ['./field-map.component.scss'],
+})
+export class FieldMapComponent implements OnInit, OnDestroy {
+  // 3. Variables públicas
+  @ViewChild('map', { static: true }) map!: JsonMapComponent;
+  /**
+   * json-map vuelve a la posición inicial cuando cambia el objeto `data`. Por eso, al editar se conserva el
+   * mismo nodo principal, se cambian sus hijos y se renueva `mapConfig`, que hace que se dibuje de nuevo.
+   */
+  mapRoot = createMapRoot();
+  mapConfig: JmMapConfig = {};
+  /** Conversión de la que se avisa. Al cerrar el aviso se conserva, para que no se quede vacío mientras desaparece. */
+  conversion: DefinitionConversion | null = null;
+  isConversionOpen = false;
+
+  // 4. Variables privadas
+  private readonly subscriptions = new Subscription();
+  private revealTimer?: ReturnType<typeof setTimeout>;
+
+  constructor(
+    private readonly schemaStore: SchemaStoreService,
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
+
+  /** json-map enseña los mismos botones en todos los nodos, así que se eligen según el que está bajo el ratón. */
+  get mapActions(): JmNodeAction[] {
+    const nodeId = this.map.hoveredItem?.node.id;
+    return nodeId !== undefined && this.schemaStore.canConvertToDefinition(nodeId) ? CONVERTIBLE_ACTIONS : BASIC_ACTIONS;
+  }
+
+  ngOnInit(): void {
+    this.subscriptions.add(this.schemaStore.loaded$.subscribe(() => (this.mapRoot = createMapRoot())));
+    this.subscriptions.add(
+      combineLatest([this.schemaStore.fields$, this.schemaStore.rules$, this.schemaStore.definitions$]).subscribe(
+        ([fields, rules, definitions]) => {
+          this.mapRoot.children = [
+            ...buildMapNodes(fields, definitions),
+            ...(definitions.length > 0 ? [createDefinitionsNode(definitions)] : []),
+          ];
+          this.mapRoot.error = describeBrokenRule(rules, fields);
+          this.mapRoot.status = this.mapRoot.error ? 'error' : 'loaded';
+          this.redraw();
+        },
+      ),
+    );
+    this.subscriptions.add(
+      this.schemaStore.selectedId$.subscribe((selectedId) => this.showSelection(selectedId)),
+    );
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.revealTimer);
+    this.subscriptions.unsubscribe();
+  }
+
+  selectNode(node: JmNode): void {
+    this.schemaStore.selectField(FIXED_NODE_IDS.includes(node.id) ? null : node.id);
+  }
+
+  runAction({ action, node }: JmNodeActionEvent): void {
+    if (action.name === CONVERT_ACTION.name) {
+      const definitionName = this.schemaStore.findConvertedName(node.id);
+      if (definitionName !== null) {
+        this.conversion = { fieldId: node.id, fieldLabel: node.file.replace(/ \*$/, ''), definitionName };
+        this.isConversionOpen = true;
+      }
+    } else {
+      this.addFrom(node);
+    }
+  }
+
+  confirmConversion(): void {
+    this.isConversionOpen = false;
+    if (this.conversion) {
+      this.schemaStore.convertToDefinition(this.conversion.fieldId);
+    }
+  }
+
+  private addFrom(node: JmNode): void {
+    if (node.id === MAP_DEFINITIONS_ID) {
+      this.schemaStore.addDefinition();
+    } else {
+      this.schemaStore.addFieldFrom(node.id === MAP_ROOT_ID ? null : node.id);
+    }
+  }
+
+  /** json-map avisa al soltar una propiedad en otra posición de su nivel. */
+  moveNode({ node, index }: JmNodeMoveEvent): void {
+    // Las definiciones van siempre al final.
+    if (node.id !== MAP_DEFINITIONS_ID) {
+      this.schemaStore.moveField(node.id, index);
+    }
+  }
+
+  /** Trae a la vista la propiedad seleccionada, por ejemplo cuando el mapa ha cambiado de alto. */
+  revealSelection(): void {
+    const { selectedId } = this.map;
+    if (selectedId && !FIXED_NODE_IDS.includes(selectedId)) {
+      this.scheduleReveal(selectedId);
+    }
+  }
+
+  private showSelection(selectedId: string | null): void {
+    const isFixedNodeSelected = FIXED_NODE_IDS.includes(this.map.selectedId);
+    this.map.selectedId = selectedId ?? (isFixedNodeSelected ? this.map.selectedId : null);
+    this.redraw();
+    clearTimeout(this.revealTimer);
+    if (selectedId !== null) {
+      this.scheduleReveal(selectedId);
+    }
+  }
+
+  /** Espera a que se dibuje: un nodo recién añadido aún no tiene posición, ni el mapa su nuevo alto. */
+  private scheduleReveal(nodeId: string): void {
+    clearTimeout(this.revealTimer);
+    this.revealTimer = setTimeout(() => this.revealNode(nodeId));
+  }
+
+  /** Despliega las ramas que esconden el nodo y, si queda fuera de la vista, mueve el mapa lo justo. */
+  private revealNode(nodeId: string): void {
+    const groupIds = this.schemaStore.isInDefinitions(nodeId) ? [MAP_DEFINITIONS_ID] : [];
+    for (const ancestorId of [...groupIds, ...this.schemaStore.findAncestorIds(nodeId)]) {
+      const ancestor = this.findLayoutNode(ancestorId);
+      if (ancestor?.collapsed) {
+        this.map.onToggle(ancestor, new MouseEvent('click'));
+      }
+    }
+    const node = this.findLayoutNode(nodeId);
+    if (!node) {
+      return;
+    }
+    const { clientWidth, clientHeight } = this.host.nativeElement;
+    const { scale, translateX, translateY } = this.map;
+    this.map.translateX += offsetIntoView(node.x * scale + translateX, node.width * scale, clientWidth);
+    this.map.translateY += offsetIntoView(node.y * scale + translateY, node.height * scale, clientHeight);
+    this.redraw();
+    this.changeDetector.markForCheck();
+  }
+
+  private findLayoutNode(nodeId: string): JmLayoutNode | undefined {
+    return this.map.layout?.nodes.find((layoutNode) => layoutNode.node.id === nodeId);
+  }
+
+  private redraw(): void {
+    this.mapConfig = { ...this.mapConfig };
+  }
+}
+
+/** Cuánto hay que mover un tramo para que quepa en la vista con su margen; 0 si ya se ve. */
+function offsetIntoView(start: number, size: number, viewSize: number): number {
+  if (start < REVEAL_MARGIN) {
+    return REVEAL_MARGIN - start;
+  }
+  const overflow = start + size + REVEAL_MARGIN - viewSize;
+  return overflow > 0 ? -Math.min(overflow, start - REVEAL_MARGIN) : 0;
+}

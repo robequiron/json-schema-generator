@@ -1,0 +1,60 @@
+{
+  "appId": "com.robequiron.json-schema-generator",
+  "productName": "Generador de JSON Schema",
+  "directories": {
+    "app": "electron",
+    "output": "release"
+  },
+  "artifactName": "json-schema-generator-${version}-${os}-${arch}.${ext}",
+  "publish": null,
+  "mac": {
+    "category": "public.app-category.developer-tools",
+    "target": [
+      {
+        "target": "dmg",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      }
+    ],
+    "identity": "-",
+    "hardenedRuntime": false,
+    "timestamp": "none"
+  },
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      },
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "artifactName": "json-schema-generator-${version}-win-setup.${ext}"
+  },
+  "files": [
+    "**/*",
+    "!**/node_modules/**"
+  ],
+  "dmg": {
+    "format": "ULFO"
+  },
+  "portable": {
+    "artifactName": "json-schema-generator-${version}-win-portable.${ext}"
+  },
+  "electronLanguages": [
+    "es",
+    "en"
+  ]
+}

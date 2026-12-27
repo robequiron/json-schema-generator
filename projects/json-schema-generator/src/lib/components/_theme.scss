@@ -1,0 +1,173 @@
+// Colores y botones de json-map, compartidos por los componentes.
+$text: #1e293b;
+$text-muted: #64748b;
+$label: #475569;
+$border: #cbd5e1;
+$border-soft: #e2e8f0;
+$hover: #f1f5f9;
+$primary: var(--primary-color, #3b82f6);
+
+@mixin button {
+  padding: 5px 10px;
+  font: inherit;
+  color: $text;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: 6px;
+
+  &:hover {
+    background: $hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 1px;
+  }
+
+  .pi {
+    font-size: 11px;
+  }
+}
+
+@mixin primeng {
+  // PrimeNG con las medidas y los colores de json-map: el tema lara es más grande.
+  :host ::ng-deep {
+    .p-inputtext {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 14px;
+      color: $text;
+      border-color: $border;
+      border-radius: 6px;
+    }
+
+    .p-inputtextarea {
+      resize: vertical;
+    }
+
+    .p-dropdown {
+      width: 100%;
+      border-color: $border;
+      border-radius: 6px;
+
+      .p-dropdown-trigger {
+        width: 32px;
+      }
+
+      .p-dropdown-trigger-icon {
+        font-size: 12px;
+      }
+    }
+
+    .p-multiselect {
+      width: 100%;
+      border-color: $border;
+      border-radius: 6px;
+
+      .p-multiselect-label {
+        padding: 5px 10px;
+        font-size: 14px;
+      }
+
+      .p-multiselect-trigger {
+        width: 32px;
+      }
+
+      .p-multiselect-trigger-icon {
+        font-size: 12px;
+      }
+    }
+
+    .p-chips {
+      display: block;
+
+      .p-chips-multiple-container {
+        flex-wrap: wrap;
+        gap: 4px;
+        width: 100%;
+        padding: 4px 8px;
+
+        .p-chips-token {
+          margin: 0;
+          padding: 2px 8px;
+        }
+
+        .p-chips-input-token {
+          flex: 1;
+          min-width: 90px;
+          padding: 0;
+
+          input {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+
+    .p-checkbox-label {
+      font-size: 13px;
+      color: $label;
+    }
+  }
+
+  // La lista del desplegable se dibuja en <body>, fuera del componente.
+  ::ng-deep .jsg-dropdown-panel {
+    .p-dropdown-items,
+    .p-multiselect-items {
+      padding: 4px 0;
+    }
+
+    .p-dropdown-items .p-dropdown-item,
+    .p-multiselect-items .p-multiselect-item {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+  }
+}
+
+@mixin message($text, $background, $border-color) {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: $text;
+  background: $background;
+  border: 1px solid $border-color;
+  border-radius: 6px;
+}
+
+// Título que encoge y expande su sección.
+@mixin toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:hover {
+    color: $text;
+  }
+
+  .pi {
+    font-size: 11px;
+  }
+}
+
+@mixin section-title {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: $text-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
