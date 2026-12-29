@@ -6,7 +6,7 @@ import { JsonMapComponent } from '@robequiron/json-map';
 import { JsonSchemaGeneratorModule } from '../../json-schema-generator.module';
 import { JsgField, JsgFieldType } from '../../models/field.model';
 import { JsgRule } from '../../models/rule.model';
-import { JsgSchema } from '../../models/schema.model';
+import { JsgKeywords, JsgSchema } from '../../models/schema.model';
 import { JsgUiProperty, JsgUiValues } from '../../models/ui-property.model';
 import { JsonSchemaGeneratorComponent } from './json-schema-generator.component';
 
@@ -751,6 +751,40 @@ describe('JsonSchemaGeneratorComponent', () => {
       expect(isContentVisible()).toBeFalse();
       click('jsg-ui-property-list .toggle');
       expect(isContentVisible()).toBeTrue();
+    });
+
+    it('sin nada seleccionado elige qué otras propiedades se admiten en la raíz', () => {
+      const emittedKeywords: JsgKeywords[] = [];
+      fixture.componentInstance.rootKeywordsChange.subscribe((rootKeywords) => emittedKeywords.push(rootKeywords));
+      setFields([...LOADED_FIELDS]);
+      fixture.componentRef.setInput('rootKeywords', { $id: 'pedido', additionalProperties: { type: 'string' } });
+      fixture.detectChanges();
+      const getDropdown = () => fixture.debugElement.query(By.css('.root-limits p-dropdown'));
+      expect(getDropdown().componentInstance.options.length).toBe(5);
+      const hint = query('jsg-field-detail').textContent;
+      expect(hint).toContain('También tiene $id.');
+
+      const selectOption = (value: string | null) => {
+        getDropdown().componentInstance.selectItem(new Event('click'), { value });
+        fixture.detectChanges();
+      };
+      selectOption('none');
+      fixture.detectChanges();
+      expect(emittedKeywords).toEqual([{ $id: 'pedido', additionalProperties: false }]);
+      expect(emittedSchemas[0]).toEqual(jasmine.objectContaining({ additionalProperties: false }));
+
+      selectOption(null);
+      expect(emittedKeywords[1]).toEqual({ $id: 'pedido' });
+
+      write('minProperties', '1');
+      write('maxProperties', '-1');
+      write('namePattern', '^p');
+      expect(emittedKeywords[4]).toEqual({ $id: 'pedido', minProperties: 1, propertyNames: { pattern: '^p' } });
+      expect(query('jsg-object-limits').textContent).toContain('nunca se podrían poner: nombre.');
+      expect(emittedFields).toEqual([]);
+
+      clickNode('precio');
+      expect(getDropdown()).toBeNull();
     });
 
     it('sin nada seleccionado edita el x-ui de la raíz, que trata como un object', () => {

@@ -4,6 +4,7 @@ import { map } from 'rxjs/operators';
 
 import { JsgDefinitionFile } from '../models/definition-file.model';
 import { JsgField, JsgFieldType } from '../models/field.model';
+import { ObjectLimits } from '../models/object-limits.model';
 import { JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { JsgUiProperty, JsgUiValues } from '../models/ui-property.model';
@@ -11,7 +12,8 @@ import { StoreEdit } from '../models/store-edit.model';
 import { PendingField, TypeScriptImport, TypeScriptTarget } from '../models/typescript-import.model';
 import { DEFAULT_DEFINITION_NAME, createDefinitionFrom, createReferenceTo } from '../utils/definition.utils';
 import { hasRepeatedName } from '../utils/field-map.utils';
-import { buildJsonSchema } from '../utils/json-schema.builder';
+import { buildJsonSchema, buildObjectLimits } from '../utils/json-schema.builder';
+import { readObjectLimits } from '../utils/json-schema.parser';
 import { findPendingFields, getPendingType, removePendingMark } from '../utils/pending-type.utils';
 import { findDefinitionUsers } from '../utils/reference.utils';
 import { describeFieldRules, isGroupRule, removeFieldFromRules } from '../utils/rule.utils';
@@ -57,12 +59,13 @@ export class SchemaStoreService {
   public readonly ui$: Observable<JsgUiValues>;
   /** Propiedades de `x-ui` que la aplicación permite configurar. */
   public readonly uiProperties$: Observable<JsgUiProperty[]>;
-  /** Palabras clave de la raíz que el editor no conoce. Se conservan tal cual. */
+  /** Palabras clave de la raíz que se conservan tal cual, y las de `ObjectLimits`. */
   public readonly rootKeywords$: Observable<JsgKeywords>;
   /** Solo los cambios que hace el usuario, no lo que se carga desde fuera. */
   public readonly editedFields$: Observable<JsgField[]>;
   public readonly editedRules$: Observable<JsgRule[]>;
   public readonly editedUi$: Observable<JsgUiValues>;
+  public readonly editedRootKeywords$: Observable<JsgKeywords>;
   public readonly editedDefinitions$: Observable<JsgField[]>;
   /** Una vez por cambio del usuario, después de los anteriores. */
   public readonly editedSchema$: Observable<JsgSchema>;
@@ -82,6 +85,7 @@ export class SchemaStoreService {
   private readonly editedFieldsSubject = new Subject<JsgField[]>();
   private readonly editedRulesSubject = new Subject<JsgRule[]>();
   private readonly editedUiSubject = new Subject<JsgUiValues>();
+  private readonly editedRootKeywordsSubject = new Subject<JsgKeywords>();
   private readonly editedDefinitionsSubject = new Subject<JsgField[]>();
   private readonly editedSchemaSubject = new Subject<JsgSchema>();
   private readonly selectedIdSubject = new BehaviorSubject<string | null>(null);
@@ -98,6 +102,7 @@ export class SchemaStoreService {
     this.editedFields$ = this.editedFieldsSubject.asObservable();
     this.editedRules$ = this.editedRulesSubject.asObservable();
     this.editedUi$ = this.editedUiSubject.asObservable();
+    this.editedRootKeywords$ = this.editedRootKeywordsSubject.asObservable();
     this.editedDefinitions$ = this.editedDefinitionsSubject.asObservable();
     this.editedSchema$ = this.editedSchemaSubject.asObservable();
     this.selectedId$ = this.selectedIdSubject.asObservable();
@@ -146,9 +151,19 @@ export class SchemaStoreService {
     }
   }
 
-  /** Sustituye las palabras clave de la raíz que el editor no conoce. */
+  /** Sustituye las palabras clave de la raíz: las que el editor no conoce y las de `ObjectLimits`. */
   loadRootKeywords(rootKeywords: JsgKeywords): void {
-    this.rootKeywordsSubject.next(rootKeywords);
+    if (rootKeywords !== this.rootKeywordsSubject.value) {
+      this.rootKeywordsSubject.next(rootKeywords);
+    }
+  }
+
+  /** Cambia los límites de la raíz. Los que no se pueden editar en el panel se quedan, salvo que se ponga otro. */
+  updateRootLimits(limits: ObjectLimits): void {
+    const rootKeywords = this.rootKeywordsSubject.value;
+    const oldNames = Object.keys(buildObjectLimits(readObjectLimits(rootKeywords)));
+    const otherEntries = Object.entries(rootKeywords).filter(([name]) => !oldNames.includes(name));
+    this.saveEdit({ rootKeywords: { ...Object.fromEntries(otherEntries), ...buildObjectLimits(limits) } });
   }
 
   /** Cambia las propiedades de `x-ui` que se pueden configurar. No toca los valores de los campos. */
@@ -448,7 +463,7 @@ export class SchemaStoreService {
   }
 
   /** Guarda un cambio del usuario y avisa de lo que ha cambiado. */
-  private saveEdit({ fields, rules, ui, definitions }: StoreEdit): void {
+  private saveEdit({ fields, rules, ui, definitions, rootKeywords }: StoreEdit): void {
     // Primero las definiciones: un campo puede empezar a usar una nueva.
     if (definitions && definitions !== this.definitionsSubject.value) {
       this.definitionsSubject.next(definitions);
@@ -465,6 +480,10 @@ export class SchemaStoreService {
     if (ui && ui !== this.uiSubject.value) {
       this.uiSubject.next(ui);
       this.editedUiSubject.next(ui);
+    }
+    if (rootKeywords && rootKeywords !== this.rootKeywordsSubject.value) {
+      this.rootKeywordsSubject.next(rootKeywords);
+      this.editedRootKeywordsSubject.next(rootKeywords);
     }
     this.editedSchemaSubject.next(
       buildJsonSchema(

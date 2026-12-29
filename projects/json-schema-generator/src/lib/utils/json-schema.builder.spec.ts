@@ -35,7 +35,14 @@ describe('buildJsonSchema', () => {
       createTestField({ name: 'numero', type: 'number', default: 0, exclusiveMinimum: 0, exclusiveMaximum: 9, multipleOf: 0.5 }),
       createTestField({ name: 'lista', type: 'array', itemType: 'integer', minItems: 1, maxItems: 2, uniqueItems: true }),
       createTestField({ name: 'cerrado', type: 'object', extraProperties: 'none', deprecated: true }),
-      createTestField({ name: 'mapas', type: 'array', itemType: 'object', extraProperties: 'string', maxProperties: 1 }),
+      createTestField({
+        name: 'mapas',
+        type: 'array',
+        itemType: 'object',
+        extraProperties: 'string',
+        maxProperties: 1,
+        propertyNames: { pattern: '^c', maxLength: 5 },
+      }),
     ]);
     expect(schema.properties).toEqual({
       texto: { type: 'string', format: 'email', title: 'Texto', default: '', examples: ['a'], readOnly: true },
@@ -44,12 +51,19 @@ describe('buildJsonSchema', () => {
       cerrado: { type: 'object', properties: {}, additionalProperties: false, deprecated: true },
       mapas: {
         type: 'array',
-        items: { type: 'object', properties: {}, maxProperties: 1, additionalProperties: { type: 'string' } },
+        items: {
+          type: 'object',
+          properties: {},
+          maxProperties: 1,
+          additionalProperties: { type: 'string' },
+          propertyNames: { maxLength: 5, pattern: '^c' },
+        },
       },
     });
     const validate = new Ajv2020({ validateFormats: false }).compile(schema);
     expect(validate({ numero: 1.5, lista: [1, 2], cerrado: {}, mapas: [{ clave: 'valor' }] })).toBeTrue();
-    for (const wrongData of [{ numero: 0 }, { numero: 1.2 }, { lista: [1, 1] }, { cerrado: { otra: 1 } }, { mapas: [{ clave: 1 }] }]) {
+    const wrongMaps = [{ mapas: [{ clave: 1 }] }, { mapas: [{ otra: 'a' }] }];
+    for (const wrongData of [{ numero: 0 }, { numero: 1.2 }, { lista: [1, 1] }, { cerrado: { otra: 1 } }, ...wrongMaps]) {
       expect(validate(wrongData)).withContext(JSON.stringify(wrongData)).toBeFalse();
     }
   });

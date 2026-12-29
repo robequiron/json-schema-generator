@@ -33,6 +33,7 @@ const EDITABLE_SCHEMA = {
         type: 'object',
         properties: { url: { type: 'string' }, evento: { type: 'string' } },
         additionalProperties: false,
+        propertyNames: { pattern: '^[a-z]' },
         anyOf: [{ required: ['url'] }, { required: ['evento'] }],
       },
     },
@@ -61,6 +62,7 @@ describe('parseJsonSchema', () => {
     expect(fields.some((field) => field.otherKeywords || field.itemKeywords)).toBeFalse();
     expect(fields[4].rules?.length).toBe(1);
     expect(fields[4].extraProperties).toBe('none');
+    expect(fields[4].propertyNames?.pattern).toBe('^[a-z]');
     expect(fields[5].children[0].name).toBe('Uno');
     expect(rules.length).toBe(2);
     expect(ui).toEqual({ label: 'Pedido' });
@@ -80,7 +82,12 @@ describe('parseJsonSchema', () => {
         nulo: { type: ['string', 'null'], default: null },
         fijo: { type: 'string', const: 'x', contentEncoding: 'base64' },
         interruptor: { type: 'boolean', enum: [true], uniqueItems: false },
-        abierto: { type: 'object', minProperties: 1, patternProperties: { '^x': { type: 'string' } } },
+        abierto: {
+          type: 'object',
+          minProperties: 1,
+          propertyNames: { enum: ['a'] },
+          patternProperties: { '^x': { type: 'string' } },
+        },
         tuplas: { type: 'array', prefixItems: [{ type: 'string' }], items: false },
         sinItems: { type: 'array' },
         referencias: { type: 'array', items: { $ref: '#/$defs/icono' }, minItems: 1 },

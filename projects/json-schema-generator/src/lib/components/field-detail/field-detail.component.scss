@@ -91,6 +91,10 @@ textarea.json {
   }
 }
 
+.root-limits {
+  margin-top: 12px;
+}
+
 // Reglas que afectan a la propiedad, con el color de su nodo en el mapa.
 .field-rules {
   @include theme.message(#5b21b6, #f5f3ff, #c4b5fd);

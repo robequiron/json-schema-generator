@@ -14,6 +14,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { FieldDetailComponent } from './components/field-detail/field-detail.component';
 import { FieldMapComponent } from './components/field-map/field-map.component';
 import { JsonSchemaGeneratorComponent } from './components/json-schema-generator/json-schema-generator.component';
+import { ObjectLimitsComponent } from './components/object-limits/object-limits.component';
 import { RuleListComponent } from './components/rule-list/rule-list.component';
 import { SchemaPreviewComponent } from './components/schema-preview/schema-preview.component';
 import { TypescriptImportComponent } from './components/typescript-import/typescript-import.component';
@@ -24,6 +25,7 @@ import { UiPropertyListComponent } from './components/ui-property-list/ui-proper
     JsonSchemaGeneratorComponent,
     FieldMapComponent,
     FieldDetailComponent,
+    ObjectLimitsComponent,
     RuleListComponent,
     SchemaPreviewComponent,
     TypescriptImportComponent,

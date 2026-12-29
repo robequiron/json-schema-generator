@@ -59,7 +59,7 @@ export class AppComponent {
   [definitionFiles]="definitionFiles"
   (definitionOpen)="openDefinition($event)"
   [(ui)]="ui"
-  [rootKeywords]="rootKeywords"
+  [(rootKeywords)]="rootKeywords"
   [uiProperties]="uiProperties"
   (schemaChange)="schema = $event"></jsg-json-schema-generator>`;
   /** Ficheros abiertos, en el orden en que se han abierto. Siempre hay alguno. */

@@ -80,7 +80,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `definitions` | `JsgField[] \| null` | `[]` | [Definiciones reutilizables](#definiciones-reutilizables-defs-y-ref), que salen en `$defs` |
 | `definitionFiles` | `JsgDefinitionFile[] \| null` | `[]` | Otros ficheros, con su `name` y los nombres de sus `definitions`, que se pueden elegir en una referencia |
 | `ui` | `JsgUiValues \| null` | `{}` | Valores de [`x-ui`](#propiedades-personalizadas-x-ui) de la raíz del esquema. Los de cada campo van dentro de su propiedad, en `ui` |
-| `rootKeywords` | `JsgKeywords \| null` | `{}` | Palabras clave de la raíz que el generador no edita, como `$id`. Salen tal cual en el esquema |
+| `rootKeywords` | `JsgKeywords \| null` | `{}` | Palabras clave de la raíz que el generador no edita, como `$id`, y los límites de la raíz, que sí se editan: `additionalProperties`, `minProperties`, `maxProperties` y `propertyNames`. Salen tal cual en el esquema |
 | `uiProperties` | `JsgUiProperty[] \| null` | `[]` | [Propiedades personalizadas](#propiedades-personalizadas-x-ui) que se pueden configurar en la raíz y en cada campo |
 
 ### Outputs
@@ -92,9 +92,10 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `definitionsChange` | `JsgField[]` | Cuando el usuario cambia una definición o lo que hay dentro |
 | `definitionOpen` | `JsgDefinitionLocation` | Al pulsar **Editar la definición** en una referencia a otro de los `definitionFiles`: `{ file, definition }`. La aplicación decide cómo abrirlo |
 | `uiChange` | `JsgUiValues` | Cuando el usuario cambia el `x-ui` de la raíz |
+| `rootKeywordsChange` | `JsgKeywords` | Cuando el usuario cambia los límites de la raíz: otras propiedades, mínimo y máximo, o cómo son los nombres |
 | `schemaChange` | `JsgSchema` | En cada cambio del usuario: el JSON Schema completo |
 
-- `fieldsChange`, `rulesChange`, `definitionsChange`, `uiChange` y `schemaChange` no se emiten al cargar `fields`, `rules`, `definitions` o `ui`. Para tener el esquema de unas propiedades sin que el usuario las edite, usa
+- `fieldsChange`, `rulesChange`, `definitionsChange`, `uiChange`, `rootKeywordsChange` y `schemaChange` no se emiten al cargar `fields`, `rules`, `definitions`, `ui` o `rootKeywords`. Para tener el esquema de unas propiedades sin que el usuario las edite, usa
   `buildJsonSchema(fields, rules, ui, rootKeywords, definitions)`.
 - Si la aplicación devuelve a `fields` lo que recibe, tiene que ser el mismo array, como hace `[(fields)]`. Con una
   copia, el generador lo toma por una carga nueva y quita la selección.
@@ -212,7 +213,15 @@ Edita la propiedad seleccionada. Los cambios se aplican al escribir, sin botón 
 | Tipo de elemento | `array` | `type` de `items`: `string`, `number`, `integer`, `boolean` u `object`. Con **varios tipos**, `items.oneOf` ([explicación](#elementos-de-varios-tipos)). Con **referencia**, una definición. Con **otro (JSON)**, `items` se escribe a mano |
 | Mínimo y máximo de elementos | `array` | `minItems` y `maxItems` |
 | Sin elementos repetidos | `array` | `uniqueItems` |
-| Otras propiedades | `object`, `array` de `object` | `additionalProperties`: se admite cualquiera (no sale), ninguna (`false`) o solo las de un tipo (`{ "type": … }`) |
+| Otras propiedades | Raíz, `object`, `array` de `object` | `additionalProperties`: se admite cualquiera (no sale), ninguna (`false`) o solo las de un tipo (`{ "type": … }`) |
+| Mínimo y máximo de propiedades | Raíz, `object`, `array` de `object` | `minProperties` y `maxProperties` |
+| Patrón y longitud de los nombres de propiedad | Raíz, `object`, `array` de `object` | `propertyNames`, con `pattern`, `minLength` y `maxLength` |
+
+Para poner estos límites en la raíz, pulsa el nodo azul: el panel enseña las opciones del esquema completo.
+
+`propertyNames` se aplica a todos los nombres, también a los de las propiedades definidas. Si alguna no lo cumple, el panel
+avisa y dice cuál. También avisa si el patrón no es una expresión regular correcta. Un `propertyNames` cargado con otras
+palabras clave, como `enum`, no se edita en el panel, pero se conserva.
 
 Las menos usadas están en **Más opciones**, que se despliega pulsando su título. Encogida, dice cuántas hay en uso:
 
@@ -220,7 +229,6 @@ Las menos usadas están en **Más opciones**, que se despliega pulsando su títu
 | --- | --- | --- |
 | Mayor que y menor que | `number`, `integer` | `exclusiveMinimum` y `exclusiveMaximum` |
 | Múltiplo de | `number`, `integer` | `multipleOf` |
-| Mínimo y máximo de propiedades | `object`, `array` de `object` | `minProperties` y `maxProperties` |
 | Texto de ejemplo que se muestra en el JSON Schema | Todos menos `boolean` | `examples`. En un `object` o un `array` se escribe una lista JSON |
 | Solo lectura, solo escritura y obsoleto | Todos | `readOnly`, `writeOnly` y `deprecated` |
 

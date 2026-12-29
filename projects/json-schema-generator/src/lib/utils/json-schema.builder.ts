@@ -1,4 +1,5 @@
 import { JsgField } from '../models/field.model';
+import { ObjectLimits } from '../models/object-limits.model';
 import { JsgConditionRule, JsgGroupRule, JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { JsgUiValues } from '../models/ui-property.model';
@@ -159,7 +160,7 @@ export function buildFieldSchema(field: JsgField, definitions: JsgField[]): JsgS
 
   if (field.type === 'object') {
     Object.assign(fieldSchema, buildObjectSchema(field.children, definitions, field.rules, field.otherKeywords));
-    applyObjectConstraints(fieldSchema, field);
+    Object.assign(fieldSchema, buildObjectLimits(field));
   } else if (field.type === 'array') {
     fieldSchema.type = 'array';
     const itemSchema = buildItemSchema(field, definitions);
@@ -222,18 +223,25 @@ function buildItemSchema(field: JsgField, definitions: JsgField[]): JsgSchema | 
     ? buildOptionsSchema(field, definitions)
     : { type: field.itemType ?? 'string' };
   if (isObject) {
-    applyObjectConstraints(itemSchema, field);
+    Object.assign(itemSchema, buildObjectLimits(field));
   }
   applyKeywords(itemSchema, field.itemKeywords);
   return itemSchema;
 }
 
-function applyObjectConstraints(objectSchema: JsgSchema, field: JsgField): void {
-  if (isValidCount(field.minProperties)) objectSchema.minProperties = field.minProperties;
-  if (isValidCount(field.maxProperties)) objectSchema.maxProperties = field.maxProperties;
-  if (field.extraProperties) {
-    objectSchema.additionalProperties = field.extraProperties === 'none' ? false : { type: field.extraProperties };
-  }
+/** Límites de un objeto o de la raíz. Los que no valen no salen. */
+export function buildObjectLimits({ minProperties, maxProperties, extraProperties, propertyNames }: ObjectLimits): JsgSchema {
+  const nameSchema: JsgSchema = {
+    ...(isValidCount(propertyNames?.minLength) && { minLength: propertyNames?.minLength }),
+    ...(isValidCount(propertyNames?.maxLength) && { maxLength: propertyNames?.maxLength }),
+    ...(propertyNames?.pattern && { pattern: propertyNames.pattern }),
+  };
+  return {
+    ...(isValidCount(minProperties) && { minProperties }),
+    ...(isValidCount(maxProperties) && { maxProperties }),
+    ...(extraProperties && { additionalProperties: extraProperties === 'none' ? false : { type: extraProperties } }),
+    ...(Object.keys(nameSchema).length > 0 && { propertyNames: nameSchema }),
+  };
 }
 
 function applyConstraints(fieldSchema: JsgSchema, field: JsgField): void {

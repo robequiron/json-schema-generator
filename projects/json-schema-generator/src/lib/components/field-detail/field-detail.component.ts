@@ -3,13 +3,16 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Subscription, combineLatest } from 'rxjs';
 
 import { JsgDefinitionFile, JsgDefinitionLocation } from '../../models/definition-file.model';
-import { DefinitionOption, ExtraPropertiesOption, FormatOption, ItemTypeOption, TypeOption } from '../../models/field-option.model';
-import { JsgExtraProperties, JsgField, JsgFieldType, JsgItemType } from '../../models/field.model';
+import { DefinitionOption, FormatOption, ItemTypeOption, TypeOption } from '../../models/field-option.model';
+import { JsgField, JsgFieldType, JsgItemType } from '../../models/field.model';
 import { JsgKeywords, JsgSchema } from '../../models/schema.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
 import { STANDARD_FORMATS, addMissingFormat } from '../../utils/format.utils';
 import { acceptsChildren, hasOptions, hasSimilarOptions } from '../../utils/field-tree.utils';
 import { formatValue, parseCustomSchema, parseValue } from '../../utils/field-value.utils';
+import { buildObjectLimits } from '../../utils/json-schema.builder';
+import { readObjectLimits } from '../../utils/json-schema.parser';
+import { createLimitsForm, fromLimitsValue, toLimitsValue } from '../../utils/object-limits.utils';
 import { getPendingType } from '../../utils/pending-type.utils';
 import { buildExternalReference, findReferenceProblem, locateReference, usesReference } from '../../utils/reference.utils';
 import { parseValues } from '../../utils/rule.utils';
@@ -63,13 +66,6 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   ];
   public readonly customPlaceholder = '{ "const": 1 }';
   public readonly booleanValues = ['true', 'false'];
-  public readonly extraPropertiesOptions: ExtraPropertiesOption[] = [
-    { label: 'No se admiten', value: 'none' },
-    { label: 'Solo string', value: 'string' },
-    { label: 'Solo number', value: 'number' },
-    { label: 'Solo integer', value: 'integer' },
-    { label: 'Solo boolean', value: 'boolean' },
-  ];
   public definitionOptions: DefinitionOption[] = [];
   public formatOptions: FormatOption[] = STANDARD_FORMATS;
   public selectedField: JsgField | null = null;
@@ -89,6 +85,9 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   public isExternalMissing = false;
   /** Las opciones menos usadas están a la vista. Se mantiene al pasar de un campo a otro. */
   public isMoreExpanded = false;
+  /** Límites de la raíz del esquema, que se editan cuando no hay ningún campo seleccionado. */
+  public readonly rootLimitsForm = createLimitsForm();
+  public rootFields: JsgField[] = [];
   public readonly fieldForm = new FormGroup({
     name: new FormControl('', { nonNullable: true }),
     type: new FormControl<JsgFieldType>('string', { nonNullable: true }),
@@ -123,14 +122,14 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     minItems: new FormControl<number | null>(null, COUNT_VALIDATORS),
     maxItems: new FormControl<number | null>(null, COUNT_VALIDATORS),
     uniqueItems: new FormControl(false, { nonNullable: true }),
-    minProperties: new FormControl<number | null>(null, COUNT_VALIDATORS),
-    maxProperties: new FormControl<number | null>(null, COUNT_VALIDATORS),
-    extraProperties: new FormControl<JsgExtraProperties | null>(null),
+    limits: createLimitsForm(),
     itemType: new FormControl<JsgItemType>('string', { nonNullable: true }),
     enumValues: new FormControl<string[]>([], { nonNullable: true }),
   });
 
   // 4. Variables privadas
+  /** El cambio de la raíz que llega del almacén lo está haciendo este panel. */
+  private isEditingRoot = false;
   private readonly subscriptions = new Subscription();
 
   constructor(private readonly schemaStore: SchemaStoreService) {}
@@ -199,10 +198,6 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     );
   }
 
-  get hasInvalidPropertyLimit(): boolean {
-    return this.fieldForm.controls.minProperties.invalid || this.fieldForm.controls.maxProperties.invalid;
-  }
-
   /** Por qué no vale el valor por defecto, o null si es correcto. */
   get defaultProblem(): string | null {
     const { value, problem } = parseValue(this.fieldForm.controls.defaultText.value ?? '', this.selectedType);
@@ -243,9 +238,6 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
         ...[field.exclusiveMinimum, field.exclusiveMaximum, field.multipleOf].map((limit) => limit !== undefined),
       );
     }
-    if (this.hasProperties) {
-      optionValues.push(...[field.minProperties, field.maxProperties].map((limit) => limit !== undefined));
-    }
     return optionValues.filter(Boolean).length;
   }
 
@@ -273,6 +265,25 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       combineLatest([this.schemaStore.selectedField$, this.schemaStore.rootKeywords$]).subscribe(
         ([field, rootKeywords]) => (this.otherKeywordNames = listKeywordNames(field, rootKeywords)),
       ),
+    );
+
+    this.subscriptions.add(
+      this.schemaStore.rootKeywords$.subscribe((rootKeywords) => {
+        // Lo que se está escribiendo no se vuelve a cargar: se borraría lo que está a medias ("-", "5.").
+        if (!this.isEditingRoot) {
+          this.rootLimitsForm.reset(toLimitsValue(readObjectLimits(rootKeywords)), { emitEvent: false });
+        }
+      }),
+    );
+
+    this.subscriptions.add(this.schemaStore.fields$.subscribe((fields) => (this.rootFields = fields)));
+
+    this.subscriptions.add(
+      this.rootLimitsForm.valueChanges.subscribe(() => {
+        this.isEditingRoot = true;
+        this.schemaStore.updateRootLimits(fromLimitsValue(this.rootLimitsForm.getRawValue()));
+        this.isEditingRoot = false;
+      }),
     );
 
     this.subscriptions.add(
@@ -457,9 +468,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       minItems: field.minItems ?? null,
       maxItems: field.maxItems ?? null,
       uniqueItems: field.uniqueItems ?? false,
-      minProperties: field.minProperties ?? null,
-      maxProperties: field.maxProperties ?? null,
-      extraProperties: field.extraProperties ?? null,
+      limits: toLimitsValue(field),
       itemType: field.itemType ?? 'string',
       enumValues: (field.enumValues ?? []).map(String),
     };
@@ -493,9 +502,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       minItems: formValue.minItems ?? undefined,
       maxItems: formValue.maxItems ?? undefined,
       uniqueItems: formValue.uniqueItems || undefined,
-      minProperties: formValue.minProperties ?? undefined,
-      maxProperties: formValue.maxProperties ?? undefined,
-      extraProperties: formValue.extraProperties ?? undefined,
+      ...fromLimitsValue(formValue.limits),
       itemType: formValue.type === 'array' ? formValue.itemType : undefined,
       enumValues:
         this.acceptsEnum && formValue.enumValues.length > 0
@@ -546,8 +553,10 @@ function buildDefinitionOptions(
 
 /** Nombres de las palabras clave que no se editan en el panel, separados por comas. */
 function listKeywordNames(field: JsgField | null, rootKeywords: JsgKeywords): string {
-  const ownNames = Object.keys(field ? field.otherKeywords ?? {} : rootKeywords);
-  const itemNames = field?.type === 'array' ? Object.keys(field.itemKeywords ?? {}).map((name) => `${name} (de sus elementos)`) : [];
   // En la raíz, `type` y `properties` solo están aquí si no hay ninguna propiedad.
-  return [...ownNames, ...itemNames].filter((name) => field || !['$schema', 'type', 'properties'].includes(name)).join(', ');
+  const editedNames = ['$schema', 'type', 'properties', ...Object.keys(buildObjectLimits(readObjectLimits(rootKeywords)))];
+  const rootNames = Object.keys(rootKeywords).filter((name) => !editedNames.includes(name));
+  const ownNames = field ? Object.keys(field.otherKeywords ?? {}) : rootNames;
+  const itemNames = field?.type === 'array' ? Object.keys(field.itemKeywords ?? {}).map((name) => `${name} (de sus elementos)`) : [];
+  return [...ownNames, ...itemNames].join(', ');
 }

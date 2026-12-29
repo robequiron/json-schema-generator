@@ -5,6 +5,14 @@
   También tiene <strong>{{ otherKeywordNames }}</strong>. No se edita aquí, pero se conserva en el esquema.
 </p>
 
+<jsg-object-limits
+  *ngIf="!selectedField"
+  class="root-limits"
+  [limitsForm]="rootLimitsForm"
+  [fields]="rootFields"
+  [isRoot]="true"
+></jsg-object-limits>
+
 <form *ngIf="selectedField" class="detail-form" [formGroup]="fieldForm">
   <label class="field">
     <span>{{ isOption ? 'Nombre de la opción (title)' : isDefinition ? 'Nombre de la definición' : 'Nombre' }}</span>
@@ -237,20 +245,11 @@
   </ng-container>
   <p class="error" *ngIf="hasInvalidLimit">Una cantidad negativa o con decimales no sale en el esquema.</p>
 
-  <div class="field" *ngIf="hasProperties">
-    <label [attr.for]="idPrefix + 'extra'">Otras propiedades, además de las definidas</label>
-    <p-dropdown
-      formControlName="extraProperties"
-      [inputId]="idPrefix + 'extra'"
-      [options]="extraPropertiesOptions"
-      optionLabel="label"
-      optionValue="value"
-      [showClear]="true"
-      placeholder="Se admite cualquiera"
-      appendTo="body"
-      panelStyleClass="jsg-dropdown-panel"
-    ></p-dropdown>
-  </div>
+  <jsg-object-limits
+    *ngIf="hasProperties"
+    [limitsForm]="fieldForm.controls.limits"
+    [fields]="selectedField.children"
+  ></jsg-object-limits>
 
   <button
     type="button"
@@ -280,20 +279,6 @@
         <input pInputText type="number" min="0" step="any" formControlName="multipleOf">
       </label>
       <p class="error" *ngIf="fieldForm.controls.multipleOf.invalid">Tiene que ser mayor que 0: no sale en el esquema.</p>
-    </ng-container>
-
-    <ng-container *ngIf="hasProperties">
-      <div class="row">
-        <label class="field">
-          <span>Mínimo de propiedades</span>
-          <input pInputText type="number" min="0" formControlName="minProperties">
-        </label>
-        <label class="field">
-          <span>Máximo de propiedades</span>
-          <input pInputText type="number" min="0" formControlName="maxProperties">
-        </label>
-      </div>
-      <p class="error" *ngIf="hasInvalidPropertyLimit">Una cantidad negativa o con decimales no sale en el esquema.</p>
     </ng-container>
 
     <div class="field" *ngIf="acceptsEnum">

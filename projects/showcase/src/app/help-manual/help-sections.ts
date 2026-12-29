@@ -172,8 +172,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         text:
-          'En los números y en los objetos salen además otros límites, como el múltiplo o el mínimo y el máximo de ' +
-          'propiedades. Esos sí cambian qué datos son válidos.',
+          'En los números salen además otros límites, como el múltiplo. Esos sí cambian qué datos son válidos.',
       },
       {
         heading: 'Campo obsoleto (deprecated)',
@@ -258,6 +257,53 @@ export const HELP_SECTIONS: HelpSection[] = [
         notes: [
           'Si hay valores permitidos, no hacen falta la longitud, el patrón ni el formato.',
           'El formato es informativo: depende de cada validador que lo compruebe o no.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'otras-propiedades',
+    title: 'Limitar las propiedades de un objeto',
+    blocks: [
+      {
+        text:
+          'Decide si un objeto puede llevar propiedades que no están en el esquema, cuántas puede tener y cómo pueden ' +
+          'llamarse. Lo que dejes vacío no limita nada.',
+      },
+      {
+        heading: 'En el esquema completo',
+        steps: [
+          'Pulsa el nodo azul del mapa.',
+          'Rellena los límites que quieras. En la imagen, **Otras propiedades en la raíz** está en **No se admiten**.',
+        ],
+        image: { file: 'otras-propiedades.png', caption: 'Solo valen las propiedades definidas en el esquema.', width: 372 },
+      },
+      {
+        heading: 'En un objeto',
+        text:
+          'Selecciona el objeto en el mapa: en su panel están las mismas opciones. Cada objeto tiene las suyas, así que lo ' +
+          'que pongas en la raíz no afecta a los objetos de dentro.',
+      },
+      {
+        heading: 'Otras propiedades (additionalProperties)',
+        notes: [
+          '**Se admite cualquiera:** es lo que pasa si no eliges nada. Para volver a ella, pulsa la **✕** del desplegable.',
+          '**No se admiten:** una propiedad que no esté definida da error. Sirve para detectar nombres mal escritos.',
+          '**Solo string, number, integer o boolean:** se admiten otras propiedades si su valor es de ese tipo.',
+        ],
+      },
+      {
+        heading: 'Mínimo y máximo de propiedades (minProperties y maxProperties)',
+        text:
+          'Cuántas propiedades tiene que llevar el objeto, como poco y como mucho. Cuentan todas, definidas o no. Con un ' +
+          'mínimo de 1, un objeto vacío da error.',
+      },
+      {
+        heading: 'Cómo pueden llamarse (propertyNames)',
+        notes: [
+          '**Patrón:** una expresión regular que tiene que cumplir cada nombre. Con **^[a-z]**, empieza por minúscula.',
+          '**Longitud mínima y máxima:** cuántos caracteres puede tener el nombre.',
+          'Mira los nombres, no los valores, y vale también para las propiedades definidas. Si una no cumple, sale un aviso.',
         ],
       },
     ],

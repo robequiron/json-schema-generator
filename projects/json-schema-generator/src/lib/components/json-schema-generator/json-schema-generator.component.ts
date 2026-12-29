@@ -51,6 +51,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Output() readonly definitionOpen = new EventEmitter<JsgDefinitionLocation>();
   /** `x-ui` de la raíz actualizado, cuando el usuario lo cambia. */
   @Output() readonly uiChange = new EventEmitter<JsgUiValues>();
+  /** Palabras clave de la raíz, cuando el usuario cambia qué otras propiedades se admiten en ella. */
+  @Output() readonly rootKeywordsChange = new EventEmitter<JsgKeywords>();
   /** JSON Schema 2020-12 actualizado, en cada cambio del usuario. */
   @Output() readonly schemaChange = new EventEmitter<JsgSchema>();
 
@@ -85,6 +87,9 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
       this.schemaStore.editedDefinitions$.subscribe((definitions) => this.definitionsChange.emit(definitions)),
     );
     this.subscriptions.add(this.schemaStore.editedUi$.subscribe((ui) => this.uiChange.emit(ui)));
+    this.subscriptions.add(
+      this.schemaStore.editedRootKeywords$.subscribe((rootKeywords) => this.rootKeywordsChange.emit(rootKeywords)),
+    );
     this.subscriptions.add(this.schemaStore.editedSchema$.subscribe((schema) => this.schemaChange.emit(schema)));
   }
 

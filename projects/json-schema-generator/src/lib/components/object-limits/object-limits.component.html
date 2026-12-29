@@ -1,0 +1,50 @@
+<ng-container [formGroup]="limitsForm">
+  <div class="field">
+    <label [attr.for]="idPrefix + 'extra'">
+      Otras propiedades{{ isRoot ? ' en la raíz' : ', además de las definidas' }} (additionalProperties)
+    </label>
+    <p-dropdown
+      formControlName="extraProperties"
+      [inputId]="idPrefix + 'extra'"
+      [options]="extraPropertiesOptions"
+      optionLabel="label"
+      optionValue="value"
+      [showClear]="true"
+      placeholder="Se admite cualquiera"
+      appendTo="body"
+      panelStyleClass="jsg-dropdown-panel"
+    ></p-dropdown>
+  </div>
+
+  <div class="row">
+    <label class="field">
+      <span>Mínimo de propiedades (minProperties)</span>
+      <input pInputText type="number" min="0" formControlName="minProperties">
+    </label>
+    <label class="field">
+      <span>Máximo de propiedades (maxProperties)</span>
+      <input pInputText type="number" min="0" formControlName="maxProperties">
+    </label>
+  </div>
+  <p class="error" *ngIf="hasInvalidCount">Una cantidad negativa o con decimales no sale en el esquema.</p>
+
+  <label class="field">
+    <span>Patrón de los nombres de propiedad (propertyNames)</span>
+    <input pInputText type="text" spellcheck="false" placeholder="^[a-z]" formControlName="namePattern">
+  </label>
+  <p class="error" *ngIf="patternProblem as problem">{{ problem }}</p>
+  <div class="row">
+    <label class="field">
+      <span>Longitud mínima del nombre</span>
+      <input pInputText type="number" min="0" formControlName="nameMinLength">
+    </label>
+    <label class="field">
+      <span>Longitud máxima del nombre</span>
+      <input pInputText type="number" min="0" formControlName="nameMaxLength">
+    </label>
+  </div>
+  <p class="error" *ngIf="hasInvalidLength">Una cantidad negativa o con decimales no sale en el esquema.</p>
+  <p class="error" *ngIf="rejectedNames">
+    No cumplen los límites de los nombres, así que nunca se podrían poner: {{ rejectedNames }}.
+  </p>
+</ng-container>

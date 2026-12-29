@@ -1,11 +1,12 @@
 import { JsgDocument } from '../models/document.model';
-import { JsgExtraProperties, JsgField, JsgFieldType, JsgItemType } from '../models/field.model';
+import { JsgExtraProperties, JsgField, JsgFieldType, JsgItemType, JsgPropertyNames } from '../models/field.model';
+import { ObjectLimits } from '../models/object-limits.model';
 import { ParsedObject } from '../models/parsed-object.model';
 import { JsgRule, JsgRuleOperator, JsgValue } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { JsgUiValues } from '../models/ui-property.model';
 import { createId } from './id.utils';
-import { buildFieldSchema, buildJsonSchema, buildOptionSchema } from './json-schema.builder';
+import { buildFieldSchema, buildJsonSchema, buildObjectLimits, buildOptionSchema } from './json-schema.builder';
 import { parseReference } from './reference.utils';
 import { isSameSchema, keepOriginalStyle } from './schema-compare.utils';
 
@@ -222,9 +223,7 @@ function readObject(
   return {
     children: fields,
     rules: rules.length > 0 ? rules : undefined,
-    minProperties: readTyped(schema['minProperties'], 'number') as number | undefined,
-    maxProperties: readTyped(schema['maxProperties'], 'number') as number | undefined,
-    extraProperties: readExtraProperties(schema['additionalProperties']),
+    ...readObjectLimits(schema),
     [keywordsName]: Object.keys(otherKeywords).length > 0 ? otherKeywords : undefined,
   };
 }
@@ -274,6 +273,29 @@ function readItems(items: unknown, definitions: JsgField[]): Partial<JsgField> {
     }
   }
   return { itemType: 'custom', customItems: items as JsgSchema | boolean | undefined };
+}
+
+/** Lee los límites de un objeto o de la raíz. Lo que no se puede poner en el panel se queda en undefined. */
+export function readObjectLimits(schema: JsgKeywords): ObjectLimits {
+  return {
+    minProperties: readTyped(schema['minProperties'], 'number') as number | undefined,
+    maxProperties: readTyped(schema['maxProperties'], 'number') as number | undefined,
+    extraProperties: readExtraProperties(schema['additionalProperties']),
+    propertyNames: readPropertyNames(schema['propertyNames']),
+  };
+}
+
+/** Lee `propertyNames` si solo tiene lo que se edita en el panel. */
+function readPropertyNames(nameSchema: unknown): JsgPropertyNames | undefined {
+  if (!isKeywords(nameSchema)) {
+    return undefined;
+  }
+  const propertyNames: JsgPropertyNames = {
+    pattern: readTyped(nameSchema['pattern'], 'string') as string | undefined,
+    minLength: readTyped(nameSchema['minLength'], 'number') as number | undefined,
+    maxLength: readTyped(nameSchema['maxLength'], 'number') as number | undefined,
+  };
+  return isSameSchema(buildObjectLimits({ propertyNames }).propertyNames, nameSchema) ? propertyNames : undefined;
 }
 
 function readExtraProperties(additionalProperties: unknown): JsgExtraProperties | undefined {

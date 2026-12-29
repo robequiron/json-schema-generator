@@ -14,6 +14,14 @@ export type JsgItemType = Exclude<JsgFieldType, 'array'>;
 /** Qué propiedades sin definir admite un objeto: ninguna, o solo las de un tipo. */
 export type JsgExtraProperties = 'none' | 'string' | 'number' | 'integer' | 'boolean';
 
+/** Límites de los nombres de las propiedades de un objeto. Valen también para las definidas. */
+export interface JsgPropertyNames {
+  /** Expresión regular que tienen que cumplir. */
+  pattern?: string;
+  minLength?: number;
+  maxLength?: number;
+}
+
 /** Nodo del árbol: una propiedad del esquema con sus restricciones. */
 export interface JsgField {
   /** Identificador interno, único en todo el árbol. No aparece en el esquema. */
@@ -80,6 +88,8 @@ export interface JsgField {
   maxProperties?: number;
   /** Solo para object y array de object: propiedades sin definir que admite. Si falta, cualquiera. */
   extraProperties?: JsgExtraProperties;
+  /** Solo para object y array de object: cómo tienen que ser los nombres de las propiedades. Si falta, vale cualquiera. */
+  propertyNames?: JsgPropertyNames;
   /** Propiedades hijas: de un objeto, o de los elementos cuando el array es de objetos. Con `oneOf`, sus opciones o las de los elementos. */
   children: JsgField[];
   /** Reglas entre las propiedades hijas. */

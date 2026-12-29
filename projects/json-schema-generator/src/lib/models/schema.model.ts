@@ -47,6 +47,8 @@ export interface JsgSchema {
   maxProperties?: number;
   /** Propiedades no definidas: `false` las prohíbe, y un esquema dice cómo tienen que ser. */
   additionalProperties?: JsgSchema | boolean;
+  /** Esquema que tienen que cumplir los nombres de las propiedades. */
+  propertyNames?: JsgSchema | boolean;
   /** Restricciones de string. */
   minLength?: number;
   maxLength?: number;
