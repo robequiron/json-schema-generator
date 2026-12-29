@@ -567,6 +567,39 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'combinacion',
+    title: 'Juntar definiciones (allOf)',
+    blocks: [
+      {
+        text:
+          'Una combinación junta varias partes en un mismo objeto, que tiene las propiedades de todas. En el ejemplo, ' +
+          '**FhirpathConfTexto** tiene lo mismo que **FhirpathConf** y además **prefix** y **suffix**.',
+        image: { file: 'combinacion.png', caption: 'La definición y sus dos partes en el mapa.', width: 620 },
+      },
+      {
+        heading: 'Crearla',
+        steps: [
+          'Crea una definición con las propiedades que quieres añadir. Aquí es **PrefixSuffix**, un **object** con dos textos.',
+          'Crea otra definición y elige **combinación (allOf)** en **Tipo**. Salen dos partes colgando de ella.',
+          'Pulsa la primera parte en el mapa y elige **FhirpathConf** en **Definición**.',
+          'Pulsa la segunda y elige **PrefixSuffix**.',
+          'Donde quieras las dos cosas, usa la definición nueva. Donde no, sigue usando **FhirpathConf**.',
+        ],
+        notes: [
+          'Para sumar otra, selecciona la combinación y pulsa **Añadir parte**.',
+          'Una parte también puede ser un **object** con sus propiedades, sin crear una definición aparte.',
+          'Con **varios tipos (oneOf)** se elige una de las opciones. Con **combinación (allOf)** se cumplen todas a la vez.',
+          'Ninguna parte puede tener **No se admiten** en **Otras propiedades**: rechazaría las de las demás.',
+        ],
+      },
+      {
+        heading: 'Cómo queda en Widget Generator',
+        text: 'Se ve un solo formulario, con todas las propiedades seguidas y las reglas de cada parte.',
+        image: { file: 'combinacion-resultado.png', caption: 'Los campos de FhirpathConf y, al final, prefix y suffix.', width: 480 },
+      },
+    ],
+  },
+  {
     id: 'x-ui',
     title: 'Propiedades x-ui',
     blocks: [

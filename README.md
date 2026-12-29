@@ -116,7 +116,7 @@ El componente tiene además el método `selectDefinition(nombre)`, para llevar a
 | `JsgKeywords` | Palabras clave con sus valores, sin interpretar |
 | `buildJsonSchema(fields, rules?, ui?, rootKeywords?, definitions?)` | Convierte las propiedades, y lo demás de la raíz si lo hay, en su JSON Schema, sin necesidad del componente |
 | `JsgField` | Una propiedad: `id`, `name`, `type`, `required`, `description`, `children`, `rules`, `ui` y las opciones de su tipo |
-| `JsgFieldType` | Tipos de una propiedad, incluidos `oneOf` para varios y `ref` para usar una definición |
+| `JsgFieldType` | Tipos de una propiedad, incluidos `oneOf` para varios, `allOf` para una combinación y `ref` para usar una definición |
 | `JsgItemType` | Tipos de los elementos de un `array` |
 | `JsgExtraProperties` | Propiedades sin definir que admite un objeto: `none`, `string`, `number`, `integer` o `boolean` |
 | `JsgRule` | Una regla: `JsgConditionRule` o `JsgGroupRule` |
@@ -173,6 +173,7 @@ la propiedad de la condición ni las reglas que no salen en el esquema. Si el no
 | Crear propiedades a partir de una clase | Botón **Importar TypeScript** del panel ([explicación](#importar-desde-typescript)) |
 | Convertir una propiedad en definición | Botón del enlace, al lado del **+** de su nodo ([explicación](#convertir-una-propiedad-en-definición)) |
 | Añadir una propiedad hija | **+** que sale al pasar el ratón por un `object` o un `array` de `object`, o **Añadir hija** en el detalle |
+| Añadir una parte a una combinación | **+** de su nodo, o **Añadir parte** en el detalle |
 | Añadir un tipo a un campo de varios tipos | **+** de su nodo o del de una opción, o **Añadir tipo** en el detalle |
 | Añadir una propiedad al lado de otra | **+** que sale al pasar el ratón por un nodo de otro tipo |
 | Seleccionar una propiedad para editarla | Pulsar su nodo, o su clave en el [JSON Schema](#json-schema-vista-previa) |
@@ -198,7 +199,7 @@ Edita la propiedad seleccionada. Los cambios se aplican al escribir, sin botón 
 | Opción | Tipos | En el esquema |
 | --- | --- | --- |
 | Nombre | Todos | Clave dentro de `properties` |
-| Tipo | Todos | `type`: `string`, `number`, `integer`, `boolean`, `object` o `array`. Con **varios tipos**, `oneOf` ([explicación](#varios-tipos-oneof)). Con **referencia**, `$ref` ([explicación](#definiciones-reutilizables-defs-y-ref)). Con **otro (JSON)**, el esquema se escribe a mano |
+| Tipo | Todos | `type`: `string`, `number`, `integer`, `boolean`, `object` o `array`. Con **varios tipos**, `oneOf` ([explicación](#varios-tipos-oneof)). Con **combinación**, `allOf` ([explicación](#combinación-allof)). Con **referencia**, `$ref` ([explicación](#definiciones-reutilizables-defs-y-ref)). Con **otro (JSON)**, el esquema se escribe a mano |
 | Requerido | Todos | Añade el nombre al `required` de su objeto padre |
 | Título | Todos | `title` |
 | Descripción | Todos | `description` |
@@ -242,6 +243,31 @@ Las menos usadas están en **Más opciones**, que se despliega pulsando su títu
 - `format` es informativo: cada validador decide si lo comprueba. En Ajv hace falta el paquete `ajv-formats`.
 - El título, el valor por defecto, los ejemplos y las marcas tampoco cambian qué datos son válidos.
 
+### Combinación (allOf)
+
+Junta varias partes en un mismo campo, y el valor tiene que cumplirlas todas. Sirve sobre todo para sumar definiciones: un
+objeto con las propiedades de `FhirpathConf` y además `prefix` y `suffix`, sin copiarlas. En **Tipo** se elige
+**combinación (allOf)**, y cada parte cuelga del campo en el mapa. Vale también para una definición:
+
+```json
+"FhirpathConfTexto": {
+  "allOf": [
+    { "$ref": "#/$defs/FhirpathConf" },
+    { "$ref": "#/$defs/PrefixSuffix" }
+  ]
+}
+```
+
+- Una parte puede ser de cualquier tipo. Las nuevas son una **referencia**, a falta de elegir la definición.
+- Al elegir el tipo, un objeto con propiedades, una referencia o un JSON escrito a mano se conservan como primera parte.
+- Las propiedades de las partes quedan al mismo nivel: en los datos no se nota que vienen de sitios distintos.
+- Si una parte tiene **No se admiten** en **Otras propiedades**, rechaza las de las demás y ningún valor es válido.
+- El nombre de una parte es opcional y sale como `title`.
+- Una definición no se puede usar a sí misma como parte.
+- Un `allOf` con reglas (`if`) no es una combinación: son las [reglas](#reglas-allof-anyof-y-oneof) del objeto. Y si está al
+  lado de `type` o de `properties`, se conserva sin editarlo.
+- En los datos, el campo tiene `type: 'allOf'` y sus partes están en `children`.
+
 ### Varios tipos (oneOf)
 
 Un mismo campo puede admitir, por ejemplo, un texto, un objeto o una lista. En **Tipo** se elige **varios tipos (oneOf)**, y
@@ -264,7 +290,7 @@ con sus límites, un `object` con sus propiedades y sus reglas, un `array` con s
 - El nombre de una opción es opcional y sale como `title`. Un formulario puede usarlo en el selector de tipo.
 - Un valor tiene que encajar en una sola opción. Si hay dos del mismo tipo, o una `number` y otra `integer`, se avisa.
 - El valor por defecto y los ejemplos del campo se escriben en JSON: un texto lleva comillas.
-- Un campo de varios tipos no se puede usar como condición de una regla, pero sí en sus efectos.
+- En la condición de una regla, de un campo de varios tipos solo se mira si **tiene valor** o **no tiene valor**.
 - En los datos, el campo tiene `type: 'oneOf'` y sus opciones están en `children`.
 
 #### Elementos de varios tipos

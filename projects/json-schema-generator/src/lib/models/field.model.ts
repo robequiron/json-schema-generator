@@ -3,16 +3,27 @@ import { JsgKeywords, JsgSchema } from './schema.model';
 import { JsgUiValues } from './ui-property.model';
 
 /**
- * Tipos de dato que el editor puede asignar a un campo. Con `oneOf` admite varios: cada hijo es uno de ellos.
+ * Tipos de dato que el editor puede asignar a un campo. Con `oneOf` admite varios: cada hijo es uno de ellos. Con
+ * `allOf` es una combinación: cada hijo es una de sus partes, y el valor tiene que cumplirlas todas.
  * Con `ref` usa una definición, y con `custom` su esquema se escribe a mano.
  */
-export type JsgFieldType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'oneOf' | 'ref' | 'custom';
+export type JsgFieldType =
+  | 'string'
+  | 'number'
+  | 'integer'
+  | 'boolean'
+  | 'object'
+  | 'array'
+  | 'oneOf'
+  | 'allOf'
+  | 'ref'
+  | 'custom';
 
 /**
  * Tipos que puede tener cada elemento de un array. Con `oneOf`, cada hijo del array es uno de los que admite. Con
  * `tuple` depende de la posición: el primer hijo es el primer elemento, y así los demás.
  */
-export type JsgItemType = Exclude<JsgFieldType, 'array'> | 'tuple';
+export type JsgItemType = Exclude<JsgFieldType, 'array' | 'allOf'> | 'tuple';
 
 /** Qué propiedades sin definir admite un objeto, o qué elementos una lista: ninguno, o solo los de un tipo. */
 export type JsgExtraProperties = 'none' | 'string' | 'number' | 'integer' | 'boolean';
@@ -29,7 +40,7 @@ export interface JsgPropertyNames {
 export interface JsgField {
   /** Identificador interno, único en todo el árbol. No aparece en el esquema. */
   id: string;
-  /** Nombre de la propiedad en el JSON. En una opción de un campo de varios tipos es opcional y se copia a `title`. */
+  /** Nombre de la propiedad en el JSON. En una opción o en una parte es opcional y se copia a `title`. */
   name: string;
   /** Tipo JSON Schema del campo. */
   type: JsgFieldType;
@@ -99,7 +110,10 @@ export interface JsgField {
   extraProperties?: JsgExtraProperties;
   /** Solo para object y array de object: cómo tienen que ser los nombres de las propiedades. Si falta, vale cualquiera. */
   propertyNames?: JsgPropertyNames;
-  /** Propiedades hijas: de un objeto, o de los elementos cuando el array es de objetos. Con `oneOf`, sus opciones o las de los elementos. */
+  /**
+   * Propiedades hijas: de un objeto, o de los elementos cuando el array es de objetos. Con `oneOf`, sus opciones o las
+   * de los elementos, y con `allOf`, sus partes.
+   */
   children: JsgField[];
   /** Reglas entre las propiedades hijas. */
   rules?: JsgRule[];

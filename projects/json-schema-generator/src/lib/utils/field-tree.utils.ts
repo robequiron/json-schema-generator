@@ -27,15 +27,20 @@ export function hasPositions(field: JsgField): boolean {
   return field.type === 'array' && field.itemType === 'tuple';
 }
 
-/**
- * Los hijos de un campo son opciones, y no propiedades, si él o los elementos de su array son de varios tipos.
- * También cuentan los que dependen de la posición: tampoco tienen nombre en el JSON.
- */
-export function hasOptions(field: JsgField): boolean {
-  return field.type === 'oneOf' || (field.type === 'array' && field.itemType === 'oneOf') || hasPositions(field);
+/** Los hijos de una combinación son sus partes: el valor tiene que cumplirlas todas. */
+export function hasParts(field: JsgField): boolean {
+  return field.type === 'allOf';
 }
 
-/** Un campo tiene hijos en el mapa si admite propiedades o si es de varios tipos: entonces son sus opciones. */
+/**
+ * Los hijos de un campo son opciones, y no propiedades, si él o los elementos de su array son de varios tipos.
+ * También cuentan las partes de una combinación y los que dependen de la posición: tampoco tienen nombre en el JSON.
+ */
+export function hasOptions(field: JsgField): boolean {
+  return field.type === 'oneOf' || hasParts(field) || (field.type === 'array' && field.itemType === 'oneOf') || hasPositions(field);
+}
+
+/** Un campo tiene hijos en el mapa si admite propiedades o si es de varios tipos o una combinación: entonces son sus opciones o sus partes. */
 export function acceptsChildren(field: JsgField): boolean {
   return hasOptions(field) || acceptsChildProperties(field);
 }
@@ -52,6 +57,16 @@ export function createOption(siblings: JsgField[]): JsgField {
     description: '',
     children: [],
   };
+}
+
+/** Crea una parte vacía para una combinación: una referencia, a falta de elegir la definición. */
+export function createPart(): JsgField {
+  return { id: createId(), name: '', type: 'ref', required: false, description: '', children: [] };
+}
+
+/** Crea un hijo sin nombre para un campo que tiene opciones, posiciones o partes. */
+export function createOptionFor(parent: JsgField): JsgField {
+  return hasParts(parent) ? createPart() : createOption(hasPositions(parent) ? [] : parent.children);
 }
 
 /**
@@ -78,6 +93,17 @@ export function convertToOptions(field: JsgField): Partial<JsgField> {
     examples: undefined,
     otherKeywords: undefined,
   };
+}
+
+/**
+ * Lo que cambia en un campo al pasar a ser una combinación: lo que tenía es su primera parte, y se añade otra. Un
+ * valor simple o una lista no se pueden juntar con un objeto, así que en ese caso se empieza con dos partes vacías.
+ */
+export function convertToParts(field: JsgField): Partial<JsgField> {
+  const optionChanges = convertToOptions(field);
+  const isKept = (field.type === 'object' && field.children.length > 0) || field.type === 'ref' || field.type === 'custom';
+  const [firstPart] = optionChanges.children ?? [];
+  return { ...optionChanges, children: [isKept ? firstPart : createPart(), createPart()] };
 }
 
 /** Lo que cambia en un campo de varios tipos al dejar solo uno: se queda con lo que tenía la opción de ese tipo. */
@@ -149,7 +175,7 @@ export function hasSimilarOptions(field: JsgField): boolean {
   const comparableTypes = field.children
     .filter((option) => option.type !== 'custom' && option.type !== 'ref')
     .map((option) => (option.type === 'integer' ? 'number' : option.type));
-  return hasOptions(field) && !hasPositions(field) && new Set(comparableTypes).size < comparableTypes.length;
+  return hasOptions(field) && !hasPositions(field) && !hasParts(field) && new Set(comparableTypes).size < comparableTypes.length;
 }
 
 /** Crea un campo nuevo con valores por defecto y un nombre que no repite el de sus hermanos. */

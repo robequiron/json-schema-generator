@@ -163,7 +163,7 @@ function createEmptyField(): JsgField {
   return { id: createId(), name: '', type: 'custom', required: false, description: '', children: [] };
 }
 
-/** Una opción de un campo de varios tipos: su `title` es el nombre. */
+/** Una opción de un campo de varios tipos, o una parte de una combinación: su `title` es el nombre. */
 function parseOption(schema: unknown, definitions: JsgField[]): JsgField {
   const option = parseField(schema, definitions);
   const namedOption = { ...option, name: option.title ?? '', title: undefined };
@@ -194,6 +194,9 @@ function readField(schema: JsgKeywords, emptyField: JsgField, definitions: JsgFi
   }
   if (isOptionList(schema)) {
     return { ...field, type: 'oneOf', children: readOptions(schema, definitions) };
+  }
+  if (isCombination(schema)) {
+    return { ...field, type: 'allOf', children: readList(schema['allOf']).map((part) => parseOption(part, definitions)) };
   }
   const customEntries = Object.entries(schema).filter(([keyword]) => !COMMON_KEYWORDS.includes(keyword));
   return { ...field, type: 'custom', customSchema: Object.fromEntries(customEntries) };
@@ -236,6 +239,13 @@ function isReference(schema: JsgKeywords): boolean {
 /** Indica si el esquema es una lista de opciones, y no un objeto con una regla `oneOf`. */
 function isOptionList(schema: JsgKeywords): boolean {
   return schema['type'] === undefined && readList(schema['oneOf']).length > 0 && !('properties' in schema);
+}
+
+/** Indica si el esquema es una combinación de partes, y no un objeto con reglas en `allOf`. */
+function isCombination(schema: JsgKeywords): boolean {
+  const parts = readList(schema['allOf']);
+  const hasRules = parts.some((part) => isKeywords(part) && 'if' in part);
+  return schema['type'] === undefined && parts.length > 0 && !hasRules && !('properties' in schema);
 }
 
 function readOptions(schema: JsgKeywords, definitions: JsgField[]): JsgField[] {

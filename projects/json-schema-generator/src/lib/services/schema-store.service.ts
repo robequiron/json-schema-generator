@@ -3,7 +3,7 @@ import { BehaviorSubject, Observable, Subject, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { JsgDefinitionFile } from '../models/definition-file.model';
-import { JsgField, JsgFieldType } from '../models/field.model';
+import { JsgField, JsgFieldType, JsgItemType } from '../models/field.model';
 import { ObjectLimits } from '../models/object-limits.model';
 import { JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
@@ -25,12 +25,14 @@ import {
   convertFromOptions,
   convertToItemOptions,
   convertToOptions,
+  convertToParts,
   createField,
-  createOption,
+  createOptionFor,
   findAncestorIds,
   findFieldById,
   findSiblings,
   hasOptions,
+  hasParts,
   hasPositions,
   moveFieldInTree,
   removeFieldFromTree,
@@ -194,7 +196,7 @@ export class SchemaStoreService {
   addField(parentId: string | null): void {
     const parent = parentId === null ? undefined : this.findField(parentId);
     const siblings = parentId === null ? this.fieldsSubject.value : parent?.children ?? [];
-    const newField = parent && hasOptions(parent) ? createOption(hasPositions(parent) ? [] : siblings) : createField(siblings);
+    const newField = parent && hasOptions(parent) ? createOptionFor(parent) : createField(siblings);
     this.saveTree(parentId, (tree) => addChildToTree(tree, parentId, newField));
     this.selectedIdSubject.next(newField.id);
   }
@@ -366,6 +368,22 @@ export class SchemaStoreService {
     return parent !== undefined && hasOptions(parent);
   }
 
+  /** Indica si es una de las partes de una combinación. */
+  isPart(fieldId: string): boolean {
+    const parentId = this.findAncestorIds(fieldId).pop();
+    const parent = parentId === undefined ? undefined : this.findField(parentId);
+    return parent !== undefined && hasParts(parent);
+  }
+
+  /**
+   * Campo del que un campo forma parte: él mismo o, si es una parte de una combinación, esa combinación. Si es una
+   * definición, el campo no puede usarla: se contendría a sí misma sin fin.
+   */
+  findCombinationId(fieldId: string): string {
+    const parentId = this.isPart(fieldId) ? this.findAncestorIds(fieldId).pop() : undefined;
+    return parentId === undefined ? fieldId : this.findCombinationId(parentId);
+  }
+
   /** Indica si es uno de los elementos de un array en el que cada uno depende de su posición. */
   isPosition(fieldId: string): boolean {
     const parentId = this.findAncestorIds(fieldId).pop();
@@ -434,9 +452,14 @@ export class SchemaStoreService {
 
   /** Lo que cambia en un campo, además del tipo, al pasar a otro. */
   private changeType(field: JsgField, newType: JsgFieldType): Partial<JsgField> {
-    const optionChanges =
-      newType === 'oneOf'
+    const isOnlyOtherKeyword = [field.type, newType].every((type) => type === 'oneOf' || type === 'allOf');
+    const optionChanges = isOnlyOtherKeyword
+      ? // Las opciones pasan a ser las partes, o al revés.
+        {}
+      : newType === 'oneOf'
         ? convertToOptions(field)
+        : newType === 'allOf'
+        ? convertToParts(field)
         : hasOptions(field)
         ? convertFromOptions(field, newType)
         : {};
@@ -507,11 +530,11 @@ export class SchemaStoreService {
 
 /** Lo que cambia en un array cuando sus elementos pasan a ser de varios tipos, o dejan de serlo. */
 function changeItemType(oldField: JsgField, newField: JsgField): Partial<JsgField> {
-  if (newField.type !== 'array' || newField.itemType === undefined || oldField.type === 'oneOf') {
+  if (newField.type !== 'array' || newField.itemType === undefined || oldField.type === 'oneOf' || hasParts(oldField)) {
     return {};
   }
   if (hasOptions(newField) && !hasOptions(oldField)) {
-    const oldList = oldField.type === 'array' ? oldField : { ...newField, itemType: oldField.type };
+    const oldList = oldField.type === 'array' ? oldField : { ...newField, itemType: oldField.type as JsgItemType };
     return convertToItemOptions(oldList, newField.itemType);
   }
   return hasOptions(oldField) && !hasOptions(newField) ? convertFromItemOptions(oldField, newField.itemType) : {};

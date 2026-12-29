@@ -26,8 +26,8 @@ export function moveLabelsToTitles(document: JsgDocument): JsgDocument {
 
 function convertField(field: JsgField): JsgField {
   const convertedField: JsgField = { ...field, children: field.children.map(convertField) };
-  // El título de una opción de un campo de varios tipos es su nombre, y el de un elemento con posición, también.
-  if (field.type === 'oneOf' || (field.type === 'array' && field.itemType === 'tuple')) {
+  // El título de una opción, de una parte de una combinación o de un elemento con posición es su nombre.
+  if (field.type === 'oneOf' || field.type === 'allOf' || (field.type === 'array' && field.itemType === 'tuple')) {
     convertedField.children = field.children.map((option) => {
       const { title, ...convertedOption } = convertField(option);
       const hasLabel = takeLabel(option.ui ?? {}).label !== undefined;

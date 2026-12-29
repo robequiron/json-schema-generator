@@ -149,6 +149,10 @@
   <p class="hint" *ngIf="selectedType === 'oneOf'">
     Cada tipo que admite es una opción: pulsa una en el mapa para editarla. Un valor tiene que encajar en una sola.
   </p>
+  <p class="hint" *ngIf="selectedType === 'allOf'">
+    El valor tiene que cumplir todas las partes a la vez: si son objetos, tiene las propiedades de todas. Pulsa una en el mapa para editarla.
+    Ninguna puede tener «No se admiten» en «Otras propiedades», porque rechazaría las de las demás.
+  </p>
   <p class="hint" *ngIf="hasItemOptions">
     Cada tipo que admite un elemento es una opción: pulsa una en el mapa para editarla. Un elemento tiene que encajar en una sola.
   </p>

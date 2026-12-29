@@ -3,7 +3,7 @@ import { JmNode } from '@robequiron/json-map';
 import { JsgField } from '../models/field.model';
 import { JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
-import { acceptsChildProperties, acceptsChildren, hasOptions, hasPositions } from './field-tree.utils';
+import { acceptsChildProperties, acceptsChildren, hasOptions, hasParts, hasPositions } from './field-tree.utils';
 import { findReferenceProblem, getReference } from './reference.utils';
 import { describeFieldRules, findRuleProblem } from './rule.utils';
 
@@ -36,22 +36,24 @@ export function createDefinitionsNode(definitions: JsgField[]): JmNode {
 
 /**
  * Convierte las propiedades en nodos del mapa: el nombre va en el nodo y el tipo, en su línea. `rules` son las
- * reglas entre ellas.
+ * reglas entre ellas y `parent`, el campo del que cuelgan, si no están en la raíz.
  */
 export function buildMapNodes(
   fields: JsgField[],
   definitions: JsgField[],
   depth = 1,
   rules: JsgRule[] = [],
-  areOptions = false,
-  arePositions = false,
+  parent?: JsgField,
 ): JmNode[] {
+  const areOptions = parent !== undefined && hasOptions(parent);
+  const arePositions = parent !== undefined && hasPositions(parent);
+  const optionWord = parent !== undefined && hasParts(parent) ? 'parte' : 'opción';
   return fields.map((field, index) => {
     const type = describeType(field, definitions);
     const position = `posición ${index + 1}`;
-    // Una opción sin nombre se llama como su tipo, y un elemento sin nombre, como su posición.
+    // Una opción o una parte sin nombre se llama como su tipo, y un elemento sin nombre, como su posición.
     const name = field.name || (arePositions ? position : areOptions ? type : '(sin nombre)');
-    const lineText = arePositions && field.name ? `${position}: ${type}` : areOptions && !arePositions && !field.name ? 'opción' : type;
+    const lineText = arePositions && field.name ? `${position}: ${type}` : areOptions && !arePositions && !field.name ? optionWord : type;
     const error = !areOptions && hasRepeatedName(field, fields)
       ? 'Nombre repetido en este nivel'
       : acceptsChildProperties(field)
@@ -81,7 +83,7 @@ export function buildMapNodes(
       },
       content: { type, description: field.description },
       children: acceptsChildren(field)
-        ? buildMapNodes(field.children, definitions, depth + 1, field.rules, hasOptions(field), hasPositions(field))
+        ? buildMapNodes(field.children, definitions, depth + 1, field.rules, field)
         : [],
     };
   });
@@ -90,6 +92,9 @@ export function buildMapNodes(
 function describeType(field: JsgField, definitions: JsgField[]): string {
   if (field.type === 'oneOf') {
     return 'varios tipos';
+  }
+  if (hasParts(field)) {
+    return 'combinación';
   }
   if (field.type === 'custom') {
     return describeCustomSchema(field.customSchema);

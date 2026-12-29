@@ -1,12 +1,15 @@
 import { JsgFieldType } from '../models/field.model';
 import { ParsedValue } from '../models/parsed-value.model';
 
+/** Tipos cuyo valor puede ser cualquier JSON, porque depende de sus opciones, sus partes o su definición. */
+export const ANY_JSON_TYPES: JsgFieldType[] = ['oneOf', 'allOf', 'ref', 'custom'];
+
 /** Texto con el que se edita un valor: los textos tal cual, salvo si el campo admite otros tipos, y lo demás como JSON. */
 export function formatValue(value: unknown, type?: JsgFieldType): string {
   if (value === undefined) {
     return '';
   }
-  if (typeof value === 'string' && type !== 'oneOf' && type !== 'ref' && type !== 'custom') {
+  if (typeof value === 'string' && !(type && ANY_JSON_TYPES.includes(type))) {
     return value;
   }
   return JSON.stringify(value, null, 2);
@@ -33,14 +36,14 @@ export function parseValue(text: string, type: JsgFieldType): ParsedValue {
   return parseJson(text, type);
 }
 
-function parseJson(text: string, type: 'object' | 'array' | 'oneOf' | 'ref' | 'custom'): ParsedValue {
+function parseJson(text: string, type: JsgFieldType): ParsedValue {
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(text);
   } catch {
     return { problem: 'No es un JSON válido.' };
   }
-  if (type === 'oneOf' || type === 'ref' || type === 'custom') {
+  if (ANY_JSON_TYPES.includes(type)) {
     return { value: parsedJson, problem: null };
   }
   const isArray = Array.isArray(parsedJson);

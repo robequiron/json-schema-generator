@@ -9,7 +9,7 @@ import { JsgKeywords, JsgSchema } from '../../models/schema.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
 import { STANDARD_FORMATS, addMissingFormat } from '../../utils/format.utils';
 import { acceptsChildren, hasOptions, hasSimilarOptions } from '../../utils/field-tree.utils';
-import { formatValue, parseCustomSchema, parseValue } from '../../utils/field-value.utils';
+import { ANY_JSON_TYPES, formatValue, parseCustomSchema, parseValue } from '../../utils/field-value.utils';
 import { acceptsItemValues, buildObjectLimits } from '../../utils/json-schema.builder';
 import { readObjectLimits } from '../../utils/json-schema.parser';
 import { EXTRA_VALUES_OPTIONS, createLimitsForm, fromLimitsValue, toLimitsValue } from '../../utils/object-limits.utils';
@@ -51,6 +51,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     { label: 'object', value: 'object' },
     { label: 'array', value: 'array' },
     { label: 'varios tipos (oneOf)', value: 'oneOf' },
+    { label: 'combinación (allOf)', value: 'allOf' },
     { label: 'referencia ($ref)', value: 'ref' },
     { label: 'otro (JSON)', value: 'custom' },
   ];
@@ -75,6 +76,8 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   public otherKeywordNames = '';
   /** Lo que se edita es una de las opciones de un campo de varios tipos. */
   public isOption = false;
+  /** Es una de las partes de una combinación. También es una opción. */
+  public isPart = false;
   /** Es un elemento de un array en el que cada uno depende de su posición. También es una opción. */
   public isPosition = false;
   /** Lo que se edita es una definición, no un campo. */
@@ -157,13 +160,12 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
 
   /** Sus valores se escriben en JSON, porque no son un texto, un número ni un booleano. */
   get isJson(): boolean {
-    return ['object', 'array', 'oneOf', 'ref', 'custom'].includes(this.selectedType);
+    return ['object', 'array', ...ANY_JSON_TYPES].includes(this.selectedType);
   }
 
   /** Ayuda del valor por defecto cuando se escribe en JSON. */
   get jsonPlaceholder(): string {
-    const admitsAnyJson = ['oneOf', 'ref'].includes(this.selectedType) || this.selectedType === 'custom';
-    return admitsAnyJson ? 'En JSON: "texto", 1, { }, [ ]…' : this.selectedType === 'array' ? '[ ]' : '{ }';
+    return ANY_JSON_TYPES.includes(this.selectedType) ? 'En JSON: "texto", 1, { }, [ ]…' : this.selectedType === 'array' ? '[ ]' : '{ }';
   }
 
   /** Un valor podría encajar en dos opciones, y entonces no sería válido. */
@@ -196,13 +198,21 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
 
   /** Texto del botón que añade un hijo. */
   get addChildLabel(): string {
-    return this.hasPositions ? 'Añadir posición' : this.selectedType === 'oneOf' || this.hasItemOptions ? 'Añadir tipo' : 'Añadir hija';
+    return this.hasPositions
+      ? 'Añadir posición'
+      : this.selectedType === 'oneOf' || this.hasItemOptions
+      ? 'Añadir tipo'
+      : this.selectedType === 'allOf'
+      ? 'Añadir parte'
+      : 'Añadir hija';
   }
 
   /** Cómo se llama el nombre del campo, según lo que sea. */
   get nameLabel(): string {
     return this.isPosition
       ? 'Nombre de la posición (title)'
+      : this.isPart
+      ? 'Nombre de la parte (title)'
       : this.isOption
       ? 'Nombre de la opción (title)'
       : this.isDefinition
@@ -329,7 +339,11 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
         this.isDefinition = field !== null && this.schemaStore.isDefinition(field.id);
         this.definitionUsers = field && this.isDefinition ? this.schemaStore.findDefinitionUsers(field) : [];
         this.referenceProblem = field && findReferenceProblem(field, definitions);
-        this.definitionOptions = buildDefinitionOptions(field, definitions, definitionFiles);
+        this.definitionOptions = buildDefinitionOptions(
+          field?.type === 'ref' ? this.schemaStore.findCombinationId(field.id) : null,
+          definitions,
+          definitionFiles,
+        );
         this.externalLocation = field && usesReference(field) ? locateReference(field.reference, definitionFiles) : null;
         this.isExternalMissing = isMissing(this.externalLocation, definitionFiles);
       }),
@@ -342,6 +356,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
         const hasNewContent = hasOtherOptions(this.selectedField, field);
         this.selectedField = field;
         this.isOption = field !== null && this.schemaStore.isOption(field.id);
+        this.isPart = field !== null && this.schemaStore.isPart(field.id);
         this.isPosition = field !== null && this.schemaStore.isPosition(field.id);
         // Solo en esos casos: recargar en cada pulsación borraría lo que está a medias ("-", "5.").
         if (field && (isAnotherField || hasNewContent)) {
@@ -578,14 +593,14 @@ function isMissing(location: JsgDefinitionLocation | null, definitionFiles: JsgD
 
 /**
  * Definiciones que puede usar un campo: las de este esquema, las de los otros ficheros y la opción de escribir la
- * `$ref`. Una definición no puede ser ella misma.
+ * `$ref`. `containerId` es el campo que quedaría dentro de sí mismo si es una definición y se usa: no se ofrece.
  */
 function buildDefinitionOptions(
-  field: JsgField | null,
+  containerId: string | null,
   definitions: JsgField[],
   definitionFiles: JsgDefinitionFile[],
 ): DefinitionOption[] {
-  const usableDefinitions = definitions.filter((definition) => definition.id !== field?.id || field.type !== 'ref');
+  const usableDefinitions = definitions.filter((definition) => definition.id !== containerId);
   return [
     ...usableDefinitions.map((definition) => ({ label: definition.name || '(sin nombre)', value: definition.id })),
     ...definitionFiles.flatMap(({ name: file, definitions: names }) =>

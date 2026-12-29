@@ -1,5 +1,5 @@
 import { JsgField } from '../models/field.model';
-import { hasOptions, hasPositions } from './field-tree.utils';
+import { hasOptions, hasParts, hasPositions } from './field-tree.utils';
 
 /** Partes de una regla: no cambian de objeto, así que sus propiedades son las del objeto que tiene la regla. */
 const RULE_KEYWORDS = ['allOf', 'anyOf', 'oneOf', 'if', 'then', 'else', 'not'];
@@ -35,9 +35,10 @@ function findDeepestField(field: JsgField | null, children: JsgField[], segments
   return property ? findDeepestField(property, property.children, segments.slice(nameIndex + 1)) : field;
 }
 
-/** Opción de un campo, o elemento de un array según su posición: están en `oneOf` o en `prefixItems`, en el mismo orden. */
+/** Opción de un campo, parte o elemento según su posición: están en `oneOf`, `allOf` o `prefixItems`, en el mismo orden. */
 function findOption(field: JsgField, [keyword, position]: string[]): JsgField | undefined {
-  return keyword === (hasPositions(field) ? 'prefixItems' : 'oneOf') ? field.children[Number(position)] : undefined;
+  const optionsKeyword = hasPositions(field) ? 'prefixItems' : hasParts(field) ? 'allOf' : 'oneOf';
+  return keyword === optionsKeyword ? field.children[Number(position)] : undefined;
 }
 
 /** Posición del nombre de la propiedad a la que llevan los segmentos, o -1 si no llevan a ninguna. */

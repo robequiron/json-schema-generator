@@ -62,7 +62,7 @@ export interface JsgSchema {
   exclusiveMinimum?: number;
   exclusiveMaximum?: number;
   multipleOf?: number;
-  /** Reglas condicionales de un objeto: tienen que cumplirse todas. */
+  /** Reglas condicionales de un objeto, o partes de una combinación: tienen que cumplirse todas. */
   allOf?: JsgSchema[];
   /** Alternativas: tiene que cumplirse al menos una. */
   anyOf?: JsgSchema[];

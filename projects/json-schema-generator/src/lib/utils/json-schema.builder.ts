@@ -168,6 +168,8 @@ export function buildFieldSchema(field: JsgField, definitions: JsgField[]): JsgS
     Object.assign(fieldSchema, buildListContent(field, definitions));
   } else if (field.type === 'oneOf') {
     Object.assign(fieldSchema, buildOptionsSchema(field, definitions));
+  } else if (field.type === 'allOf') {
+    Object.assign(fieldSchema, buildPartsSchema(field, definitions));
   } else if (field.type === 'ref') {
     // Sin definición admite cualquier valor.
     Object.assign(fieldSchema, buildReferenceSchema(field, definitions));
@@ -192,7 +194,7 @@ function hasOtherKeywords(schema: JsgSchema): boolean {
   return Object.keys(schema).some((keyword) => keyword !== 'not');
 }
 
-/** El nombre de una opción es su `title`. */
+/** El nombre de una opción, o de una parte, es su `title`. */
 export function buildOptionSchema(option: JsgField, definitions: JsgField[]): JsgSchema | boolean {
   return buildFieldSchema({ ...option, title: option.name.trim() || option.title }, definitions);
 }
@@ -201,6 +203,13 @@ export function buildOptionSchema(option: JsgField, definitions: JsgField[]): Js
 function buildOptionsSchema(field: JsgField, definitions: JsgField[]): JsgSchema {
   return field.children.length > 0
     ? { oneOf: field.children.map((option) => buildOptionSchema(option, definitions)) }
+    : {};
+}
+
+/** Lo mismo con las partes de una combinación. */
+function buildPartsSchema(field: JsgField, definitions: JsgField[]): JsgSchema {
+  return field.children.length > 0
+    ? { allOf: field.children.map((part) => buildOptionSchema(part, definitions)) as JsgSchema[] }
     : {};
 }
 
