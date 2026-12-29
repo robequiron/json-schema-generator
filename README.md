@@ -210,7 +210,8 @@ Edita la propiedad seleccionada. Los cambios se aplican al escribir, sin botón 
 | Formato | `string` | `format`: se elige de la lista de JSON Schema 2020-12 (`email`, `date`, `uri`, `uuid`…) |
 | Mínimo | `number`, `integer` | `minimum` |
 | Máximo | `number`, `integer` | `maximum` |
-| Tipo de elemento | `array` | `type` de `items`: `string`, `number`, `integer`, `boolean` u `object`. Con **varios tipos**, `items.oneOf` ([explicación](#elementos-de-varios-tipos)). Con **referencia**, una definición. Con **otro (JSON)**, `items` se escribe a mano |
+| Tipo de elemento | `array` | `type` de `items`: `string`, `number`, `integer`, `boolean` u `object`. Con **varios tipos**, `items.oneOf` ([explicación](#elementos-de-varios-tipos)). Con **referencia**, una definición. Con **otro (JSON)**, `items` se escribe a mano. Con **según la posición**, `prefixItems` ([explicación](#elementos-según-la-posición-prefixitems)) |
+| Más elementos | `array` según la posición | `items`: los elementos que van después de los definidos. Se admite cualquiera (no sale), ninguno (`false`) o solo los de un tipo (`{ "type": … }`) |
 | Mínimo y máximo de elementos | `array` | `minItems` y `maxItems` |
 | Sin elementos repetidos | `array` | `uniqueItems` |
 | Otras propiedades | Raíz, `object`, `array` de `object` | `additionalProperties`: se admite cualquiera (no sale), ninguna (`false`) o solo las de un tipo (`{ "type": … }`) |
@@ -284,6 +285,30 @@ opciones cuelgan del `array` en el mapa. Por ejemplo, una lista en la que cada e
 
 - Lo que tenían los elementos pasa a ser la primera opción y se añade otra. Al volver a un solo tipo, se recupera la suya.
 - En los datos, el campo tiene `itemType: 'oneOf'` y las opciones de sus elementos están en `children`.
+
+#### Elementos según la posición (prefixItems)
+
+Una lista también puede decir cómo es cada elemento según su sitio, lo que se suele llamar tupla. En **Tipo de elemento** se
+elige **según la posición (prefixItems)**. Por ejemplo, una lista con un nombre y después una cantidad, y nada más:
+
+```json
+"linea": {
+  "type": "array",
+  "prefixItems": [
+    { "type": "string", "title": "Nombre" },
+    { "type": "integer", "title": "Cantidad" }
+  ],
+  "items": false,
+  "minItems": 2
+}
+```
+
+- Cada posición cuelga del `array` en el mapa. Se añaden con **Añadir posición** y se ordenan arrastrándolas.
+- Lo que tenían los elementos pasa a ser la primera posición y se añade otra.
+- El nombre de una posición es opcional y sale como `title`.
+- `prefixItems` no obliga a que estén todas: para eso se usa **Mínimo de elementos**.
+- Es de JSON Schema 2020-12. En un esquema con un `$schema` anterior, los validadores no lo tienen en cuenta.
+- En los datos, el campo tiene `itemType: 'tuple'`, sus posiciones están en `children` y los demás elementos, en `extraItems`.
 
 ### Definiciones reutilizables ($defs y $ref)
 

@@ -15,7 +15,7 @@
 
 <form *ngIf="selectedField" class="detail-form" [formGroup]="fieldForm">
   <label class="field">
-    <span>{{ isOption ? 'Nombre de la opción (title)' : isDefinition ? 'Nombre de la definición' : 'Nombre' }}</span>
+    <span>{{ nameLabel }}</span>
     <input pInputText type="text" formControlName="name">
   </label>
   <p class="error" *ngIf="isNameRepeated">
@@ -131,6 +131,9 @@
   <p class="hint" *ngIf="hasItemOptions">
     Cada tipo que admite un elemento es una opción: pulsa una en el mapa para editarla. Un elemento tiene que encajar en una sola.
   </p>
+  <p class="hint" *ngIf="hasPositions">
+    Cada elemento es de una forma según su posición: pulsa una en el mapa para editarla. Arrástralas para cambiar el orden.
+  </p>
   <p class="warning" *ngIf="hasSimilarOptions">
     Hay opciones parecidas: un valor que encaje en dos no será válido.
   </p>
@@ -231,17 +234,31 @@
   </div>
 
   <ng-container *ngIf="selectedType === 'array'">
+    <div class="field" *ngIf="hasPositions">
+      <label [attr.for]="idPrefix + 'extraItems'">Más elementos, después de los definidos (items)</label>
+      <p-dropdown
+        formControlName="extraItems"
+        [inputId]="idPrefix + 'extraItems'"
+        [options]="extraItemsOptions"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        placeholder="Se admite cualquiera"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+      ></p-dropdown>
+    </div>
     <div class="row">
       <label class="field">
-        <span>Mínimo de elementos</span>
+        <span>Mínimo de elementos (minItems)</span>
         <input pInputText type="number" min="0" formControlName="minItems">
       </label>
       <label class="field">
-        <span>Máximo de elementos</span>
+        <span>Máximo de elementos (maxItems)</span>
         <input pInputText type="number" min="0" formControlName="maxItems">
       </label>
     </div>
-    <p-checkbox formControlName="uniqueItems" [binary]="true" label="Sin elementos repetidos"></p-checkbox>
+    <p-checkbox formControlName="uniqueItems" [binary]="true" label="Sin elementos repetidos (uniqueItems)"></p-checkbox>
   </ng-container>
   <p class="error" *ngIf="hasInvalidLimit">Una cantidad negativa o con decimales no sale en el esquema.</p>
 
@@ -315,7 +332,7 @@
 
   <div class="buttons">
     <button type="button" class="add-child" *ngIf="canAddChild" (click)="addChild()">
-      <i class="pi pi-plus" aria-hidden="true"></i> {{ selectedType === 'oneOf' || hasItemOptions ? 'Añadir tipo' : 'Añadir hija' }}
+      <i class="pi pi-plus" aria-hidden="true"></i> {{ addChildLabel }}
     </button>
     <button
       type="button"

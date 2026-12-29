@@ -178,7 +178,7 @@ function readField(schema: JsgKeywords, emptyField: JsgField, definitions: JsgFi
     return { ...field, type, ...readObject(schema, 'otherKeywords', definitions) };
   }
   if (type === 'array') {
-    return { ...field, type, ...readLimits(schema, type), ...readItems(schema['items'], definitions) };
+    return { ...field, type, ...readLimits(schema, type), ...readListContent(schema, definitions) };
   }
   if (SCALAR_TYPES.includes(type)) {
     const scalarType = type as JsgFieldType;
@@ -253,6 +253,18 @@ function readItemType(items: JsgKeywords): JsgItemType | undefined {
   return items['type'] === 'object' || SCALAR_TYPES.includes(items['type']) ? (items['type'] as JsgItemType) : undefined;
 }
 
+/** Lee cómo son los elementos de un array: todos iguales, o cada uno según su posición. */
+function readListContent(schema: JsgKeywords, definitions: JsgField[]): Partial<JsgField> {
+  const positions = readList(schema['prefixItems']);
+  return positions.length > 0
+    ? {
+        itemType: 'tuple',
+        children: positions.map((position) => parseOption(position, definitions)),
+        extraItems: readExtraValues(schema['items']),
+      }
+    : readItems(schema['items'], definitions);
+}
+
 function readItems(items: unknown, definitions: JsgField[]): Partial<JsgField> {
   const itemType = isKeywords(items) ? readItemType(items) : undefined;
   if (isKeywords(items) && itemType) {
@@ -280,7 +292,7 @@ export function readObjectLimits(schema: JsgKeywords): ObjectLimits {
   return {
     minProperties: readTyped(schema['minProperties'], 'number') as number | undefined,
     maxProperties: readTyped(schema['maxProperties'], 'number') as number | undefined,
-    extraProperties: readExtraProperties(schema['additionalProperties']),
+    extraProperties: readExtraValues(schema['additionalProperties']),
     propertyNames: readPropertyNames(schema['propertyNames']),
   };
 }
@@ -298,13 +310,14 @@ function readPropertyNames(nameSchema: unknown): JsgPropertyNames | undefined {
   return isSameSchema(buildObjectLimits({ propertyNames }).propertyNames, nameSchema) ? propertyNames : undefined;
 }
 
-function readExtraProperties(additionalProperties: unknown): JsgExtraProperties | undefined {
-  if (additionalProperties === false) {
+/** Lee lo que se admite además de lo definido. Si no se puede elegir en el panel, devuelve undefined. */
+function readExtraValues(extraSchema: unknown): JsgExtraProperties | undefined {
+  if (extraSchema === false) {
     return 'none';
   }
-  const isOnlyType = isKeywords(additionalProperties) && Object.keys(additionalProperties).join() === 'type';
-  return isOnlyType && SCALAR_TYPES.includes(additionalProperties['type'])
-    ? (additionalProperties['type'] as JsgExtraProperties)
+  const isOnlyType = isKeywords(extraSchema) && Object.keys(extraSchema).join() === 'type';
+  return isOnlyType && SCALAR_TYPES.includes(extraSchema['type'])
+    ? (extraSchema['type'] as JsgExtraProperties)
     : undefined;
 }
 

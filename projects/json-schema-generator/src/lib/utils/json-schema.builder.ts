@@ -1,4 +1,4 @@
-import { JsgField } from '../models/field.model';
+import { JsgExtraProperties, JsgField } from '../models/field.model';
 import { ObjectLimits } from '../models/object-limits.model';
 import { JsgConditionRule, JsgGroupRule, JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
@@ -163,10 +163,7 @@ export function buildFieldSchema(field: JsgField, definitions: JsgField[]): JsgS
     Object.assign(fieldSchema, buildObjectLimits(field));
   } else if (field.type === 'array') {
     fieldSchema.type = 'array';
-    const itemSchema = buildItemSchema(field, definitions);
-    if (itemSchema !== undefined) {
-      fieldSchema.items = itemSchema;
-    }
+    Object.assign(fieldSchema, buildListContent(field, definitions));
   } else if (field.type === 'oneOf') {
     Object.assign(fieldSchema, buildOptionsSchema(field, definitions));
   } else if (field.type === 'ref') {
@@ -210,6 +207,24 @@ function buildReferenceSchema(field: JsgField, definitions: JsgField[]): JsgSche
   return reference === undefined ? {} : { $ref: reference };
 }
 
+/** Cómo son los elementos de un array: todos iguales, o cada uno según su posición. */
+function buildListContent(field: JsgField, definitions: JsgField[]): JsgSchema {
+  if (field.itemType !== 'tuple') {
+    const itemSchema = buildItemSchema(field, definitions);
+    return itemSchema === undefined ? {} : { items: itemSchema };
+  }
+  return {
+    // JSON Schema no permite un `prefixItems` vacío.
+    ...(field.children.length > 0 && { prefixItems: field.children.map((item) => buildOptionSchema(item, definitions)) }),
+    ...(field.extraItems && { items: buildExtraSchema(field.extraItems) }),
+  };
+}
+
+/** Lo que se admite además de lo definido: nada, o solo valores de un tipo. */
+function buildExtraSchema(extraValues: JsgExtraProperties): JsgSchema | boolean {
+  return extraValues === 'none' ? false : { type: extraValues };
+}
+
 function buildItemSchema(field: JsgField, definitions: JsgField[]): JsgSchema | boolean | undefined {
   if (field.itemType === 'custom') {
     return field.customItems;
@@ -221,7 +236,7 @@ function buildItemSchema(field: JsgField, definitions: JsgField[]): JsgSchema | 
     ? buildReferenceSchema(field, definitions)
     : field.itemType === 'oneOf'
     ? buildOptionsSchema(field, definitions)
-    : { type: field.itemType ?? 'string' };
+    : { type: (field.itemType ?? 'string') as JsgSchema['type'] };
   if (isObject) {
     Object.assign(itemSchema, buildObjectLimits(field));
   }
@@ -239,7 +254,7 @@ export function buildObjectLimits({ minProperties, maxProperties, extraPropertie
   return {
     ...(isValidCount(minProperties) && { minProperties }),
     ...(isValidCount(maxProperties) && { maxProperties }),
-    ...(extraProperties && { additionalProperties: extraProperties === 'none' ? false : { type: extraProperties } }),
+    ...(extraProperties && { additionalProperties: buildExtraSchema(extraProperties) }),
     ...(Object.keys(nameSchema).length > 0 && { propertyNames: nameSchema }),
   };
 }

@@ -37,6 +37,7 @@ const EDITABLE_SCHEMA = {
         anyOf: [{ required: ['url'] }, { required: ['evento'] }],
       },
     },
+    lugar: { type: 'array', prefixItems: [{ type: 'string', title: 'Ciudad' }, { type: 'integer' }], items: false, minItems: 2 },
     aviso: {
       oneOf: [
         { type: 'string', title: 'Uno' },
@@ -57,13 +58,15 @@ const EDITABLE_SCHEMA = {
 describe('parseJsonSchema', () => {
   it('lee todo lo que genera el editor, sin dejar nada aparte', () => {
     const { fields, rules, ui, rootKeywords } = expectSameText(EDITABLE_SCHEMA);
-    expect(fields.map((field) => field.type)).toEqual(['string', 'string', 'number', 'array', 'array', 'oneOf']);
+    expect(fields.map((field) => field.type)).toEqual(['string', 'string', 'number', 'array', 'array', 'array', 'oneOf']);
+    expect(fields[5]).toEqual(jasmine.objectContaining({ itemType: 'tuple', extraItems: 'none' }));
+    expect(fields[5].children.map((position) => position.name)).toEqual(['Ciudad', '']);
     expect(fields.filter((field) => field.required).map((field) => field.name)).toEqual(['codigo', 'tipo']);
     expect(fields.some((field) => field.otherKeywords || field.itemKeywords)).toBeFalse();
     expect(fields[4].rules?.length).toBe(1);
     expect(fields[4].extraProperties).toBe('none');
     expect(fields[4].propertyNames?.pattern).toBe('^[a-z]');
-    expect(fields[5].children[0].name).toBe('Uno');
+    expect(fields[6].children[0].name).toBe('Uno');
     expect(rules.length).toBe(2);
     expect(ui).toEqual({ label: 'Pedido' });
     expect(Object.keys(rootKeywords)).toEqual(['$schema']);
@@ -88,7 +91,7 @@ describe('parseJsonSchema', () => {
           propertyNames: { enum: ['a'] },
           patternProperties: { '^x': { type: 'string' } },
         },
-        tuplas: { type: 'array', prefixItems: [{ type: 'string' }], items: false },
+        tuplas: { type: 'array', prefixItems: [{ type: 'string' }], items: { type: 'string', minLength: 1 } },
         sinItems: { type: 'array' },
         referencias: { type: 'array', items: { $ref: '#/$defs/icono' }, minItems: 1 },
         textos: { type: 'array', items: { type: 'string', minLength: 2 } },
@@ -138,7 +141,7 @@ describe('parseJsonSchema', () => {
     document.fields[0].name = 'clave';
     document.fields[2].maximum = 9;
     const saved = save(document, EDITABLE_SCHEMA);
-    expect(Object.keys(saved.properties ?? {})).toEqual(['clave', 'tipo', 'precio', 'lista', 'lineas', 'aviso']);
+    expect(Object.keys(saved.properties ?? {})).toEqual(['clave', 'tipo', 'precio', 'lista', 'lineas', 'lugar', 'aviso']);
     expect(Object.keys(saved.properties?.['precio'] ?? {})).toEqual([
       'type',
       'minimum',

@@ -76,4 +76,11 @@ describe('findFieldAtPointer', () => {
       expect(findFieldAtPointer(FIELDS, DEFINITIONS, pointer)?.id ?? null).toBe(expectedId);
     });
   });
+
+  it('en un array por posición, lleva al elemento que está en ese sitio', () => {
+    const position = (id: string): JsgField => ({ id, name: '', type: 'string', required: false, description: '', children: [] });
+    const tuple: JsgField = { ...position('lugar'), name: 'lugar', type: 'array', itemType: 'tuple', children: [position('a'), position('b')] };
+    expect(findFieldAtPointer([tuple], [], '#/properties/lugar/prefixItems/1/type')?.id).toBe('b');
+    expect(findFieldAtPointer([tuple], [], '#/properties/lugar/items')?.id).toBe('lugar');
+  });
 });

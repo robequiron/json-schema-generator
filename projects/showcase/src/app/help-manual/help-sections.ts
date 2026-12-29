@@ -375,6 +375,35 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'lista-limites',
+    title: 'Limitar los elementos de una lista',
+    blocks: [
+      {
+        text: 'Decide qué lleva una lista, cuántos elementos admite y si se pueden repetir. Lo que dejes vacío no limita nada.',
+      },
+      {
+        steps: [
+          'Selecciona la lista en el mapa. Su **Tipo** es **array**.',
+          'En **Tipo de elemento**, elige cómo es cada elemento.',
+          'Más abajo, rellena los límites que quieras.',
+        ],
+        image: { file: 'lista-limites.png', caption: 'Una lista de uno a tres elementos, todos distintos.', width: 372 },
+      },
+      {
+        heading: 'Qué hace cada límite',
+        notes: [
+          '**Mínimo de elementos (minItems):** con un 1, una lista vacía da error.',
+          '**Máximo de elementos (maxItems):** con un 3, el cuarto elemento da error.',
+          '**Sin elementos repetidos (uniqueItems):** no puede haber dos elementos iguales. Si son objetos, dos son iguales ' +
+            'cuando coinciden en todas sus propiedades.',
+        ],
+      },
+      {
+        text: 'Un mínimo no obliga a que la lista esté: para eso, marca además **Requerido**.',
+      },
+    ],
+  },
+  {
     id: 'lista-varios-tipos',
     title: 'Lista con elementos de varios tipos',
     blocks: [
@@ -427,6 +456,37 @@ export const HELP_SECTIONS: HelpSection[] = [
         text: 'Al pulsar el **+** de la lista se elige qué añadir, con el nombre de cada opción.',
         image: { file: 'lista-menu.png', caption: 'Las dos opciones de columns.' },
         notes: ['Si sale «Elemento», esa opción no tiene nombre.'],
+      },
+    ],
+  },
+  {
+    id: 'lista-posiciones',
+    title: 'Lista con elementos según su posición',
+    blocks: [
+      {
+        text:
+          'Sirve para una lista en la que cada sitio tiene su significado. Por ejemplo, primero un nombre y después una ' +
+          'cantidad. En JSON Schema es **prefixItems**.',
+      },
+      {
+        steps: [
+          'Selecciona la lista en el mapa. Su **Tipo** es **array**.',
+          'En **Tipo de elemento**, elige **según la posición (prefixItems)**. Salen dos posiciones, que cuelgan de la lista.',
+          'Pulsa cada posición en el mapa para elegir su tipo y, si quieres, ponerle un nombre.',
+        ],
+        image: { file: 'lista-posiciones.png', caption: 'La lista linea, con dos posiciones: Nombre y Cantidad.', width: 410 },
+        notes: [
+          'Para añadir otra, selecciona la lista y pulsa **Añadir posición**.',
+          'Para cambiar el orden, arrastra la posición en el mapa.',
+        ],
+      },
+      {
+        heading: 'Si la lista es más larga o más corta',
+        notes: [
+          '**Más elementos, después de los definidos (items):** decide si puede haber más. Con **No se admiten**, sobra ' +
+            'todo lo que pase de las posiciones definidas.',
+          '**Mínimo de elementos:** una lista más corta es válida si no lo pones. Con dos posiciones obligatorias, pon un 2.',
+        ],
       },
     ],
   },

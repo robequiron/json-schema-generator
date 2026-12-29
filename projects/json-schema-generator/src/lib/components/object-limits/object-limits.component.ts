@@ -1,11 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 
-import { ExtraPropertiesOption } from '../../models/field-option.model';
 import { JsgField } from '../../models/field.model';
 import { ObjectLimitsForm } from '../../models/object-limits.model';
 import { createId } from '../../utils/id.utils';
-import { createLimitsForm, findPatternProblem, findRejectedNames } from '../../utils/object-limits.utils';
+import { EXTRA_VALUES_OPTIONS, createLimitsForm, findPatternProblem, findRejectedNames } from '../../utils/object-limits.utils';
 
 /** Límites de un objeto: qué otras propiedades admite, cuántas y cómo pueden llamarse. */
 @Component({
@@ -23,13 +22,7 @@ export class ObjectLimitsComponent {
 
   // 3. Variables públicas
   readonly idPrefix = `jsg-limits-${createId()}-`;
-  readonly extraPropertiesOptions: ExtraPropertiesOption[] = [
-    { label: 'No se admiten', value: 'none' },
-    { label: 'Solo string', value: 'string' },
-    { label: 'Solo number', value: 'number' },
-    { label: 'Solo integer', value: 'integer' },
-    { label: 'Solo boolean', value: 'boolean' },
-  ];
+  readonly extraPropertiesOptions = EXTRA_VALUES_OPTIONS;
 
   get hasInvalidCount(): boolean {
     const { minProperties, maxProperties } = this.limitsForm.controls;

@@ -22,9 +22,17 @@ export function acceptsChildProperties(field: JsgField): boolean {
   return field.type === 'object' || (field.type === 'array' && field.itemType === 'object');
 }
 
-/** Los hijos de un campo son opciones, y no propiedades, si él o los elementos de su array son de varios tipos. */
+/** Los hijos de un array son sus elementos, cada uno en su posición. */
+export function hasPositions(field: JsgField): boolean {
+  return field.type === 'array' && field.itemType === 'tuple';
+}
+
+/**
+ * Los hijos de un campo son opciones, y no propiedades, si él o los elementos de su array son de varios tipos.
+ * También cuentan los que dependen de la posición: tampoco tienen nombre en el JSON.
+ */
 export function hasOptions(field: JsgField): boolean {
-  return field.type === 'oneOf' || (field.type === 'array' && field.itemType === 'oneOf');
+  return field.type === 'oneOf' || (field.type === 'array' && field.itemType === 'oneOf') || hasPositions(field);
 }
 
 /** Un campo tiene hijos en el mapa si admite propiedades o si es de varios tipos: entonces son sus opciones. */
@@ -90,16 +98,16 @@ export function convertFromOptions(field: JsgField, type: JsgFieldType): Partial
 }
 
 /**
- * Lo que cambia en un array cuando sus elementos pasan a ser de varios tipos: lo que tenían es la primera opción,
- * y se añade otra.
+ * Lo que cambia en un array cuando sus elementos pasan a ser de varios tipos o a depender de la posición: lo que
+ * tenían es la primera opción, y se añade otra.
  */
-export function convertToItemOptions(field: JsgField): Partial<JsgField> {
+export function convertToItemOptions(field: JsgField, newItemType: JsgItemType): Partial<JsgField> {
   const itemType = field.itemType ?? 'string';
   const isObject = itemType === 'object';
   const firstOption: JsgField = {
     id: createId(),
     name: '',
-    type: itemType,
+    type: itemType as JsgFieldType,
     required: false,
     description: '',
     children: isObject ? field.children : [],
@@ -113,7 +121,9 @@ export function convertToItemOptions(field: JsgField): Partial<JsgField> {
     customSchema: field.customItems,
     otherKeywords: field.itemKeywords,
   };
-  return { ...EMPTY_ITEM_CONTENT, children: [firstOption, createOption([firstOption])] };
+  // Dos posiciones pueden ser del mismo tipo; dos opciones, no.
+  const secondOption = createOption(newItemType === 'tuple' ? [] : [firstOption]);
+  return { ...EMPTY_ITEM_CONTENT, children: [firstOption, secondOption] };
 }
 
 /** Lo contrario: los elementos se quedan con lo que tenía la opción de su nuevo tipo. */
@@ -139,7 +149,7 @@ export function hasSimilarOptions(field: JsgField): boolean {
   const comparableTypes = field.children
     .filter((option) => option.type !== 'custom' && option.type !== 'ref')
     .map((option) => (option.type === 'integer' ? 'number' : option.type));
-  return hasOptions(field) && new Set(comparableTypes).size < comparableTypes.length;
+  return hasOptions(field) && !hasPositions(field) && new Set(comparableTypes).size < comparableTypes.length;
 }
 
 /** Crea un campo nuevo con valores por defecto y un nombre que no repite el de sus hermanos. */

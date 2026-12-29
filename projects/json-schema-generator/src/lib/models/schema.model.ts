@@ -38,6 +38,8 @@ export interface JsgSchema {
   required?: string[];
   /** Esquema de los elementos de un array. */
   items?: JsgSchema | boolean;
+  /** Esquema de los primeros elementos de un array, cada uno en su posición. `items` es el de los siguientes. */
+  prefixItems?: (JsgSchema | boolean)[];
   /** Restricciones de array. */
   minItems?: number;
   maxItems?: number;

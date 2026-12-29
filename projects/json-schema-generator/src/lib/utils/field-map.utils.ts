@@ -3,7 +3,7 @@ import { JmNode } from '@robequiron/json-map';
 import { JsgField } from '../models/field.model';
 import { JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
-import { acceptsChildProperties, acceptsChildren, hasOptions } from './field-tree.utils';
+import { acceptsChildProperties, acceptsChildren, hasOptions, hasPositions } from './field-tree.utils';
 import { findReferenceProblem, getReference } from './reference.utils';
 import { describeFieldRules, findRuleProblem } from './rule.utils';
 
@@ -44,12 +44,14 @@ export function buildMapNodes(
   depth = 1,
   rules: JsgRule[] = [],
   areOptions = false,
+  arePositions = false,
 ): JmNode[] {
-  return fields.map((field) => {
+  return fields.map((field, index) => {
     const type = describeType(field, definitions);
-    // Una opción sin nombre se llama como su tipo.
-    const name = field.name || (areOptions ? type : '(sin nombre)');
-    const lineText = areOptions && !field.name ? 'opción' : type;
+    const position = `posición ${index + 1}`;
+    // Una opción sin nombre se llama como su tipo, y un elemento sin nombre, como su posición.
+    const name = field.name || (arePositions ? position : areOptions ? type : '(sin nombre)');
+    const lineText = arePositions && field.name ? `${position}: ${type}` : areOptions && !arePositions && !field.name ? 'opción' : type;
     const error = !areOptions && hasRepeatedName(field, fields)
       ? 'Nombre repetido en este nivel'
       : acceptsChildProperties(field)
@@ -78,7 +80,9 @@ export function buildMapNodes(
         ruleId: 'type',
       },
       content: { type, description: field.description },
-      children: acceptsChildren(field) ? buildMapNodes(field.children, definitions, depth + 1, field.rules, hasOptions(field)) : [],
+      children: acceptsChildren(field)
+        ? buildMapNodes(field.children, definitions, depth + 1, field.rules, hasOptions(field), hasPositions(field))
+        : [],
     };
   });
 }
@@ -92,6 +96,9 @@ function describeType(field: JsgField, definitions: JsgField[]): string {
   }
   if (field.type === 'ref') {
     return describeReference(getReference(field, definitions));
+  }
+  if (hasPositions(field)) {
+    return 'array por posición';
   }
   if (field.type === 'array') {
     const itemType =

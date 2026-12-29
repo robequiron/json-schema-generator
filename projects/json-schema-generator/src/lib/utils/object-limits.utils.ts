@@ -1,9 +1,19 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
+import { ExtraPropertiesOption } from '../models/field-option.model';
 import { JsgField } from '../models/field.model';
 import { ObjectLimits, ObjectLimitsForm, ObjectLimitsValue } from '../models/object-limits.model';
 
 const COUNT_VALIDATORS = [Validators.min(0), Validators.pattern(/^\d+$/)];
+
+/** Lo que se puede admitir además de lo definido, en un objeto o en una lista. */
+export const EXTRA_VALUES_OPTIONS: ExtraPropertiesOption[] = [
+  { label: 'No se admiten', value: 'none' },
+  { label: 'Solo string', value: 'string' },
+  { label: 'Solo number', value: 'number' },
+  { label: 'Solo integer', value: 'integer' },
+  { label: 'Solo boolean', value: 'boolean' },
+];
 
 /** Formulario de los límites de un objeto, vacío. */
 export function createLimitsForm(): FormGroup<ObjectLimitsForm> {

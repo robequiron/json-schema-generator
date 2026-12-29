@@ -8,10 +8,13 @@ import { JsgUiValues } from './ui-property.model';
  */
 export type JsgFieldType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'oneOf' | 'ref' | 'custom';
 
-/** Tipos que puede tener cada elemento de un array. Con `oneOf`, cada hijo del array es uno de los que admite. */
-export type JsgItemType = Exclude<JsgFieldType, 'array'>;
+/**
+ * Tipos que puede tener cada elemento de un array. Con `oneOf`, cada hijo del array es uno de los que admite. Con
+ * `tuple` depende de la posición: el primer hijo es el primer elemento, y así los demás.
+ */
+export type JsgItemType = Exclude<JsgFieldType, 'array'> | 'tuple';
 
-/** Qué propiedades sin definir admite un objeto: ninguna, o solo las de un tipo. */
+/** Qué propiedades sin definir admite un objeto, o qué elementos una lista: ninguno, o solo los de un tipo. */
 export type JsgExtraProperties = 'none' | 'string' | 'number' | 'integer' | 'boolean';
 
 /** Límites de los nombres de las propiedades de un objeto. Valen también para las definidas. */
@@ -80,6 +83,8 @@ export interface JsgField {
   minItems?: number;
   /** Solo para array. */
   maxItems?: number;
+  /** Solo para array con elementos `tuple`: los que admite después de los definidos. Si falta, cualquiera. */
+  extraItems?: JsgExtraProperties;
   /** Solo para array: no admite elementos repetidos. */
   uniqueItems?: boolean;
   /** Solo para object y array de object. */

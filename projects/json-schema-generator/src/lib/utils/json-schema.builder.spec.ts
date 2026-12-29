@@ -68,6 +68,27 @@ describe('buildJsonSchema', () => {
     }
   });
 
+  it('un array por posición genera prefixItems, y Ajv comprueba cada elemento con el suyo', () => {
+    const positions = [createTestField({ name: 'ciudad' }), createTestField({ name: '', type: 'integer' })];
+    const tuple = createTestField({ name: 'lugar', type: 'array', itemType: 'tuple', minItems: 1 });
+    const schema = buildJsonSchema([
+      { ...tuple, children: positions, extraItems: 'none' },
+      { ...tuple, name: 'abierto', children: positions, extraItems: 'boolean' },
+      { ...tuple, name: 'vacio' },
+    ]);
+    const prefixItems = [{ type: 'string', title: 'ciudad' }, { type: 'integer' }];
+    expect(schema.properties).toEqual({
+      lugar: { type: 'array', prefixItems, items: false, minItems: 1 },
+      abierto: { type: 'array', prefixItems, items: { type: 'boolean' }, minItems: 1 },
+      vacio: { type: 'array', minItems: 1 },
+    });
+    const validate = new Ajv2020({ strictTuples: false }).compile(schema);
+    expect(validate({ lugar: ['Madrid', 1], abierto: ['Madrid', 1, true] })).toBeTrue();
+    for (const wrongData of [{ lugar: [1, 'Madrid'] }, { lugar: ['Madrid', 1, 2] }, { abierto: ['Madrid', 1, 2] }]) {
+      expect(validate(wrongData)).withContext(JSON.stringify(wrongData)).toBeFalse();
+    }
+  });
+
   it('un campo de varios tipos genera oneOf, y Ajv admite cada uno con sus límites', () => {
     const options = [
       createTestField({ id: 'texto', name: 'Uno', maxLength: 3 }),

@@ -4,7 +4,7 @@ import { Subscription, combineLatest } from 'rxjs';
 
 import { JsgDefinitionFile, JsgDefinitionLocation } from '../../models/definition-file.model';
 import { DefinitionOption, FormatOption, ItemTypeOption, TypeOption } from '../../models/field-option.model';
-import { JsgField, JsgFieldType, JsgItemType } from '../../models/field.model';
+import { JsgExtraProperties, JsgField, JsgFieldType, JsgItemType } from '../../models/field.model';
 import { JsgKeywords, JsgSchema } from '../../models/schema.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
 import { STANDARD_FORMATS, addMissingFormat } from '../../utils/format.utils';
@@ -12,7 +12,7 @@ import { acceptsChildren, hasOptions, hasSimilarOptions } from '../../utils/fiel
 import { formatValue, parseCustomSchema, parseValue } from '../../utils/field-value.utils';
 import { buildObjectLimits } from '../../utils/json-schema.builder';
 import { readObjectLimits } from '../../utils/json-schema.parser';
-import { createLimitsForm, fromLimitsValue, toLimitsValue } from '../../utils/object-limits.utils';
+import { EXTRA_VALUES_OPTIONS, createLimitsForm, fromLimitsValue, toLimitsValue } from '../../utils/object-limits.utils';
 import { getPendingType } from '../../utils/pending-type.utils';
 import { buildExternalReference, findReferenceProblem, locateReference, usesReference } from '../../utils/reference.utils';
 import { parseValues } from '../../utils/rule.utils';
@@ -61,11 +61,13 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     { label: 'boolean', value: 'boolean' },
     { label: 'object', value: 'object' },
     { label: 'varios tipos (oneOf)', value: 'oneOf' },
+    { label: 'según la posición (prefixItems)', value: 'tuple' },
     { label: 'referencia ($ref)', value: 'ref' },
     { label: 'otro (JSON)', value: 'custom' },
   ];
   public readonly customPlaceholder = '{ "const": 1 }';
   public readonly booleanValues = ['true', 'false'];
+  public readonly extraItemsOptions = EXTRA_VALUES_OPTIONS;
   public definitionOptions: DefinitionOption[] = [];
   public formatOptions: FormatOption[] = STANDARD_FORMATS;
   public selectedField: JsgField | null = null;
@@ -73,6 +75,8 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   public otherKeywordNames = '';
   /** Lo que se edita es una de las opciones de un campo de varios tipos. */
   public isOption = false;
+  /** Es un elemento de un array en el que cada uno depende de su posición. También es una opción. */
+  public isPosition = false;
   /** Lo que se edita es una definición, no un campo. */
   public isDefinition = false;
   /** Campos que usan la definición que se edita. */
@@ -121,6 +125,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     multipleOf: new FormControl<number | null>(null, Validators.min(Number.MIN_VALUE)),
     minItems: new FormControl<number | null>(null, COUNT_VALIDATORS),
     maxItems: new FormControl<number | null>(null, COUNT_VALIDATORS),
+    extraItems: new FormControl<JsgExtraProperties | null>(null),
     uniqueItems: new FormControl(false, { nonNullable: true }),
     limits: createLimitsForm(),
     itemType: new FormControl<JsgItemType>('string', { nonNullable: true }),
@@ -174,6 +179,27 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   /** Los elementos de su array son de varios tipos. */
   get hasItemOptions(): boolean {
     return this.selectedType === 'array' && this.fieldForm.controls.itemType.value === 'oneOf';
+  }
+
+  /** Cada elemento de su array es de una forma, según su posición. */
+  get hasPositions(): boolean {
+    return this.selectedType === 'array' && this.fieldForm.controls.itemType.value === 'tuple';
+  }
+
+  /** Texto del botón que añade un hijo. */
+  get addChildLabel(): string {
+    return this.hasPositions ? 'Añadir posición' : this.selectedType === 'oneOf' || this.hasItemOptions ? 'Añadir tipo' : 'Añadir hija';
+  }
+
+  /** Cómo se llama el nombre del campo, según lo que sea. */
+  get nameLabel(): string {
+    return this.isPosition
+      ? 'Nombre de la posición (title)'
+      : this.isOption
+      ? 'Nombre de la opción (title)'
+      : this.isDefinition
+      ? 'Nombre de la definición'
+      : 'Nombre';
   }
 
   /** El campo, o los elementos de su array, son una referencia. */
@@ -308,6 +334,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
         const hasNewContent = hasOtherOptions(this.selectedField, field);
         this.selectedField = field;
         this.isOption = field !== null && this.schemaStore.isOption(field.id);
+        this.isPosition = field !== null && this.schemaStore.isPosition(field.id);
         // Solo en esos casos: recargar en cada pulsación borraría lo que está a medias ("-", "5.").
         if (field && (isAnotherField || hasNewContent)) {
           this.formatOptions = addMissingFormat(field.format);
@@ -467,6 +494,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       multipleOf: field.multipleOf ?? null,
       minItems: field.minItems ?? null,
       maxItems: field.maxItems ?? null,
+      extraItems: field.extraItems ?? null,
       uniqueItems: field.uniqueItems ?? false,
       limits: toLimitsValue(field),
       itemType: field.itemType ?? 'string',
@@ -501,6 +529,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       multipleOf: formValue.multipleOf ?? undefined,
       minItems: formValue.minItems ?? undefined,
       maxItems: formValue.maxItems ?? undefined,
+      extraItems: formValue.extraItems ?? undefined,
       uniqueItems: formValue.uniqueItems || undefined,
       ...fromLimitsValue(formValue.limits),
       itemType: formValue.type === 'array' ? formValue.itemType : undefined,

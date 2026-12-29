@@ -31,6 +31,7 @@ import {
   findFieldById,
   findSiblings,
   hasOptions,
+  hasPositions,
   moveFieldInTree,
   removeFieldFromTree,
   replaceFieldInTree,
@@ -193,7 +194,7 @@ export class SchemaStoreService {
   addField(parentId: string | null): void {
     const parent = parentId === null ? undefined : this.findField(parentId);
     const siblings = parentId === null ? this.fieldsSubject.value : parent?.children ?? [];
-    const newField = parent && hasOptions(parent) ? createOption(siblings) : createField(siblings);
+    const newField = parent && hasOptions(parent) ? createOption(hasPositions(parent) ? [] : siblings) : createField(siblings);
     this.saveTree(parentId, (tree) => addChildToTree(tree, parentId, newField));
     this.selectedIdSubject.next(newField.id);
   }
@@ -365,6 +366,13 @@ export class SchemaStoreService {
     return parent !== undefined && hasOptions(parent);
   }
 
+  /** Indica si es uno de los elementos de un array en el que cada uno depende de su posición. */
+  isPosition(fieldId: string): boolean {
+    const parentId = this.findAncestorIds(fieldId).pop();
+    const parent = parentId === undefined ? undefined : this.findField(parentId);
+    return parent !== undefined && hasPositions(parent);
+  }
+
   /** Indica si es una definición, y no uno de los campos que hay dentro de ella. */
   isDefinition(fieldId: string): boolean {
     return this.definitionsSubject.value.some((definition) => definition.id === fieldId);
@@ -503,7 +511,8 @@ function changeItemType(oldField: JsgField, newField: JsgField): Partial<JsgFiel
     return {};
   }
   if (hasOptions(newField) && !hasOptions(oldField)) {
-    return convertToItemOptions(oldField.type === 'array' ? oldField : { ...newField, itemType: oldField.type });
+    const oldList = oldField.type === 'array' ? oldField : { ...newField, itemType: oldField.type };
+    return convertToItemOptions(oldList, newField.itemType);
   }
   return hasOptions(oldField) && !hasOptions(newField) ? convertFromItemOptions(oldField, newField.itemType) : {};
 }
