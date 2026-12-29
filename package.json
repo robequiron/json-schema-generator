@@ -10,7 +10,7 @@
     "test": "ng test json-schema-generator",
     "test:ci": "ng test json-schema-generator --watch=false --browsers=ChromeHeadless",
     "electron:web": "ng build showcase --base-href ./ --output-path electron/showcase",
-    "electron:start": "npm run electron:web && electron electron",
+    "electron:start": "npm run electron:web && node scripts/electron-start.js electron \"Generador de JSON Schema\" com.robequiron.json-schema-generator.dev",
     "electron:dist": "npm run electron:web && electron-builder --mac --config electron-builder.json",
     "electron:dist:win": "npm run electron:web && electron-builder --win --config electron-builder.json"
   },

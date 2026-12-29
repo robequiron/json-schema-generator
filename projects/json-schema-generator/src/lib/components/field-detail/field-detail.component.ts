@@ -10,6 +10,7 @@ import { SchemaStoreService } from '../../services/schema-store.service';
 import { STANDARD_FORMATS, addMissingFormat } from '../../utils/format.utils';
 import { acceptsChildren, hasOptions, hasSimilarOptions } from '../../utils/field-tree.utils';
 import { formatValue, parseCustomSchema, parseValue } from '../../utils/field-value.utils';
+import { getPendingType } from '../../utils/pending-type.utils';
 import { buildExternalReference, findReferenceProblem, locateReference, usesReference } from '../../utils/reference.utils';
 import { parseValues } from '../../utils/rule.utils';
 
@@ -31,6 +32,10 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   // 2. Outputs
   /** Se quiere editar una definición de otro fichero. */
   @Output() readonly definitionOpen = new EventEmitter<JsgDefinitionLocation>();
+  /** El usuario quiere completar este objeto provisional (su `id`) con una clase de TypeScript. */
+  @Output() readonly typeImport = new EventEmitter<string>();
+  /** Se ha pasado al objeto que tiene las reglas del campo, para verlas. */
+  @Output() readonly rulesOpen = new EventEmitter<void>();
 
   // 3. Variables públicas
   /** Prefijo de los id de los desplegables, distinto en cada generador de la página. */
@@ -249,6 +254,16 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     return this.selectedField !== null && this.schemaStore.isNameRepeated(this.selectedField);
   }
 
+  /** Clase de TypeScript que falta por pegar para completar el objeto, o null. */
+  get pendingType(): string | null {
+    return this.selectedField && getPendingType(this.selectedField);
+  }
+
+  /** Cómo afectan al campo las reglas de su objeto. */
+  get fieldRules(): string[] {
+    return this.selectedField ? this.schemaStore.describeFieldRules(this.selectedField) : [];
+  }
+
   get canAddChild(): boolean {
     return this.selectedField !== null && acceptsChildren(this.selectedField);
   }
@@ -331,6 +346,14 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       this.schemaStore.selectField(this.selectedField.definitionId);
     } else if (this.externalLocation) {
       this.definitionOpen.emit(this.externalLocation);
+    }
+  }
+
+  /** Pasa al objeto que tiene las reglas de este campo. */
+  openRules(): void {
+    if (this.selectedField) {
+      this.schemaStore.selectParent(this.selectedField.id);
+      this.rulesOpen.emit();
     }
   }
 

@@ -26,6 +26,43 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'importar-typescript',
+    title: 'Importar desde TypeScript',
+    blocks: [
+      {
+        text: 'Si ya tienes una clase o una interfaz en TypeScript, pega su código y se crean todas sus propiedades.',
+        steps: [
+          'Pulsa **Importar TypeScript** en el panel de la derecha, o elige **Editar > Importar desde TypeScript…**',
+          'Pega el código. Puedes pegar varias clases a la vez.',
+          'Al pegarlo se activan los dos selectores: **Clase que se importa**, por si hay varias, y **Dónde se añade**.',
+          'Revisa el resumen de lo que se va a crear.',
+          'Pulsa **Importar**.',
+        ],
+        image: { file: 'typescript-importar.png', caption: 'Con el código ya pegado: los selectores y el resumen de lo que se va a añadir.' },
+      },
+      {
+        heading: 'Clases que están en otro fichero',
+        text:
+          'Si una propiedad usa una clase que no has pegado, se crea como un **object** provisional. Al seleccionarla, ' +
+          'un aviso dice qué clase falta.',
+        steps: ['Selecciona la propiedad en el mapa.', 'Pulsa **Completar con TypeScript**.', 'Pega la clase que falta e impórtala.'],
+        image: { file: 'typescript-provisional.png', caption: 'Falta pegar la clase Cliente.' },
+        notes: ['Si hay varias propiedades pendientes de la misma clase, se completan todas a la vez.'],
+      },
+      {
+        heading: 'Cómo se convierte',
+        notes: [
+          'Lo opcional (**?**), lo que admite **null** y lo que tiene un valor inicial no es requerido. El resto, sí.',
+          'Las otras clases que pegues a la vez pasan a **Definiciones**.',
+          'Un **enum** pasa a valores permitidos.',
+          'El comentario de una propiedad pasa a su descripción.',
+          'Los métodos y lo privado no se importan.',
+          'Las propiedades que ya existen no se cambian.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'ficheros',
     title: 'Ficheros',
     blocks: [
@@ -41,7 +78,17 @@ export const HELP_SECTIONS: HelpSection[] = [
           '**Cargar JSON…** abre uno o varios ficheros.',
           '**Guardar** escribe en el fichero en la aplicación de escritorio. En el navegador, lo descarga.',
           '**Guardar como…** guarda una copia y sigue con ella. En el navegador, descarga el fichero.',
-          '**Cerrar fichero** lo quita del selector. No borra nada del ordenador.',
+          '**Cerrar fichero** cierra el que estás editando.',
+        ],
+      },
+      {
+        heading: 'Cerrar un fichero',
+        steps: ['Abre el selector de ficheros de la barra de arriba.', 'Pulsa la **✕** del que quieras quitar.'],
+        notes: [
+          'Se quita del selector y de los que se recuerdan. El fichero del ordenador no se borra.',
+          'Si tiene cambios sin guardar, se muestra ese fichero y se pregunta antes de cerrarlo.',
+          'El selector sigue abierto, para poder cerrar varios seguidos.',
+          'Al cerrar el último, queda un esquema vacío.',
         ],
       },
       {
@@ -59,7 +106,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       {
         text:
           'El nodo azul es el esquema completo, y cada propiedad es un nodo. Su tipo se lee en la línea, y un ' +
-          'asterisco indica que es requerida.',
+          'asterisco indica que es requerida. Si es morado y lleva un rombo (**◆**), depende de una regla.',
       },
       {
         heading: 'Trabajar con las propiedades',
@@ -454,10 +501,69 @@ export const HELP_SECTIONS: HelpSection[] = [
       {
         heading: 'Tipos de regla',
         notes: [
-          '**Según el valor de otra propiedad:** si una propiedad tiene cierto valor, otras son obligatorias, ' +
-            'están prohibidas o solo se permiten en ese caso.',
+          '**Según el valor de otra propiedad:** si una propiedad tiene cierto valor, otras son obligatorias ' +
+            'o están prohibidas. También se dice qué pasa si no lo tiene.',
           '**Al menos una obligatoria:** hay que poner como mínimo una de varias.',
           '**Exactamente una obligatoria:** hay que poner una de varias, y solo una.',
+        ],
+      },
+      {
+        heading: 'Prohibir una propiedad según el valor de otra',
+        text: 'En este ejemplo, si **type** es **icon**, no se puede poner **label**.',
+        steps: [
+          'Selecciona el objeto que tiene las dos propiedades. Si están en la raíz, pulsa el nodo azul **Esquema**.',
+          'Pulsa **Añadir regla** y deja el tipo **Según el valor de otra propiedad**.',
+          'En **Si**, elige **type**, **es** e **icon**.',
+          'En **Prohibidas**, dentro de **si se cumple**, elige **label**.',
+          'Comprueba la tabla **Resultado**.',
+        ],
+        image: {
+          file: 'regla-prohibida.png',
+          caption: 'La primera línea resume la regla. Al pulsarla se abre o se cierra.',
+          width: 353,
+        },
+        notes: [
+          'La tabla dice cómo queda cada propiedad: **label** está prohibida si se cumple y es opcional si no.',
+          'Si **label** está marcada como **Requerido**, la regla se contradice y no sale en el esquema.',
+          'La **Nota** es opcional y sirve para explicar el motivo. La papelera elimina la regla.',
+        ],
+      },
+      {
+        heading: 'Qué pasa si no se cumple',
+        text:
+          'La parte **Si no se cumple** es opcional. En este ejemplo, si **type** es **icon** no se puede poner ' +
+          '**label**, y si no lo es, no se puede poner **title**.',
+        steps: [
+          'Selecciona en el mapa el objeto que contiene las propiedades. Aquí es **nuevoCampo**.',
+          'En **Prohibidas**, dentro de **Si no se cumple**, elige **title**.',
+          'Comprueba la tabla **Resultado**.',
+        ],
+        image: {
+          file: 'regla-si-no.png',
+          caption: 'A la izquierda, el objeto seleccionado con sus tres propiedades. A la derecha, su regla.',
+          width: 763,
+        },
+        notes: [
+          'La tabla tiene una fila por propiedad: **title** es opcional si se cumple y está prohibida si no. **label**, al revés.',
+          '**Prohibidas** impide ponerlas en ese caso. No las hace obligatorias en el otro: ahí son opcionales.',
+          '**Obligatorias** exige ponerlas en ese caso. Si además quieres que **title** sea obligatoria con **icon**, elígela ' +
+            'en **Obligatorias**, dentro de **si se cumple**.',
+          'También se considera que no se cumple si falta **type**. Si la comparación es **no es** o **no es uno de**, es al revés.',
+          'Una propiedad no puede ser obligatoria y prohibida en el mismo caso.',
+        ],
+      },
+      {
+        heading: 'Ver en el mapa qué propiedades dependen de una regla',
+        text: 'Su nodo es morado y lleva un rombo (**◆**) detrás del nombre.',
+        image: {
+          file: 'regla-marca.png',
+          caption: 'title y label dependen de una regla. type no se marca, porque es la que decide.',
+          width: 760,
+        },
+        notes: [
+          'Al pasar el ratón por el nodo se lee la regla y cómo queda la propiedad.',
+          'Al seleccionarlo, el panel dice lo mismo. **Ver las reglas** lleva al objeto que las tiene.',
+          'Las reglas que no salen en el esquema no se marcan.',
         ],
       },
       { text: 'Un triángulo señala las reglas que no salen en el esquema. Al abrirlas se lee el motivo.' },

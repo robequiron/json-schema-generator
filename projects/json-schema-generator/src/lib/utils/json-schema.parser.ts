@@ -343,6 +343,7 @@ function parseRule(schema: unknown, fields: JsgField[]): JsgRule | null {
     values: (hasManyValues ? comparison['enum'] : [comparison['const']]) as JsgValue[],
     requiredIds: findIds(readList(effect['required'])),
     forbiddenIds: findIds(Object.keys(isKeywords(effect['properties']) ? effect['properties'] : {})),
+    elseRequiredIds: findIds(readList(otherwise['required'])),
     onlyAllowedIds: findIds(Object.keys(isKeywords(otherwise['properties']) ? otherwise['properties'] : {})),
     comment,
   };

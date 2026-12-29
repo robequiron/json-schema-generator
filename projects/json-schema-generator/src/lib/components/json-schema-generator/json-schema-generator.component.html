@@ -56,10 +56,24 @@
         >
           <i class="pi pi-plus" aria-hidden="true"></i> Añadir definición
         </button>
+        <button
+          type="button"
+          class="import-types"
+          title="Pega una clase o interfaz de TypeScript para crear sus propiedades"
+          (click)="importTypeScript()"
+        >
+          <i class="pi pi-code" aria-hidden="true"></i> Importar TypeScript
+        </button>
       </div>
     </div>
-    <jsg-field-detail (definitionOpen)="definitionOpen.emit($event)"></jsg-field-detail>
+    <jsg-field-detail
+      (definitionOpen)="definitionOpen.emit($event)"
+      (typeImport)="importTypeScript($event)"
+      (rulesOpen)="showRules()"
+    ></jsg-field-detail>
     <jsg-ui-property-list></jsg-ui-property-list>
-    <jsg-rule-list></jsg-rule-list>
+    <jsg-rule-list #ruleList></jsg-rule-list>
   </div>
 </div>
+
+<jsg-typescript-import></jsg-typescript-import>

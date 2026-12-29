@@ -120,9 +120,8 @@ function buildConditionSchema(rule: JsgConditionRule, fields: JsgField[]): JsgSc
   const findNames = (fieldIds: string[]) =>
     fields.filter((field) => fieldIds.includes(field.id)).map((field) => field.name);
   const [conditionName] = findNames(rule.fieldId === null ? [] : [rule.fieldId]);
-  const requiredNames = findNames(rule.requiredIds);
-  const forbiddenNames = findNames(rule.forbiddenIds);
-  const onlyAllowedNames = findNames(rule.onlyAllowedIds ?? []);
+  const effect = buildEffect(findNames(rule.requiredIds), findNames(rule.forbiddenIds));
+  const otherwise = buildEffect(findNames(rule.elseRequiredIds ?? []), findNames(rule.onlyAllowedIds ?? []));
 
   // Sin `required`, la condición se daría por cumplida cuando falta la propiedad.
   const condition: JsgSchema = {
@@ -131,19 +130,22 @@ function buildConditionSchema(rule: JsgConditionRule, fields: JsgField[]): JsgSc
   };
   const isNegated = rule.operator === 'isNot' || rule.operator === 'isNotOneOf';
 
-  const effect: JsgSchema = {};
-  if (requiredNames.length > 0) {
-    effect.required = [...new Set(requiredNames)];
-  }
-  if (forbiddenNames.length > 0) {
-    effect.properties = forbidProperties(forbiddenNames);
-  }
-
   return {
     ...buildComment(rule),
     if: isNegated ? { not: condition } : condition,
-    ...(Object.keys(effect).length > 0 ? { then: effect } : {}),
-    ...(onlyAllowedNames.length > 0 ? { else: { properties: forbidProperties(onlyAllowedNames) } } : {}),
+    ...(effect ? { then: effect } : {}),
+    ...(otherwise ? { else: otherwise } : {}),
+  };
+}
+
+/** Lo que se exige y se prohíbe en uno de los dos casos de una regla, o null si no hay nada. */
+function buildEffect(requiredNames: string[], forbiddenNames: string[]): JsgSchema | null {
+  if (requiredNames.length + forbiddenNames.length === 0) {
+    return null;
+  }
+  return {
+    ...(requiredNames.length > 0 ? { required: [...new Set(requiredNames)] } : {}),
+    ...(forbiddenNames.length > 0 ? { properties: forbidProperties(forbiddenNames) } : {}),
   };
 }
 

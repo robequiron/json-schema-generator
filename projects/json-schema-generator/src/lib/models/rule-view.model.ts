@@ -33,6 +33,24 @@ export interface ValueOption {
   value: JsgValue;
 }
 
+/** Efecto de una regla condicional, con los textos de su desplegable. */
+export interface RuleEffect {
+  /** Dónde se guardan las propiedades elegidas. */
+  key: 'requiredIds' | 'forbiddenIds' | 'elseRequiredIds' | 'onlyAllowedIds';
+  /** Título. */
+  label: string;
+  /** Explicación. */
+  hint: string;
+  /** Nombre para lectores de pantalla, que no ven en qué grupo está. */
+  ariaLabel: string;
+}
+
+/** Efectos que se aplican en el mismo caso: si se cumple la condición, o si no. */
+export interface RuleEffectGroup {
+  title: string;
+  effects: RuleEffect[];
+}
+
 /** Cómo queda una propiedad según se cumpla o no la condición de una regla. */
 export interface RuleOutcome {
   /** Nombre de la propiedad. */

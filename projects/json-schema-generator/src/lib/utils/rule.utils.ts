@@ -30,6 +30,7 @@ export function createRule(kind: JsgRuleKind): JsgRule {
         values: [],
         requiredIds: [],
         forbiddenIds: [],
+        elseRequiredIds: [],
         onlyAllowedIds: [],
         comment: '',
       };
@@ -103,16 +104,19 @@ function findEffectProblem(rule: JsgConditionRule, fields: JsgField[]): JsgRuleP
   const requiredFields = fields.filter((field) => rule.requiredIds.includes(field.id));
   const forbiddenFields = fields.filter((field) => rule.forbiddenIds.includes(field.id));
   const onlyAllowedFields = fields.filter((field) => rule.onlyAllowedIds?.includes(field.id));
-  if (requiredFields.length + forbiddenFields.length + onlyAllowedFields.length === 0) {
+  const elseRequiredFields = fields.filter((field) => rule.elseRequiredIds?.includes(field.id));
+  if (requiredFields.length + forbiddenFields.length + elseRequiredFields.length + onlyAllowedFields.length === 0) {
     return { message: 'elige al menos una propiedad en uno de los efectos', isIncomplete: true };
   }
-  const contradictoryField = forbiddenFields.find((field) => rule.requiredIds.includes(field.id));
+  const contradictoryField =
+    forbiddenFields.find((field) => requiredFields.includes(field)) ??
+    onlyAllowedFields.find((field) => elseRequiredFields.includes(field));
   if (contradictoryField) {
-    return { message: `«${contradictoryField.name}» no puede ser obligatoria y prohibida a la vez`, isIncomplete: false };
+    return { message: `«${contradictoryField.name}» no puede ser obligatoria y prohibida en el mismo caso`, isIncomplete: false };
   }
   const alwaysForbiddenField = forbiddenFields.find((field) => rule.onlyAllowedIds?.includes(field.id));
   if (alwaysForbiddenField) {
-    return { message: `«${alwaysForbiddenField.name}» no puede estar permitida y prohibida a la vez`, isIncomplete: false };
+    return { message: `«${alwaysForbiddenField.name}» está prohibida en los dos casos, así que no se podría poner nunca`, isIncomplete: false };
   }
   const alwaysRequiredField = [...forbiddenFields, ...onlyAllowedFields].find((field) => field.required);
   if (alwaysRequiredField) {
@@ -154,18 +158,23 @@ export function removeFieldFromEffects<Rule extends JsgRule>(rule: Rule, fieldId
   if (isGroupRule(rule)) {
     return { ...rule, fieldIds: withoutField(rule.fieldIds) };
   }
-  const { requiredIds, forbiddenIds, onlyAllowedIds } = rule as JsgConditionRule;
+  const { requiredIds, forbiddenIds, elseRequiredIds, onlyAllowedIds } = rule as JsgConditionRule;
   return {
     ...rule,
     requiredIds: withoutField(requiredIds),
     forbiddenIds: withoutField(forbiddenIds),
+    elseRequiredIds: elseRequiredIds && withoutField(elseRequiredIds),
     onlyAllowedIds: onlyAllowedIds && withoutField(onlyAllowedIds),
   };
 }
 
 /** Propiedades a las que afecta una regla. */
 function getEffectIds(rule: JsgRule): string[] {
-  return isGroupRule(rule) ? rule.fieldIds : [...rule.requiredIds, ...rule.forbiddenIds, ...(rule.onlyAllowedIds ?? [])];
+  if (isGroupRule(rule)) {
+    return rule.fieldIds;
+  }
+  const { requiredIds, forbiddenIds, elseRequiredIds = [], onlyAllowedIds = [] } = rule;
+  return [...requiredIds, ...forbiddenIds, ...elseRequiredIds, ...onlyAllowedIds];
 }
 
 /** Resume una regla en una línea, aunque esté a medias: su tipo y las propiedades a las que afecta. */
@@ -176,21 +185,32 @@ export function describeRule(rule: JsgRule, fields: JsgField[]): string {
     const kindLabel = rule.kind === 'anyOf' ? 'Al menos una obligatoria' : 'Exactamente una obligatoria';
     return `${kindLabel}: ${findNames(rule.fieldIds).join(', ') || '…'}`;
   }
-  const [conditionName = '…'] = rule.fieldId === null ? [] : findNames([rule.fieldId]);
-  const condition = `Si ${conditionName} ${OPERATOR_LABELS[rule.operator]} ${rule.values.join(', ') || '…'}`;
-  const effects = [
-    { label: 'obligatoria', names: findNames(rule.requiredIds) },
-    { label: 'prohibida', names: findNames(rule.forbiddenIds) },
-    { label: 'solo permitida', names: findNames(rule.onlyAllowedIds ?? []) },
-  ]
-    .filter(({ names }) => names.length > 0)
-    .map(({ label, names }) => `${names.length > 1 ? label.replace(/a$/, 'as') : label}: ${names.join(', ')}`);
-  return `${condition}, ${effects.join('; ') || '…'}`;
+  const condition = describeCondition(rule, fields);
+  const describeEffects = (requiredIds: string[], forbiddenIds: string[]) =>
+    [
+      { label: 'obligatoria', names: findNames(requiredIds) },
+      { label: 'prohibida', names: findNames(forbiddenIds) },
+    ]
+      .filter(({ names }) => names.length > 0)
+      .map(({ label, names }) => `${names.length > 1 ? `${label}s` : label}: ${names.join(', ')}`)
+      .join('; ');
+  const effects = describeEffects(rule.requiredIds, rule.forbiddenIds);
+  const otherEffects = describeEffects(rule.elseRequiredIds ?? [], rule.onlyAllowedIds ?? []);
+  return [condition, effects || (otherEffects ? '' : '…')].filter(Boolean).join(', ') + (otherEffects && `; si no, ${otherEffects}`);
 }
 
-/** Resume cómo quedan las propiedades de una regla correcta, se cumpla o no su condición. */
-export function describeOutcomes(rule: JsgConditionRule, fields: JsgField[]): RuleOutcome[] {
-  if (findRuleProblem(rule, fields)) {
+function describeCondition(rule: JsgConditionRule, fields: JsgField[]): string {
+  const conditionField = fields.find((field) => field.id === rule.fieldId);
+  const conditionName = conditionField ? conditionField.name || '(sin nombre)' : '…';
+  return `Si ${conditionName} ${OPERATOR_LABELS[rule.operator]} ${rule.values.join(', ') || '…'}`;
+}
+
+/**
+ * Resume cómo quedan las propiedades de una regla correcta, se cumpla o no su condición. `siblings` son todas las
+ * del objeto, si solo se quieren algunas.
+ */
+export function describeOutcomes(rule: JsgConditionRule, fields: JsgField[], siblings = fields): RuleOutcome[] {
+  if (findRuleProblem(rule, siblings)) {
     return [];
   }
   const effectIds = getEffectIds(rule);
@@ -198,12 +218,29 @@ export function describeOutcomes(rule: JsgConditionRule, fields: JsgField[]): Ru
     .filter((field) => effectIds.includes(field.id))
     .map((field) => {
       const usualState = field.required ? 'obligatoria' : 'opcional';
-      const allowedState = rule.requiredIds.includes(field.id) ? 'obligatoria' : usualState;
+      const describeState = (requiredIds: string[] = [], forbiddenIds: string[] = []) =>
+        forbiddenIds.includes(field.id) ? 'prohibida' : requiredIds.includes(field.id) ? 'obligatoria' : usualState;
       return {
         name: field.name,
-        whenMet: rule.forbiddenIds.includes(field.id) ? 'prohibida' : allowedState,
-        whenNotMet: rule.onlyAllowedIds?.includes(field.id) ? 'prohibida' : usualState,
+        whenMet: describeState(rule.requiredIds, rule.forbiddenIds),
+        whenNotMet: describeState(rule.elseRequiredIds, rule.onlyAllowedIds),
       };
+    });
+}
+
+/**
+ * Explica cómo afectan a una propiedad las reglas de su objeto, con una frase por regla. Las que no salen en el
+ * esquema no cuentan, y la propiedad de la condición tampoco: decide, pero no cambia.
+ */
+export function describeFieldRules(field: JsgField, rules: JsgRule[], fields: JsgField[]): string[] {
+  return rules
+    .filter((rule) => getEffectIds(rule).includes(field.id) && findRuleProblem(rule, fields) === null)
+    .map((rule) => {
+      if (isGroupRule(rule)) {
+        return describeRule(rule, fields);
+      }
+      const [{ whenMet, whenNotMet }] = describeOutcomes(rule, [field], fields);
+      return `${describeCondition(rule, fields)}, ${whenMet}; si no, ${whenNotMet}`;
     });
 }
 

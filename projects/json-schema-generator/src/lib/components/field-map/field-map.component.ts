@@ -11,6 +11,7 @@ import {
   createDefinitionsNode,
   createMapRoot,
   describeBrokenRule,
+  getNodeLabel,
 } from '../../utils/field-map.utils';
 
 /** Margen que se deja alrededor de un nodo al traerlo a la vista, en px. */
@@ -18,6 +19,9 @@ const REVEAL_MARGIN = 48;
 
 /** Nodos que no son un campo: el esquema completo y el que agrupa las definiciones. */
 const FIXED_NODE_IDS: (string | null)[] = [MAP_ROOT_ID, MAP_DEFINITIONS_ID];
+
+/** Color de las propiedades a las que afecta una regla. */
+const RULE_THEME: JmMapConfig['theme'] = { internalBackground: '#f5f3ff', internalBorder: '#8b5cf6', internalText: '#5b21b6' };
 
 const ADD_ACTION: JmNodeAction = { name: 'add', icon: 'pi pi-plus', title: 'Añadir propiedad' };
 const CONVERT_ACTION: JmNodeAction = { name: 'convertToDefinition', icon: 'pi pi-link', title: 'Convertir en definición' };
@@ -40,7 +44,7 @@ export class FieldMapComponent implements OnInit, OnDestroy {
    * mismo nodo principal, se cambian sus hijos y se renueva `mapConfig`, que hace que se dibuje de nuevo.
    */
   mapRoot = createMapRoot();
-  mapConfig: JmMapConfig = {};
+  mapConfig: JmMapConfig = { theme: RULE_THEME };
   /** Conversión de la que se avisa. Al cerrar el aviso se conserva, para que no se quede vacío mientras desaparece. */
   conversion: DefinitionConversion | null = null;
   isConversionOpen = false;
@@ -67,7 +71,7 @@ export class FieldMapComponent implements OnInit, OnDestroy {
       combineLatest([this.schemaStore.fields$, this.schemaStore.rules$, this.schemaStore.definitions$]).subscribe(
         ([fields, rules, definitions]) => {
           this.mapRoot.children = [
-            ...buildMapNodes(fields, definitions),
+            ...buildMapNodes(fields, definitions, 1, rules),
             ...(definitions.length > 0 ? [createDefinitionsNode(definitions)] : []),
           ];
           this.mapRoot.error = describeBrokenRule(rules, fields);
@@ -94,7 +98,7 @@ export class FieldMapComponent implements OnInit, OnDestroy {
     if (action.name === CONVERT_ACTION.name) {
       const definitionName = this.schemaStore.findConvertedName(node.id);
       if (definitionName !== null) {
-        this.conversion = { fieldId: node.id, fieldLabel: node.file.replace(/ \*$/, ''), definitionName };
+        this.conversion = { fieldId: node.id, fieldLabel: getNodeLabel(node), definitionName };
         this.isConversionOpen = true;
       }
     } else {

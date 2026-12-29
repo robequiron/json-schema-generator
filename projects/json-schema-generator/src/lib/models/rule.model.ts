@@ -15,7 +15,7 @@ export type JsgGroupRuleKind = 'anyOf' | 'oneOf';
 
 /**
  * Regla condicional de un objeto: si una de sus propiedades cumple la condición, otras pasan a ser
- * obligatorias, quedan prohibidas o solo se permiten entonces. Cada regla es un elemento de `allOf`.
+ * obligatorias o quedan prohibidas. También puede decir qué pasa si no la cumple. Cada regla es un elemento de `allOf`.
  */
 export interface JsgConditionRule {
   /** Se puede omitir: es el tipo por defecto. */
@@ -28,11 +28,13 @@ export interface JsgConditionRule {
   operator: JsgRuleOperator;
   /** Valores con los que se compara: uno con `is` e `isNot`, y uno o más con los demás. */
   values: JsgValue[];
-  /** `id` de las propiedades que pasan a ser obligatorias. */
+  /** `id` de las propiedades que son obligatorias si se cumple la condición. */
   requiredIds: string[];
-  /** `id` de las propiedades que quedan prohibidas. */
+  /** `id` de las propiedades que están prohibidas si se cumple. */
   forbiddenIds: string[];
-  /** `id` de las propiedades que solo se permiten si se cumple la condición: si no, quedan prohibidas. */
+  /** `id` de las propiedades que son obligatorias si no se cumple. */
+  elseRequiredIds?: string[];
+  /** `id` de las propiedades que están prohibidas si no se cumple: solo se permiten cuando se cumple. */
   onlyAllowedIds?: string[];
   /** Nota que se copia a `$comment`. */
   comment: string;

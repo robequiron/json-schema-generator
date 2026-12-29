@@ -5,10 +5,13 @@ import { JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { acceptsChildProperties, acceptsChildren, hasOptions } from './field-tree.utils';
 import { findReferenceProblem, getReference } from './reference.utils';
-import { findRuleProblem } from './rule.utils';
+import { describeFieldRules, findRuleProblem } from './rule.utils';
 
 /** Id del nodo principal del mapa, que representa el esquema completo. */
 export const MAP_ROOT_ID = '#';
+
+/** Va detrás del nombre de una propiedad a la que afecta alguna regla. */
+const RULE_MARK = ' ◆';
 
 /** Id del nodo del que cuelgan las definiciones. */
 export const MAP_DEFINITIONS_ID = '#/$defs';
@@ -31,8 +34,17 @@ export function createDefinitionsNode(definitions: JsgField[]): JmNode {
   };
 }
 
-/** Convierte las propiedades en nodos del mapa: el nombre va en el nodo y el tipo, en su línea. */
-export function buildMapNodes(fields: JsgField[], definitions: JsgField[], depth = 1, areOptions = false): JmNode[] {
+/**
+ * Convierte las propiedades en nodos del mapa: el nombre va en el nodo y el tipo, en su línea. `rules` son las
+ * reglas entre ellas.
+ */
+export function buildMapNodes(
+  fields: JsgField[],
+  definitions: JsgField[],
+  depth = 1,
+  rules: JsgRule[] = [],
+  areOptions = false,
+): JmNode[] {
   return fields.map((field) => {
     const type = describeType(field, definitions);
     // Una opción sin nombre se llama como su tipo.
@@ -45,10 +57,14 @@ export function buildMapNodes(fields: JsgField[], definitions: JsgField[], depth
       : field.definitionId !== undefined
       ? findReferenceProblem(field, definitions) ?? undefined
       : undefined;
+    const fieldRules = areOptions ? [] : describeFieldRules(field, rules, fields);
     return {
       id: field.id,
-      file: `${name}${field.required && !areOptions ? ' *' : ''}`,
-      url: field.description || type,
+      file: `${name}${field.required && !areOptions ? ' *' : ''}${fieldRules.length > 0 ? RULE_MARK : ''}`,
+      // json-map lo enseña al pasar el ratón.
+      url: [field.description || type, ...fieldRules].join('\n'),
+      // Los nodos «internos» de json-map tienen su propio color: aquí son los que dependen de una regla.
+      internal: fieldRules.length > 0,
       depth,
       // En rojo, como los ficheros con error de json-map.
       status: error ? 'error' : 'loaded',
@@ -62,7 +78,7 @@ export function buildMapNodes(fields: JsgField[], definitions: JsgField[], depth
         ruleId: 'type',
       },
       content: { type, description: field.description },
-      children: acceptsChildren(field) ? buildMapNodes(field.children, definitions, depth + 1, hasOptions(field)) : [],
+      children: acceptsChildren(field) ? buildMapNodes(field.children, definitions, depth + 1, field.rules, hasOptions(field)) : [],
     };
   });
 }
@@ -99,6 +115,11 @@ function describeReference(reference: string | undefined): string {
 function describeCustomSchema(schema: JsgSchema | boolean | undefined): string {
   const reference = typeof schema === 'object' ? (schema as JsgKeywords)['$ref'] : undefined;
   return typeof reference === 'string' ? describeReference(reference) : 'otro';
+}
+
+/** Nombre de la propiedad de un nodo, sin las marcas de requerida y de regla. */
+export function getNodeLabel(node: JmNode): string {
+  return node.file.replace(/( \*)?( ◆)?$/, '');
 }
 
 /** Explica la primera regla que ha dejado de valer; las que están a medio rellenar no cuentan. */

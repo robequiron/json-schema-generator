@@ -1,0 +1,70 @@
+<p-dialog
+  header="Importar desde TypeScript"
+  [(visible)]="isOpen"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  closeAriaLabel="Cerrar"
+  [style]="{ width: '680px', maxWidth: '92vw' }"
+>
+  <label class="field">
+    <span>Código de la clase o interfaz</span>
+    <textarea
+      pInputTextarea
+      autofocus
+      rows="12"
+      spellcheck="false"
+      [placeholder]="placeholder"
+      [ngModel]="text"
+      (ngModelChange)="onTextChange($event)"
+    ></textarea>
+  </label>
+
+  <p class="error" role="alert" *ngIf="loadProblem">{{ loadProblem }}</p>
+  <p class="hint" *ngIf="isLoading">Preparando el lector de TypeScript…</p>
+  <p class="error" *ngIf="reader?.errorLine as line">El código tiene un error en la línea {{ line }}. Revisa el resultado.</p>
+  <p class="error" *ngIf="reader && !reader.typeNames.length">No hay ninguna clase, interfaz ni tipo de objeto en el texto.</p>
+
+  <div class="row">
+    <label class="field">
+      <span>Clase que se importa</span>
+      <select class="select" [disabled]="!preview" [ngModel]="typeName" (ngModelChange)="onTypeChange($event)">
+        <option *ngIf="!preview" value="">Pega antes el código</option>
+        <option *ngFor="let name of reader?.typeNames" [value]="name">{{ name }}</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Dónde se añade</span>
+      <select class="select" [disabled]="!preview" [ngModel]="target" (ngModelChange)="onTargetChange($event)">
+        <option *ngFor="let option of targets" [ngValue]="option">{{ option.label }}</option>
+      </select>
+    </label>
+  </div>
+
+  <ul class="summary" *ngIf="preview">
+    <li *ngIf="preview.fields.length">
+      <strong>Propiedades nuevas ({{ preview.fields.length }}):</strong> {{ listNames(preview.fields) }}.
+    </li>
+    <li *ngIf="!preview.fields.length">No hay propiedades nuevas que añadir.</li>
+    <li *ngIf="preview.definitions.length">
+      <strong>Definiciones nuevas:</strong> {{ listNames(preview.definitions) }}. Son las otras clases del texto que usa.
+    </li>
+    <li *ngIf="preview.pendingFields.length">
+      <strong>Objetos provisionales:</strong> {{ pendingText }}. Su clase no está en el texto: pégala después para completarlos.
+    </li>
+    <li *ngIf="sameTypePaths.length">
+      <strong>También se completan,</strong> por ser del mismo tipo: {{ sameTypePaths.join(', ') }}.
+    </li>
+    <li *ngIf="preview.repeatedNames.length">
+      <strong>Ya existen y no se cambian:</strong> {{ preview.repeatedNames.join(', ') }}.
+    </li>
+    <li class="warning" *ngIf="preview.missingBases.length">
+      <strong>Faltan las propiedades heredadas de</strong> {{ preview.missingBases.join(', ') }}, que no está en el texto.
+    </li>
+  </ul>
+
+  <ng-template pTemplate="footer">
+    <button type="button" class="cancel" (click)="isOpen = false">Cancelar</button>
+    <button type="button" class="confirm" [disabled]="!preview?.fields?.length" (click)="confirm()">Importar</button>
+  </ng-template>
+</p-dialog>

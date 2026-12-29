@@ -16,6 +16,7 @@ import { FieldMapComponent } from './components/field-map/field-map.component';
 import { JsonSchemaGeneratorComponent } from './components/json-schema-generator/json-schema-generator.component';
 import { RuleListComponent } from './components/rule-list/rule-list.component';
 import { SchemaPreviewComponent } from './components/schema-preview/schema-preview.component';
+import { TypescriptImportComponent } from './components/typescript-import/typescript-import.component';
 import { UiPropertyListComponent } from './components/ui-property-list/ui-property-list.component';
 
 @NgModule({
@@ -25,6 +26,7 @@ import { UiPropertyListComponent } from './components/ui-property-list/ui-proper
     FieldDetailComponent,
     RuleListComponent,
     SchemaPreviewComponent,
+    TypescriptImportComponent,
     UiPropertyListComponent,
   ],
   imports: [

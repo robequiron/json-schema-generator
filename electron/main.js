@@ -4,6 +4,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { buildMenu } = require('./menu');
 
+/** Icono de la aplicación. En Mac, la instalada usa el suyo (`icon.icns`). */
+const ICON_FILE = path.join(__dirname, 'icons', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+
 const JSON_FILTERS = [{ name: 'JSON', extensions: ['json'] }];
 
 /** La ventana, o null si está cerrada (en Mac la aplicación sigue abierta sin ella). */
@@ -32,6 +35,7 @@ function createWindow() {
     height: 860,
     minWidth: 480,
     minHeight: 480,
+    icon: ICON_FILE,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -224,6 +228,10 @@ function registerFiles() {
 }
 
 app.whenReady().then(async () => {
+  // Con `electron:start` no está instalada: sin esto, en el Dock saldría el icono de Electron.
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    app.dock.setIcon(ICON_FILE);
+  }
   await loadChosenPaths();
   registerFiles();
   Menu.setApplicationMenu(buildMenu(runAction));

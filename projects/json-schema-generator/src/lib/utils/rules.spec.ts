@@ -2,8 +2,10 @@ import Ajv2020 from 'ajv/dist/2020';
 
 import { JsgField } from '../models/field.model';
 import { JsgConditionRule, JsgGroupRule, JsgRule } from '../models/rule.model';
+import { buildMapNodes, getNodeLabel } from './field-map.utils';
 import { removeFieldFromTree } from './field-tree.utils';
 import { buildJsonSchema } from './json-schema.builder';
+import { parseJsonSchema } from './json-schema.parser';
 import { createRule, describeOutcomes, describeRule, findRuleProblem, parseValues, removeFieldFromRules } from './rule.utils';
 
 function createTestField(name: string, changes: Partial<JsgField> = {}): JsgField {
@@ -43,7 +45,10 @@ describe('describeRule', () => {
       onlyAllowedIds: ['id-displayValue'],
     });
     expect(describeRule(rule, FILTER_FIELDS)).toBe(
-      'Si type es uno de TEXT, COMBO, obligatorias: fhirpathCode, displayValue; solo permitida: displayValue',
+      'Si type es uno de TEXT, COMBO, obligatorias: fhirpathCode, displayValue; si no, prohibida: displayValue',
+    );
+    expect(describeRule(createTestRule({ elseRequiredIds: ['id-displayValue'] }), FILTER_FIELDS)).toBe(
+      'Si type es LABEL; si no, obligatoria: displayValue',
     );
     expect(describeRule(createRule('condition'), FILTER_FIELDS)).toBe('Si … es …, …');
     expect(describeRule(createRule('oneOf'), FILTER_FIELDS)).toBe('Exactamente una obligatoria: …');
@@ -107,6 +112,48 @@ describe('reglas condicionales', () => {
       ['obligatoria', 'prohibida'],
     ]);
     expect(describe({})).toEqual([]);
+  });
+
+  it('exige una propiedad si no se cumple, y se conserva al volver a cargar el esquema', () => {
+    const rule = createTestRule({ forbiddenIds: ['id-displayValue'], elseRequiredIds: ['id-displayValue'] });
+    const schema = buildJsonSchema(FILTER_FIELDS, [rule]);
+    expect(schema.allOf?.[0].then).toEqual({ properties: { displayValue: false } });
+    expect(schema.allOf?.[0].else).toEqual({ required: ['displayValue'] });
+    expect(isValid([rule], { type: 'LABEL' })).toBeTrue();
+    expect(isValid([rule], { type: 'LABEL', displayValue: 'x' })).toBeFalse();
+    expect(isValid([rule], { type: 'TEXT' })).toBeFalse();
+    expect(isValid([rule], { type: 'TEXT', displayValue: 'x' })).toBeTrue();
+    expect(describeOutcomes(rule, FILTER_FIELDS)).toEqual([
+      { name: 'displayValue', whenMet: 'prohibida', whenNotMet: 'obligatoria' },
+    ]);
+
+    const { fields, rules, rootKeywords } = parseJsonSchema(schema);
+    expect(rules.length).toBe(1);
+    expect('allOf' in rootKeywords).toBeFalse();
+    expect(buildJsonSchema(fields, rules)).toEqual(schema);
+  });
+
+  it('avisa si una propiedad es obligatoria y prohibida cuando no se cumple, y la quita al eliminarla', () => {
+    const rule = createTestRule({ elseRequiredIds: ['id-displayValue'], onlyAllowedIds: ['id-displayValue'] });
+    expect(findRuleProblem(rule, FILTER_FIELDS)?.isIncomplete).toBeFalse();
+    expect(removeFieldFromRules([rule], 'id-displayValue')).toEqual([]);
+  });
+
+  it('explica las reglas que afectan a cada propiedad, y lo marca en el mapa', () => {
+    const rules: JsgRule[] = [
+      createTestRule({ forbiddenIds: ['id-displayValue'] }),
+      createTestRule({ id: 'a medias', forbiddenIds: ['id-fhirpathCode'], values: [] }),
+      { kind: 'anyOf', id: 'grupo', fieldIds: ['id-fhirpathCode', 'id-displayValue'], comment: '' },
+    ];
+    const [typeNode, codeNode, valueNode] = buildMapNodes(FILTER_FIELDS, [], 1, rules);
+    expect(typeNode.file).toBe('type');
+    expect(typeNode.internal).toBeFalse();
+    expect(codeNode.url).toBe('string\nAl menos una obligatoria: fhirpathCode, displayValue');
+    expect(valueNode.file).toBe('displayValue ◆');
+    expect(getNodeLabel(valueNode)).toBe('displayValue');
+    expect(valueNode.url).toBe(
+      'string\nSi type es LABEL, prohibida; si no, opcional\nAl menos una obligatoria: fhirpathCode, displayValue',
+    );
   });
 
   it('avisa si una propiedad está prohibida y solo permitida, y la quita al eliminarla', () => {

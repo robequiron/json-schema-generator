@@ -8,11 +8,13 @@ import { JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { JsgUiProperty, JsgUiValues } from '../models/ui-property.model';
 import { StoreEdit } from '../models/store-edit.model';
+import { PendingField, TypeScriptImport, TypeScriptTarget } from '../models/typescript-import.model';
 import { DEFAULT_DEFINITION_NAME, createDefinitionFrom, createReferenceTo } from '../utils/definition.utils';
 import { hasRepeatedName } from '../utils/field-map.utils';
 import { buildJsonSchema } from '../utils/json-schema.builder';
+import { findPendingFields, getPendingType, removePendingMark } from '../utils/pending-type.utils';
 import { findDefinitionUsers } from '../utils/reference.utils';
-import { isGroupRule, removeFieldFromRules } from '../utils/rule.utils';
+import { describeFieldRules, isGroupRule, removeFieldFromRules } from '../utils/rule.utils';
 import { keepApplicableValues } from '../utils/ui-property.utils';
 import {
   acceptsChildren,
@@ -33,6 +35,7 @@ import {
   updateFieldInTree,
 } from '../utils/field-tree.utils';
 import { findFieldAtPointer } from '../utils/schema-pointer.utils';
+import { TypeScriptReader } from '../utils/typescript.reader';
 
 /**
  * Única fuente de verdad del árbol de campos. Árbol, detalle y vista previa solo leen de aquí.
@@ -230,6 +233,64 @@ export class SchemaStoreService {
     this.selectedIdSubject.next(newDefinition.id);
   }
 
+  /** Dónde se pueden importar propiedades: el esquema, el objeto seleccionado y los objetos provisionales. */
+  listImportTargets(): TypeScriptTarget[] {
+    const selectedId = this.selectedIdSubject.value;
+    const selectedField = selectedId === null ? undefined : this.findField(selectedId);
+    const pendingFields = this.findPendingFields();
+    const targets: TypeScriptTarget[] = [{ fieldId: null, label: 'El esquema', pendingType: null }];
+    if (selectedField && isObjectField(selectedField) && getPendingType(selectedField) === null) {
+      targets.push({ fieldId: selectedField.id, label: selectedField.name || selectedField.type, pendingType: null });
+    }
+    return [
+      ...targets,
+      ...pendingFields.map(({ fieldId, path, typeName }) => ({
+        fieldId,
+        label: `${path} (provisional, ${typeName})`,
+        pendingType: typeName,
+      })),
+    ];
+  }
+
+  /** Lo que se añadiría al importar un tipo de TypeScript en un objeto (null = raíz). */
+  previewType(reader: TypeScriptReader, typeName: string, targetId: string | null): TypeScriptImport {
+    const siblings = targetId === null ? this.fieldsSubject.value : this.findField(targetId)?.children ?? [];
+    return reader.read(typeName, siblings.map((sibling) => sibling.name), this.definitionsSubject.value);
+  }
+
+  /** Si se importa en un objeto provisional, los demás que están pendientes del mismo tipo. */
+  findSameTypePending(typeName: string, targetId: string | null): PendingField[] {
+    const pendingFields = this.findPendingFields().filter((pending) => pending.typeName === typeName);
+    return pendingFields.some((pending) => pending.fieldId === targetId)
+      ? pendingFields.filter((pending) => pending.fieldId !== targetId)
+      : [];
+  }
+
+  /** Añade las propiedades de un tipo de TypeScript a un objeto (null = raíz), y las definiciones que necesitan. */
+  importType(reader: TypeScriptReader, typeName: string, targetId: string | null): void {
+    let fields = this.fieldsSubject.value;
+    let definitions = this.definitionsSubject.value;
+    let selectedId = targetId;
+    const sameTypeIds = this.findSameTypePending(typeName, targetId).map((pending) => pending.fieldId);
+    for (const fieldId of [targetId, ...sameTypeIds]) {
+      const target = fieldId === null ? undefined : findFieldById([...fields, ...definitions], fieldId);
+      const siblings = target ? target.children : fields;
+      const imported = reader.read(typeName, siblings.map((sibling) => sibling.name), definitions);
+      const children = [...siblings, ...imported.fields];
+      if (target) {
+        const changes = { children, otherKeywords: removePendingMark(target).otherKeywords };
+        fields = updateFieldInTree(fields, target.id, changes);
+        definitions = updateFieldInTree(definitions, target.id, changes);
+      } else {
+        fields = children;
+        selectedId = imported.fields[0]?.id ?? null;
+      }
+      definitions = imported.definitions.length > 0 ? [...definitions, ...imported.definitions] : definitions;
+    }
+    this.saveEdit({ fields, definitions });
+    this.selectedIdSubject.next(selectedId);
+  }
+
   /** Añade un campo dentro del indicado o, si no admite hijos, en su mismo nivel (null = raíz). */
   addFieldFrom(fieldId: string | null): void {
     const field = fieldId === null ? undefined : this.findField(fieldId);
@@ -265,6 +326,21 @@ export class SchemaStoreService {
   /** Indica si otro campo del mismo nivel se llama igual. */
   isNameRepeated(field: JsgField): boolean {
     return !this.isOption(field.id) && hasRepeatedName(field, findSiblings(this.getTree(field.id), field.id));
+  }
+
+  /** Cómo afectan a un campo las reglas de su objeto, con una frase por regla. */
+  describeFieldRules(field: JsgField): string[] {
+    const parentId = this.findAncestorIds(field.id).pop();
+    if (this.isDefinition(field.id) || this.isOption(field.id)) {
+      return [];
+    }
+    const rules = parentId === undefined ? this.rulesSubject.value : this.findField(parentId)?.rules ?? [];
+    return describeFieldRules(field, rules, findSiblings(this.getTree(field.id), field.id));
+  }
+
+  /** Selecciona el objeto que tiene las reglas de un campo: su padre, o la raíz. */
+  selectParent(fieldId: string): void {
+    this.selectField(this.findAncestorIds(fieldId).pop() ?? null);
   }
 
   /** Indica si es una de las opciones de un campo de varios tipos. */
@@ -348,6 +424,10 @@ export class SchemaStoreService {
     };
   }
 
+  private findPendingFields(): PendingField[] {
+    return findPendingFields([...this.fieldsSubject.value, ...this.definitionsSubject.value]);
+  }
+
   /** Busca un campo entre las propiedades y las definiciones. */
   private findField(fieldId: string): JsgField | undefined {
     return findFieldById(this.getTree(fieldId), fieldId);
@@ -407,4 +487,9 @@ function changeItemType(oldField: JsgField, newField: JsgField): Partial<JsgFiel
     return convertToItemOptions(oldField.type === 'array' ? oldField : { ...newField, itemType: oldField.type });
   }
   return hasOptions(oldField) && !hasOptions(newField) ? convertFromItemOptions(oldField, newField.itemType) : {};
+}
+
+/** Tiene propiedades: es un objeto o un array de objetos. */
+function isObjectField({ type, itemType }: JsgField): boolean {
+  return type === 'object' || (type === 'array' && itemType === 'object');
 }

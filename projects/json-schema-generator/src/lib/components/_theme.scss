@@ -171,3 +171,61 @@ $primary: var(--primary-color, #3b82f6);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+// Cuadro de diálogo con los botones Cancelar y confirmar.
+@mixin dialog {
+  :host ::ng-deep .p-dialog {
+    .p-dialog-header {
+      padding: 14px 16px 8px;
+    }
+
+    .p-dialog-title {
+      font-size: 16px;
+    }
+
+    .p-dialog-content {
+      padding: 0 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: $text;
+    }
+
+    .p-dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px 16px;
+      font-size: 14px;
+    }
+  }
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  .warning {
+    color: #b45309;
+  }
+
+  .cancel,
+  .confirm {
+    @include button;
+    margin: 0;
+  }
+
+  .confirm {
+    color: #fff;
+    background: $primary;
+    border-color: $primary;
+
+    &:hover {
+      background: $primary;
+      filter: brightness(0.94);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+}

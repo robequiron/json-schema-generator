@@ -14,6 +14,7 @@ import { DesktopBridge, FileAction } from './models/desktop-bridge.model';
 import { GeneratorEvent } from './models/generator-event.model';
 import { SchemaFile } from './models/schema-file.model';
 import { ShowcaseDialog } from './models/showcase-dialog.model';
+import { ShowcaseMenu, ShowcaseMenuItem } from './models/showcase-menu.model';
 import { Workspace } from './models/workspace.model';
 import { ORDER_DEFINITIONS, ORDER_FIELDS, ORDER_RULES, ORDER_UI } from './order.example';
 import { detectIndent, downloadText, readJsonText, writeSchemaText } from './schema-file.utils';
@@ -80,14 +81,25 @@ export class AppComponent {
   events: GeneratorEvent[] = [];
   /** Los ficheros abiertos están guardados en el navegador: al cerrar no se pierde nada. */
   isRemembered = true;
-  /** El menú Archivo de la página está abierto. */
-  isFileMenuOpen = false;
+  /** Menú de la barra que está abierto (por su texto), o null. */
+  openMenu: string | null = null;
+  /** Texto con el que `openMenu` indica que está abierto el selector de ficheros. */
+  readonly filesMenu = 'Ficheros abiertos';
   /** Hay una operación con ficheros en marcha: no se empieza otra, ni se cambia de fichero, hasta que acabe. */
   isBusy = false;
   /** Por qué ha fallado la última operación con un fichero, o null. */
   fileError: string | null = null;
   /** Aplicación de escritorio. En el navegador no existe, y los ficheros se suben y se descargan. */
   readonly desktop = (window as unknown as { jsonSchemaDesktop?: DesktopBridge }).jsonSchemaDesktop;
+
+  /** Opciones de Ver: cuánto ocupa el JSON Schema. */
+  readonly schemaViewItems: [Parameters<JsonSchemaGeneratorComponent['showSchema']>[0], string][] = [
+    ['full', 'JSON Schema: todo el alto'],
+    ['half', 'JSON Schema: mitad'],
+    ['hidden', 'JSON Schema: oculto'],
+  ];
+  /** Para mostrar ⌘ o Ctrl en los atajos. */
+  readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   // 4. Variables privadas
   private lastEventId = 0;
@@ -111,28 +123,128 @@ export class AppComponent {
     return hasUnsavedChanges(this.file);
   }
 
+  /**
+   * Barra de menús, como la de json-map: Archivo, Editar, Ver y Ayuda. Se arma con el estado actual
+   * (p. ej. Guardar se pone en rojo si hay cambios sin guardar).
+   */
+  get menus(): ShowcaseMenu[] {
+    const shortcutKey = this.isMac ? '⌘' : 'Ctrl';
+    const schemaView = this.generator?.schemaView ?? 'hidden';
+    return [
+      {
+        label: 'Archivo',
+        alert: this.isDirty,
+        submenu: [
+          // Ctrl + N y Ctrl + Mayús + W son del navegador (ventana nueva, cerrar): solo en escritorio.
+          { label: 'Nuevo JSON', shortcut: this.desktop ? `${shortcutKey} + N` : undefined, click: () => this.runFileAction('new') },
+          { label: 'Cargar JSON…', shortcut: `${shortcutKey} + O`, click: () => this.runFileAction('open') },
+          { label: 'Cargar ejemplo', click: () => this.loadExample() },
+          { type: 'separator' },
+          {
+            label: this.isDirty ? 'Guardar (cambios sin guardar)' : 'Guardar',
+            shortcut: `${shortcutKey} + S`,
+            alert: this.isDirty,
+            click: () => this.runFileAction('save'),
+          },
+          { label: 'Guardar como…', shortcut: `${shortcutKey} + Mayús + S`, click: () => this.runFileAction('saveAs') },
+          { type: 'separator' },
+          {
+            label: 'Cerrar fichero',
+            shortcut: this.desktop ? `${shortcutKey} + Mayús + W` : undefined,
+            click: () => this.runFileAction('closeFile'),
+          },
+        ],
+      },
+      {
+        label: 'Editar',
+        submenu: [
+          { label: 'Añadir propiedad', click: () => this.generator?.addRootField() },
+          { label: 'Añadir definición', click: () => this.generator?.addDefinition() },
+          { type: 'separator' },
+          { label: 'Importar desde TypeScript…', click: () => this.generator?.importTypeScript() },
+        ],
+      },
+      {
+        label: 'Ver',
+        submenu: [
+          ...this.schemaViewItems.map(
+            ([view, label]): ShowcaseMenuItem => ({
+              label,
+              type: 'radio',
+              checked: schemaView === view,
+              click: () => this.generator?.showSchema(view),
+            }),
+          ),
+        ],
+      },
+      {
+        label: 'Ayuda',
+        submenu: [
+          { label: 'Cómo se usa', click: () => (this.openDialog = 'usage') },
+          { label: 'Eventos', click: () => (this.openDialog = 'events') },
+          { type: 'separator' },
+          { label: 'Ayuda', click: () => (this.openDialog = 'help') },
+        ],
+      },
+    ];
+  }
+
   @HostListener('document:keydown.escape')
   closeDialog(): void {
     this.openDialog = null;
-    this.isFileMenuOpen = false;
+    this.openMenu = null;
   }
 
   @HostListener('document:click')
-  closeFileMenu(): void {
-    this.isFileMenuOpen = false;
+  closeMenus(): void {
+    this.openMenu = null;
   }
 
-  /** En el navegador, los atajos del menú. En la aplicación de escritorio los pone el menú nativo. */
+  toggleMenu(label: string): void {
+    this.openMenu = this.openMenu === label ? null : label;
+  }
+
+  /** Con un menú abierto, pasar el ratón por otro lo abre, como en una barra de menús normal. */
+  hoverMenu(label: string): void {
+    if (this.openMenu) {
+      this.openMenu = label;
+    }
+  }
+
+  runMenuItem(item: ShowcaseMenuItem): void {
+    this.openMenu = null;
+    item.click?.();
+  }
+
+  /**
+   * trackBy de la barra de menús: `menus` crea objetos nuevos en cada revisión y, sin esto, los botones
+   * se volverían a crear y se perdería el clic.
+   */
+  trackMenu(_index: number, menu: ShowcaseMenu): string {
+    return menu.label;
+  }
+
+  trackMenuItem(index: number, item: ShowcaseMenuItem): string {
+    return `${index}:${item.label ?? item.type}`;
+  }
+
+  /** Atajos de la barra de menús, también en la aplicación de escritorio (su menú nativo ya no tiene Archivo). */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (this.desktop || !(event.ctrlKey || event.metaKey) || event.altKey) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
       return;
     }
     const key = event.key.toLowerCase();
-    // Ctrl + N abre siempre otra ventana del navegador: no se puede usar.
     if (key === 's' || key === 'o') {
       event.preventDefault();
       this.runFileAction(key === 'o' ? 'open' : event.shiftKey ? 'saveAs' : 'save');
+    } else if (this.desktop && key === 'n' && !event.shiftKey) {
+      // En el navegador, Ctrl + N abre otra ventana y no se puede usar.
+      event.preventDefault();
+      this.runFileAction('new');
+    } else if (this.desktop && key === 'w' && event.shiftKey) {
+      event.preventDefault();
+      this.runFileAction('closeFile');
     }
   }
 
@@ -147,13 +259,8 @@ export class AppComponent {
 
   /** Hace lo que se ha elegido en el menú Archivo. */
   async runFileAction(action: FileAction): Promise<void> {
-    this.isFileMenuOpen = false;
-    if (this.isBusy) {
-      return;
-    }
-    this.isBusy = true;
-    this.fileError = null;
-    try {
+    this.openMenu = null;
+    await this.runFileTask(async () => {
       switch (action) {
         case 'new':
           this.addFile(NEW_FILE_NAME, EMPTY_DOCUMENT);
@@ -168,7 +275,7 @@ export class AppComponent {
           await this.saveAs();
           break;
         case 'closeFile':
-          await this.closeFile();
+          await this.closeFile(this.file);
           break;
         case 'saveAndClose':
           if (await this.save()) {
@@ -176,11 +283,12 @@ export class AppComponent {
           }
           break;
       }
-    } catch (error) {
-      this.fileError = error instanceof Error ? error.message : String(error);
-    } finally {
-      this.isBusy = false;
-    }
+    });
+  }
+
+  /** Cierra un fichero desde el selector, que sigue abierto para poder cerrar otros. */
+  async closeListedFile(file: SchemaFile): Promise<void> {
+    await this.runFileTask(() => this.closeFile(file));
   }
 
   /** Lee los ficheros elegidos en el navegador. */
@@ -206,6 +314,7 @@ export class AppComponent {
   selectFile(fileId: number): void {
     const file = this.files.find((candidate) => candidate.id === fileId);
     if (file && !this.isBusy) {
+      this.openMenu = null;
       this.activate(file);
     }
   }
@@ -243,6 +352,22 @@ export class AppComponent {
 
   hasUnsavedChanges(file: SchemaFile): boolean {
     return hasUnsavedChanges(file);
+  }
+
+  /** Hace una operación con ficheros, si no hay otra en marcha, y enseña el error si falla. */
+  private async runFileTask(task: () => Promise<void>): Promise<void> {
+    if (this.isBusy) {
+      return;
+    }
+    this.isBusy = true;
+    this.fileError = null;
+    try {
+      await task();
+    } catch (error) {
+      this.fileError = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.isBusy = false;
+    }
   }
 
   private async openFiles(): Promise<void> {
@@ -288,17 +413,24 @@ export class AppComponent {
     this.activate(openFile);
   }
 
-  /** Quita de la lista el fichero que se está editando. En el ordenador no se borra nada. */
-  private async closeFile(): Promise<void> {
-    if (!(await this.confirmLoss())) {
+  /** Quita un fichero de los abiertos y de los que se recuerdan. En el ordenador no se borra nada. */
+  private async closeFile(closedFile: SchemaFile): Promise<void> {
+    const editedFile = this.file;
+    if (closedFile !== editedFile && hasUnsavedChanges(closedFile)) {
+      // Se enseña mientras se pregunta, para ver qué se va a perder.
+      this.activate(closedFile);
+      this.changeDetector.detectChanges();
+    }
+    if (hasUnsavedChanges(closedFile) && !(await this.confirmLoss())) {
+      this.activate(editedFile);
       return;
     }
-    const position = this.files.indexOf(this.file);
-    this.files = this.files.filter((file) => file !== this.file);
+    const position = this.files.indexOf(closedFile);
+    this.files = this.files.filter((file) => file !== closedFile);
     if (this.files.length === 0) {
       this.addFile(NEW_FILE_NAME, EMPTY_DOCUMENT);
     } else {
-      this.activate(this.files[Math.min(position, this.files.length - 1)]);
+      this.activate(closedFile === editedFile ? this.files[Math.min(position, this.files.length - 1)] : editedFile);
     }
   }
 

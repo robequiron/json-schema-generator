@@ -8,6 +8,7 @@
   "artifactName": "json-schema-generator-${version}-${os}-${arch}.${ext}",
   "publish": null,
   "mac": {
+    "icon": "electron/icons/icon.icns",
     "category": "public.app-category.developer-tools",
     "target": [
       {
@@ -23,6 +24,7 @@
     "timestamp": "none"
   },
   "win": {
+    "icon": "electron/icons/icon.ico",
     "target": [
       {
         "target": "nsis",

@@ -9,6 +9,7 @@ import { JsgKeywords, JsgSchema } from '../../models/schema.model';
 import { JsgUiProperty, JsgUiValues } from '../../models/ui-property.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
 import { FieldMapComponent } from '../field-map/field-map.component';
+import { TypescriptImportComponent } from '../typescript-import/typescript-import.component';
 
 /** Ancho inicial y mínimo del panel derecho, y mínimo del mapa, en px: los mismos que en json-map. */
 const PANEL_WIDTH = 380;
@@ -66,6 +67,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   /** Cuánto ocupa el JSON Schema sobre el mapa. */
   schemaView: SchemaView = 'hidden';
   @ViewChild(FieldMapComponent) fieldMap?: FieldMapComponent;
+  @ViewChild(TypescriptImportComponent) typeImport?: TypescriptImportComponent;
+  @ViewChild('ruleList', { read: ElementRef }) ruleList?: ElementRef<HTMLElement>;
 
   // 4. Variables privadas
   /** Tamaño con el que se vuelve a abrir el JSON Schema. */
@@ -117,6 +120,16 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   /** Añade una definición reutilizable. */
   addDefinition(): void {
     this.schemaStore.addDefinition();
+  }
+
+  /** Abre el cuadro para pegar una clase de TypeScript. Con `fieldId`, para completar ese objeto. */
+  importTypeScript(fieldId: string | null = null): void {
+    this.typeImport?.open(fieldId);
+  }
+
+  /** Baja el panel hasta las reglas, cuando ya se han dibujado las del objeto que se acaba de seleccionar. */
+  showRules(): void {
+    setTimeout(() => this.ruleList?.nativeElement.scrollIntoView({ block: 'start' }));
   }
 
   /** Selecciona una definición por su nombre, para que la aplicación pueda llevar a ella. */

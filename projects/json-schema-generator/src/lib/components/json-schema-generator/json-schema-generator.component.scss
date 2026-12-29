@@ -174,7 +174,8 @@
 }
 
 .add-root,
-.add-definition {
+.add-definition,
+.import-types {
   @include theme.button;
 }
 

@@ -1,36 +1,74 @@
 <header class="toolbar">
-  <h1>JSON Schema <small>generador 2020-12</small></h1>
-  <!-- En la aplicación de escritorio, el menú Archivo es el de la barra de menús del sistema. -->
-  <div class="menu" *ngIf="!desktop" (click)="$event.stopPropagation()">
-    <button type="button" [attr.aria-expanded]="isFileMenuOpen" (click)="isFileMenuOpen = !isFileMenuOpen">Archivo</button>
-    <div class="menu__options" *ngIf="isFileMenuOpen">
-      <button type="button" (click)="runFileAction('new')">Nuevo JSON</button>
-      <button type="button" (click)="runFileAction('open')">Cargar JSON…</button>
-      <hr>
-      <button type="button" (click)="runFileAction('save')">Guardar</button>
-      <button type="button" (click)="runFileAction('saveAs')">Guardar como…</button>
-      <hr>
-      <button type="button" (click)="runFileAction('closeFile')">Cerrar fichero</button>
+  <!-- Barra de menús, la misma en el navegador y en la aplicación de escritorio (como en json-map). -->
+  <nav class="menubar" (click)="$event.stopPropagation()">
+    <div class="menubar__menu" *ngFor="let menu of menus; trackBy: trackMenu">
+      <button
+        type="button"
+        class="menubar__title"
+        [class.menubar__title--open]="openMenu === menu.label"
+        [class.menubar__title--alert]="menu.alert"
+        (click)="toggleMenu(menu.label)"
+        (mouseenter)="hoverMenu(menu.label)"
+      >
+        {{ menu.label }}
+      </button>
+      <div class="menubar__dropdown" *ngIf="openMenu === menu.label">
+        <ng-container *ngFor="let item of menu.submenu; let index = index; trackBy: trackMenuItem">
+          <hr *ngIf="item.type === 'separator'; else option" />
+          <ng-template #option>
+            <button type="button" [class.menubar__item--alert]="item.alert" [disabled]="item.disabled" (click)="runMenuItem(item)">
+              <span class="menubar__check">{{ item.checked ? (item.type === 'checkbox' ? '✓' : '●') : '' }}</span>
+              <span class="menubar__label">{{ item.label }}</span>
+              <span class="menubar__shortcut" *ngIf="item.shortcut">{{ item.shortcut }}</span>
+            </button>
+          </ng-template>
+        </ng-container>
+      </div>
     </div>
-    <input #fileInput type="file" accept=".json,application/json" multiple hidden (change)="onFilesSelected($event)">
+  </nav>
+  <input #fileInput type="file" accept=".json,application/json" multiple hidden (change)="onFilesSelected($event)">
+  <h1>JSON Schema <small>generador 2020-12</small></h1>
+  <!-- Selector de ficheros abiertos. Es propio porque un <select> no admite un botón en cada opción. -->
+  <div class="files" (click)="$event.stopPropagation()">
+    <button
+      type="button"
+      class="files__current"
+      aria-label="Ficheros abiertos"
+      [attr.aria-expanded]="openMenu === filesMenu"
+      [disabled]="isBusy"
+      [title]="file.path || 'Cambiar de fichero'"
+      (click)="toggleMenu(filesMenu)"
+    >
+      <span class="files__name">{{ file.name }}</span>
+      <span class="files__unsaved" *ngIf="hasUnsavedChanges(file)">● sin guardar</span>
+      <i class="pi pi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <ul class="files__list" *ngIf="openMenu === filesMenu">
+      <li *ngFor="let option of files; trackBy: trackFile" [class.files__item--active]="option === file">
+        <button
+          type="button"
+          class="files__option"
+          [attr.aria-current]="option === file"
+          [disabled]="isBusy"
+          [title]="option.path || option.name"
+          (click)="selectFile(option.id)"
+        >
+          <span class="files__name">{{ option.name }}</span>
+          <span class="files__unsaved" *ngIf="hasUnsavedChanges(option)">● sin guardar</span>
+        </button>
+        <button
+          type="button"
+          class="files__close"
+          title="Cerrar. No borra el fichero del ordenador"
+          [attr.aria-label]="'Cerrar ' + option.name"
+          [disabled]="isBusy"
+          (click)="closeListedFile(option)"
+        >
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </li>
+    </ul>
   </div>
-  <button type="button" (click)="loadExample()">Cargar ejemplo</button>
-  <span class="sep"></span>
-  <button type="button" (click)="openDialog = 'usage'">Cómo se usa</button>
-  <button type="button" (click)="openDialog = 'events'">Eventos</button>
-  <button type="button" (click)="openDialog = 'help'">Ayuda</button>
-  <select
-    #fileSelect
-    class="file"
-    aria-label="Fichero que se está editando"
-    [disabled]="isBusy"
-    [title]="file.path || 'Cambiar de fichero'"
-    (change)="selectFile(+fileSelect.value)"
-  >
-    <option *ngFor="let option of files; trackBy: trackFile" [value]="option.id" [selected]="option === file" [title]="option.path || option.name">
-      {{ option.name }}{{ hasUnsavedChanges(option) ? ' ● sin guardar' : '' }}
-    </option>
-  </select>
   <span class="spacer"></span>
   <span class="status">&#64;robequiron/json-schema-generator</span>
 </header>

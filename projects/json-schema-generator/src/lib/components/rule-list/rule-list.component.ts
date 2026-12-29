@@ -3,7 +3,15 @@ import { Observable, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { JsgField } from '../../models/field.model';
-import { FieldOption, OperatorOption, RuleKindOption, RuleScope, RuleView } from '../../models/rule-view.model';
+import {
+  FieldOption,
+  OperatorOption,
+  RuleEffect,
+  RuleEffectGroup,
+  RuleKindOption,
+  RuleScope,
+  RuleView,
+} from '../../models/rule-view.model';
 import { JsgConditionRule, JsgGroupRule, JsgRule, JsgRuleKind, JsgRuleOperator, JsgValue } from '../../models/rule.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
 import { acceptsChildProperties } from '../../utils/field-tree.utils';
@@ -41,6 +49,27 @@ export class RuleListComponent {
     { label: OPERATOR_LABELS.isNot, value: 'isNot' },
     { label: OPERATOR_LABELS.isOneOf, value: 'isOneOf' },
     { label: OPERATOR_LABELS.isNotOneOf, value: 'isNotOneOf' },
+  ];
+  readonly effectGroups: RuleEffectGroup[] = [
+    {
+      title: 'Entonces, si se cumple:',
+      effects: [
+        { key: 'requiredIds', label: 'Obligatorias', hint: 'Hay que ponerlas.', ariaLabel: 'Obligatorias si se cumple' },
+        { key: 'forbiddenIds', label: 'Prohibidas', hint: 'No se pueden poner.', ariaLabel: 'Prohibidas si se cumple' },
+      ],
+    },
+    {
+      title: 'Si no se cumple:',
+      effects: [
+        { key: 'elseRequiredIds', label: 'Obligatorias', hint: 'Hay que ponerlas.', ariaLabel: 'Obligatorias si no se cumple' },
+        {
+          key: 'onlyAllowedIds',
+          label: 'Prohibidas',
+          hint: 'Solo se permiten cuando se cumple.',
+          ariaLabel: 'Prohibidas si no se cumple',
+        },
+      ],
+    },
   ];
 
   // 4. Variables privadas
@@ -116,6 +145,10 @@ export class RuleListComponent {
       scope,
       this.getRules(scope).map((rule) => (rule.id === ruleId ? ({ ...rule, ...changes } as JsgRule) : rule)),
     );
+  }
+
+  changeEffect(scope: RuleScope, rule: JsgConditionRule, effect: RuleEffect, fieldIds: string[]): void {
+    this.updateRule(scope, rule.id, { [effect.key]: fieldIds });
   }
 
   /** Al cambiar la propiedad de la condición, sus valores dejan de servir y no puede estar entre los efectos. */

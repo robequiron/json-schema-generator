@@ -1,0 +1,61 @@
+@use '../theme';
+
+@include theme.primeng;
+@include theme.dialog;
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: theme.$label;
+}
+
+textarea {
+  font-family: ui-monospace, Menlo, Consolas, monospace !important;
+  font-size: 12px !important;
+}
+
+.select {
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  color: theme.$text;
+  background: #fff;
+  border: 1px solid theme.$border;
+  border-radius: 6px;
+
+  &:disabled {
+    color: theme.$text-muted;
+    background: theme.$hover;
+  }
+}
+
+.summary {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.hint,
+.error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: theme.$text-muted;
+}
+
+.error {
+  color: #b91c1c;
+}

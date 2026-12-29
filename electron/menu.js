@@ -1,25 +1,15 @@
 // Menú de la aplicación, en la barra de menús del sistema.
 const { Menu } = require('electron');
 
-/** Crea el menú. `runAction` recibe la opción elegida en Archivo: 'new', 'open', 'save', 'saveAs' o 'closeFile'. */
+/** Crea el menú nativo mínimo (Edición, Ver y Ventana). `runAction` ya no se usa aquí: lo usa main.js al cerrar. */
+// eslint-disable-next-line no-unused-vars
 function buildMenu(runAction) {
   const isMac = process.platform === 'darwin';
   const template = [
     ...(isMac ? [{ role: 'appMenu' }] : []),
-    {
-      label: 'Archivo',
-      submenu: [
-        { label: 'Nuevo JSON', accelerator: 'CmdOrCtrl+N', click: () => runAction('new') },
-        { label: 'Cargar JSON…', accelerator: 'CmdOrCtrl+O', click: () => runAction('open') },
-        { type: 'separator' },
-        { label: 'Guardar', accelerator: 'CmdOrCtrl+S', click: () => runAction('save') },
-        { label: 'Guardar como…', accelerator: 'CmdOrCtrl+Shift+S', click: () => runAction('saveAs') },
-        { type: 'separator' },
-        { label: 'Cerrar fichero', accelerator: 'CmdOrCtrl+Shift+W', click: () => runAction('closeFile') },
-        { type: 'separator' },
-        isMac ? { label: 'Cerrar ventana', role: 'close' } : { label: 'Salir', role: 'quit' },
-      ],
-    },
+    // Archivo, Editar, Ver y Ayuda están en la barra de menús de la propia página, como en json-map (sus
+    // atajos también los recoge la página). Aquí solo queda Salir en Windows y Linux.
+    ...(isMac ? [] : [{ label: 'Archivo', submenu: [{ label: 'Salir', role: 'quit' }] }]),
     {
       label: 'Edición',
       submenu: [

@@ -26,6 +26,8 @@ export interface HelpImage {
   file: string;
   /** Qué se ve, para quien no puede ver la imagen. También sale debajo, como pie. */
   caption: string;
+  /** Ancho en px, si no es el del fichero. Una captura de una pantalla Retina mide el doble. */
+  width?: number;
 }
 
 /** Trozo de un texto, normal o en negrita. */

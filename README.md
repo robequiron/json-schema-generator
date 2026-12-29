@@ -119,7 +119,7 @@ El componente tiene además el método `selectDefinition(nombre)`, para llevar a
 | `JsgItemType` | Tipos de los elementos de un `array` |
 | `JsgExtraProperties` | Propiedades sin definir que admite un objeto: `none`, `string`, `number`, `integer` o `boolean` |
 | `JsgRule` | Una regla: `JsgConditionRule` o `JsgGroupRule` |
-| `JsgConditionRule` | Regla según el valor de otra propiedad: `id`, `fieldId`, `operator`, `values`, `requiredIds`, `forbiddenIds`, `onlyAllowedIds` (opcional) y `comment` |
+| `JsgConditionRule` | Regla según el valor de otra propiedad: `id`, `fieldId`, `operator`, `values`, `requiredIds`, `forbiddenIds`, `elseRequiredIds` y `onlyAllowedIds` (obligatorias y prohibidas si no se cumple; opcionales) y `comment` |
 | `JsgGroupRule` | Regla de «al menos una» o «exactamente una»: `kind` (`'anyOf'` u `'oneOf'`), `id`, `fieldIds` y `comment` |
 | `JsgRuleOperator` | Comparaciones de una regla: `is`, `isNot`, `isOneOf` e `isNotOneOf` |
 | `JsgValue` | Valor de una regla o de un `enum`: texto, número o booleano |
@@ -161,10 +161,15 @@ El borde del panel se arrastra para cambiar su ancho, y un doble clic vuelve al 
 Usa [`@robequiron/json-map`](https://www.npmjs.com/package/@robequiron/json-map). El nodo azul es el esquema completo, cada
 propiedad es un nodo y su tipo aparece en la línea. Un asterisco indica que es requerida.
 
+Un nodo morado con un rombo (**◆**) depende de alguna [regla](#reglas-allof-anyof-y-oneof) de su objeto. Al pasar el ratón se lee qué
+regla es y cómo queda la propiedad. Al seleccionarlo, el panel dice lo mismo, y **Ver las reglas** lleva a ellas. No se marcan
+la propiedad de la condición ni las reglas que no salen en el esquema. Si el nodo tiene un error se ve en rojo, con su rombo.
+
 | Acción | Cómo |
 | --- | --- |
 | Añadir una propiedad en la raíz | Botón **Añadir propiedad** del panel, o el **+** del nodo azul |
 | Añadir una definición | Botón **Añadir definición** del panel, o el **+** del nodo **Definiciones** |
+| Crear propiedades a partir de una clase | Botón **Importar TypeScript** del panel ([explicación](#importar-desde-typescript)) |
 | Convertir una propiedad en definición | Botón del enlace, al lado del **+** de su nodo ([explicación](#convertir-una-propiedad-en-definición)) |
 | Añadir una propiedad hija | **+** que sale al pasar el ratón por un `object` o un `array` de `object`, o **Añadir hija** en el detalle |
 | Añadir un tipo a un campo de varios tipos | **+** de su nodo o del de una opción, o **Añadir tipo** en el detalle |
@@ -389,15 +394,16 @@ Al pulsarla se expande para editarla; una regla nueva sale ya expandida. El tít
 
 #### Según el valor de otra propiedad
 
-La regla decide, según el valor de una propiedad, si otras del mismo objeto son obligatorias, están prohibidas o solo se
-permiten en ese caso. Se pueden usar varios efectos en la misma regla.
+La regla decide, según el valor de una propiedad, si otras del mismo objeto son obligatorias o están prohibidas, y qué pasa
+cuando no se cumple la condición. Se pueden usar varios efectos en la misma regla.
 
 | Parte | Qué se elige | En el esquema |
 | --- | --- | --- |
 | Si | Una propiedad `string`, `number`, `integer` o `boolean`, y si **es**, **no es**, **es uno de** o **no es uno de** los valores | `if`, con `const` o `enum`; dentro de `not` si se niega |
-| Obligatorias | Propiedades que hay que poner si se cumple | `required` dentro de `then` |
-| Prohibidas | Propiedades que no se pueden poner si se cumple | `false` en `properties`, dentro de `then` |
-| Solo permitidas en este caso | Propiedades opcionales si se cumple y prohibidas si no | `false` en `properties`, dentro de `else` |
+| Si se cumple: **Obligatorias** | Propiedades que hay que poner | `required` dentro de `then` |
+| Si se cumple: **Prohibidas** | Propiedades que no se pueden poner | `false` en `properties`, dentro de `then` |
+| Si no se cumple: **Obligatorias** | Propiedades que hay que poner | `required` dentro de `else` |
+| Si no se cumple: **Prohibidas** | Propiedades que solo se permiten cuando se cumple | `false` en `properties`, dentro de `else` |
 | Nota | Texto libre, opcional | `$comment` |
 
 Por ejemplo, «si `entrega` es `DOMICILIO`, `direccion` es obligatoria» genera:
@@ -416,8 +422,8 @@ Por ejemplo, «si `entrega` es `DOMICILIO`, `direccion` es obligatoria» genera:
 ```
 
 - Debajo de los efectos, una tabla resume cómo queda cada propiedad si se cumple la condición y si no.
-- Una propiedad que esté a la vez en **Obligatorias** y en **Solo permitidas en este caso** es obligatoria si se cumple y
-  está prohibida si no.
+- Una propiedad puede estar en los dos casos: por ejemplo, prohibida si se cumple y obligatoria si no. Lo que no puede es ser
+  obligatoria y prohibida en el mismo caso, ni estar prohibida en los dos.
 - Si la propiedad de la condición tiene valores permitidos o es `boolean`, el valor se elige de una lista. Si no, se escribe.
 - Cuando falta la propiedad de la condición, **es** y **es uno de** no se cumplen; **no es** y **no es uno de**, sí.
 - Al renombrar una propiedad, sus reglas usan el nombre nuevo.
@@ -528,15 +534,16 @@ npm start
 ```
 
 Queda en <http://localhost:4200>, con un pedido de ejemplo ya cargado, que incluye reglas de varios tipos, una definición y propiedades `x-ui` de ejemplo con
-todos los controles. En la barra de arriba:
+todos los controles. Arriba a la izquierda hay una **barra de menús**, la misma que en la demo de json-map, en el navegador y en la aplicación de escritorio:
 
-| Botón | Qué hace |
+| Menú | Opciones |
 | --- | --- |
-| **Archivo** | [Nuevo, cargar y guardar](#menú-archivo). En la aplicación de escritorio está en la barra de menús del sistema |
-| **Cargar ejemplo** | Abre el pedido de ejemplo como un fichero nuevo |
-| **Cómo se usa** | Enseña la plantilla para usar la librería |
-| **Eventos** | Enseña los últimos eventos que recibe la aplicación |
-| **Ayuda** | Abre el [manual de ayuda](#manual-de-ayuda) |
+| **Archivo** | [Nuevo, cargar y guardar](#menú-archivo) y **Cargar ejemplo** (abre el pedido de ejemplo como un fichero nuevo). Se pone en rojo si hay cambios sin guardar |
+| **Editar** | **Añadir propiedad** (en la raíz) y **Añadir definición** |
+| **Ver** | Cuánto ocupa el JSON Schema: **todo el alto**, **mitad** u **oculto** |
+| **Ayuda** | **Cómo se usa** (la plantilla para usar la librería), **Eventos** (los últimos que recibe la aplicación) y **Ayuda** (el [manual de ayuda](#manual-de-ayuda)) |
+
+Al pulsar un menú se abre; con uno abierto, pasar el ratón por otro lo abre, como en una aplicación de escritorio. Cada opción enseña su atajo. El modelo está en `projects/showcase/src/app/models/showcase-menu.model.ts` y las opciones en el getter `menus` de `app.component.ts`.
 
 Al lado, un selector tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro.
 
@@ -546,6 +553,39 @@ No está `label`, porque hace lo mismo que el **Título** del campo. Al abrir un
 showcase pasa cada etiqueta al título y la quita de `x-ui`; si había las dos, se queda el texto de la etiqueta, que es el
 que enseña Widget Generator. El fichero sale «sin guardar» y solo cambia al guardarlo.
 
+### Importar desde TypeScript
+
+Crea las propiedades a partir de una clase, una interfaz o un `type`. Se abre con **Importar TypeScript**, en el panel, o con
+**Editar > Importar desde TypeScript…** en el showcase. Al pegar el código se activan los selectores **Clase que se importa** y
+**Dónde se añade**, y sale un resumen de lo que se va a añadir.
+
+| En TypeScript | En el esquema |
+| --- | --- |
+| `string`, `number`, `boolean`, `Date` | Su tipo. `Date` es un `string` con formato `date-time` |
+| `campo?`, `campo: string \| null` o un valor inicial | No es requerido. El resto, sí |
+| Valor inicial (`cantidad = 1`) | Valor por defecto |
+| `T[]`, `Array<T>`, `Set<T>` | `array` |
+| `enum` o unión de valores (`'a' \| 'b'`) | Valores permitidos |
+| Unión de tipos (`string \| number`) | Campo de varios tipos |
+| `Record<string, number>` | `object` que solo admite valores de ese tipo |
+| `Partial`, `Required`, `Pick`, `Omit` y `extends` | Las propiedades que resultan |
+| Otra clase del texto | Una definición, y una referencia a ella |
+| Clase con el nombre de una definición que ya existe | Una referencia a esa definición |
+| Clase que no está en el texto | Un `object` provisional |
+| `any`, `unknown` o un tipo que no se puede traducir | Esquema a mano, que admite cualquier valor |
+| Comentario `/** … */` y `@deprecated` | Descripción y obsoleto |
+
+- **Objetos provisionales:** al seleccionar uno, un aviso dice qué clase falta y **Completar con TypeScript** abre el cuadro para
+  pegarla. Si hay varios del mismo tipo, se completan todos. En el esquema llevan un `$comment` hasta entonces, así que se
+  reconocen también al volver a abrir el fichero.
+- Lo privado, lo protegido, lo estático, los métodos, los `get` y las funciones no se importan.
+- Una propiedad que ya existe no se cambia. No hay ningún botón para deshacer la importación.
+- Si una clase hereda de otra que no está en el texto, se avisa de que faltan sus propiedades.
+- El lector es el compilador de TypeScript (3,3 MB, 0,7 MB comprimido). Va en un fichero aparte que se carga al abrir el cuadro.
+  La aplicación que use la librería necesita `typescript` instalado, y al compilar salen tres avisos de ese paquete
+  (`perf_hooks` y «Critical dependency») que no afectan al funcionamiento. Con `"allowedCommonJsDependencies": ["typescript"]` en
+  `angular.json` se evita otro más.
+
 ### Manual de ayuda
 
 Es un cuadro de diálogo con un índice y una sección para cada parte de la aplicación. Para ampliarlo:
@@ -553,10 +593,14 @@ Es un cuadro de diálogo con un índice y una sección para cada parte de la apl
 - El texto está en `projects/showcase/src/app/help-manual/help-sections.ts`. Cada sección tiene bloques, y un bloque puede llevar
   título, texto, pasos numerados, una imagen y una lista. Lo que va entre `**` sale en negrita.
 - Las imágenes van en `projects/showcase/src/assets/help/`, y en el bloque se pone el nombre del fichero y su pie.
+  Una captura de una pantalla Retina necesita además `width`, con la mitad de su ancho.
 
 ### Varios ficheros abiertos
 
 - Cada fichero nuevo o cargado se añade al selector, sin cerrar los que había. **Cargar JSON…** permite elegir varios a la vez.
+- En el selector, la **✕** de cada fichero lo cierra: lo quita de la lista y del `localStorage`, y no borra nada del ordenador. Si
+  tiene cambios sin guardar, se muestra y se pregunta antes. La lista sigue abierta para cerrar otros, y al cerrar el último
+  queda un esquema vacío.
 - Las definiciones de los demás ficheros abiertos se pueden elegir en una referencia. **Editar la definición** pasa a su
   fichero y la selecciona.
 - Los ficheros abiertos, con sus cambios sin guardar, se recuerdan en el `localStorage` y siguen ahí al volver a entrar. Si el
@@ -573,11 +617,13 @@ El JSON es el JSON Schema que se está editando.
 | Opción | Atajo | En la aplicación de escritorio | En el navegador |
 | --- | --- | --- | --- |
 | **Nuevo JSON** | Ctrl/⌘ + N | Añade un esquema vacío | Igual, sin atajo |
+| **Cargar ejemplo** | — | Abre el pedido de ejemplo como un fichero nuevo | Igual |
 | **Cargar JSON…** | Ctrl/⌘ + O | Elige uno o varios ficheros y los abre | Igual |
 | **Guardar** | Ctrl/⌘ + S | Escribe en el fichero abierto. Si es nuevo, pregunta dónde | Lo descarga |
 | **Guardar como…** | Ctrl/⌘ + Mayús + S | Pregunta dónde y sigue con ese fichero | Lo descarga |
-| **Cerrar fichero** | Ctrl/⌘ + Mayús + W | Lo quita del selector. No borra nada del ordenador | Igual, sin atajo |
+| **Cerrar fichero** | Ctrl/⌘ + Mayús + W | Cierra el que se está editando y lo quita del selector. No borra nada del ordenador | Igual, sin atajo |
 
+- Los atajos los recoge la propia página, también en la aplicación de escritorio, cuyo menú nativo ya solo tiene Edición, Ver y Ventana (y Salir en Windows y Linux).
 - Con cambios sin guardar, pregunta antes de cerrar el fichero. En la aplicación de escritorio se puede guardar, no guardar o cancelar.
 - Al cerrar la ventana no pregunta, porque los cambios se recuerdan.
 - No detecta si otro programa ha cambiado el fichero: al guardar, se queda lo del generador.
@@ -598,7 +644,14 @@ El mismo showcase, como aplicación de Electron. No necesita conexión ni servid
 Los ficheros quedan en `release/`. La primera vez se descarga Electron.
 
 No están firmados con un certificado, así que al abrirlos en otro ordenador Mac y Windows avisan de que el desarrollador no
-es de confianza. La aplicación usa el icono por defecto de Electron.
+es de confianza.
+
+El icono está en `electron/icons/`: `icon.icns` para Mac, `icon.ico` para Windows y `icon.png` para el Dock con
+`electron:start`. Se han sacado de los tres `.svg` de esa carpeta; `icon-small.svg` es la versión con menos trazos para 16, 24 y
+32 px. El de la web es `projects/showcase/src/assets/favicon.ico`.
+
+En Mac, `electron:start` abre una copia de Electron con el nombre y el icono de la aplicación, para que el Dock no ponga
+«Electron». La hace `scripts/electron-start.js` la primera vez y la guarda en `node_modules/.cache/electron-app`.
 
 ## Desarrollo
 
@@ -618,5 +671,5 @@ es de confianza. La aplicación usa el icono por defecto de Electron.
 | `projects/json-schema-generator/src/lib/utils/` | Conversión a JSON Schema y desde él, y operaciones sobre el árbol |
 | `projects/json-schema-generator/src/lib/models/` | Interfaces |
 | `projects/showcase/` | Aplicación de ejemplo |
-| `electron/` | Aplicación de escritorio: ventana y ficheros (`main.js`), menú (`menu.js`) y puente con la página (`preload.js`); el showcase compilado se copia en `electron/showcase` |
+| `electron/` | Aplicación de escritorio: ventana y ficheros (`main.js`), menú nativo mínimo (`menu.js`) y puente con la página (`preload.js`); el showcase compilado se copia en `electron/showcase` |
 | `electron-builder.json` | Configuración de los instaladores |
