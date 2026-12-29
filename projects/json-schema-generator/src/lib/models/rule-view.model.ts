@@ -73,6 +73,10 @@ export interface RuleView {
   groupRule: JsgGroupRule | null;
   /** Propiedad de la condición, si se ha elegido y existe. */
   conditionField: JsgField | undefined;
+  /** Comparaciones que admite la propiedad de la condición. */
+  operatorOptions: OperatorOption[];
+  /** La comparación necesita algún valor. */
+  needsValues: boolean;
   /** La comparación admite varios valores. */
   acceptsManyValues: boolean;
   /** Valor cuando solo se admite uno. Null si no hay: con undefined, el campo numérico borraría un «-» a medio escribir. */
@@ -91,10 +95,10 @@ export interface RuleView {
 export interface RuleScope {
   /** `id` del objeto, o null si es el esquema completo. */
   parentId: string | null;
-  /** Todas las propiedades del objeto. */
+  /** Propiedades del objeto. */
+  fields: JsgField[];
+  /** Las mismas, para los desplegables. */
   fieldOptions: FieldOption[];
-  /** Propiedades que se pueden usar en una condición. */
-  conditionOptions: FieldOption[];
   /** Reglas del objeto. */
   ruleViews: RuleView[];
 }

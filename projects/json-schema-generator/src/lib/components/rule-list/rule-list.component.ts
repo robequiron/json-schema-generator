@@ -5,7 +5,6 @@ import { map } from 'rxjs/operators';
 import { JsgField } from '../../models/field.model';
 import {
   FieldOption,
-  OperatorOption,
   RuleEffect,
   RuleEffectGroup,
   RuleKindOption,
@@ -18,13 +17,14 @@ import { acceptsChildProperties } from '../../utils/field-tree.utils';
 import {
   OPERATOR_LABELS,
   acceptsManyValues,
-  canBeCondition,
   createRule,
   describeOutcomes,
   describeRule,
   findRuleProblem,
+  getOperators,
   getPossibleValues,
   isGroupRule,
+  needsValues,
   parseValues,
   removeFieldFromEffects,
 } from '../../utils/rule.utils';
@@ -43,12 +43,6 @@ export class RuleListComponent {
     { label: 'Según el valor de otra propiedad', value: 'condition' },
     { label: 'Al menos una obligatoria (anyOf)', value: 'anyOf' },
     { label: 'Exactamente una obligatoria (oneOf)', value: 'oneOf' },
-  ];
-  readonly operatorOptions: OperatorOption[] = [
-    { label: OPERATOR_LABELS.is, value: 'is' },
-    { label: OPERATOR_LABELS.isNot, value: 'isNot' },
-    { label: OPERATOR_LABELS.isOneOf, value: 'isOneOf' },
-    { label: OPERATOR_LABELS.isNotOneOf, value: 'isNotOneOf' },
   ];
   readonly effectGroups: RuleEffectGroup[] = [
     {
@@ -90,9 +84,7 @@ export class RuleListComponent {
   }
 
   addRule(scope: RuleScope): void {
-    // Sin ninguna propiedad con valor simple no se puede poner una condición.
-    const kind = scope.conditionOptions.length > 0 ? 'condition' : 'anyOf';
-    const newRule = createRule(kind);
+    const newRule = createRule('condition');
     this.expandedRuleIds.add(newRule.id);
     this.saveRules(scope, [...this.getRules(scope), newRule]);
   }
@@ -151,13 +143,18 @@ export class RuleListComponent {
     this.updateRule(scope, rule.id, { [effect.key]: fieldIds });
   }
 
-  /** Al cambiar la propiedad de la condición, sus valores dejan de servir y no puede estar entre los efectos. */
+  /**
+   * Al cambiar la propiedad de la condición, sus valores dejan de servir y no puede estar entre los efectos. Si la
+   * nueva no admite la comparación que había, pasa a «tiene valor».
+   */
   changeConditionField(scope: RuleScope, rule: JsgConditionRule, fieldId: string): void {
-    this.updateRule(scope, rule.id, { ...removeFieldFromEffects(rule, fieldId), fieldId, values: [] });
+    const operators = getOperators(scope.fields.find((field) => field.id === fieldId));
+    const operator = operators.includes(rule.operator) ? rule.operator : 'hasValue';
+    this.updateRule(scope, rule.id, { ...removeFieldFromEffects(rule, fieldId), fieldId, operator, values: [] });
   }
 
   changeOperator(scope: RuleScope, rule: JsgConditionRule, operator: JsgRuleOperator): void {
-    const values = acceptsManyValues(operator) ? rule.values : rule.values.slice(0, 1);
+    const values = acceptsManyValues(operator) ? rule.values : rule.values.slice(0, needsValues(operator) ? 1 : 0);
     this.updateRule(scope, rule.id, { operator, values });
   }
 
@@ -194,7 +191,7 @@ function buildScope(parentId: string | null, fields: JsgField[], rules: JsgRule[
   return {
     parentId,
     fieldOptions: toFieldOptions(fields),
-    conditionOptions: toFieldOptions(fields.filter(canBeCondition)),
+    fields,
     ruleViews: rules.map((rule) => buildRuleView(rule, fields)),
   };
 }
@@ -209,6 +206,8 @@ function buildRuleView(rule: JsgRule, fields: JsgField[]): RuleView {
     conditionRule,
     groupRule: isGroupRule(rule) ? rule : null,
     conditionField,
+    operatorOptions: getOperators(conditionField).map((operator) => ({ label: OPERATOR_LABELS[operator], value: operator })),
+    needsValues: conditionRule !== null && needsValues(conditionRule.operator),
     acceptsManyValues: conditionRule !== null && acceptsManyValues(conditionRule.operator),
     singleValue: conditionRule?.values[0] ?? null,
     valueOptions: possibleValues?.map((value) => ({ label: String(value), value })) ?? null,

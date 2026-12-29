@@ -219,6 +219,45 @@ describe('reglas condicionales', () => {
     expect(schema.allOf?.[0].if?.required).toEqual(['tipo']);
   });
 
+  it('«tiene valor» solo mira si la propiedad está puesta, sea del tipo que sea, y se conserva al volver a cargar', () => {
+    const fields = [
+      createTestField('externo', { type: 'ref', reference: '#/$defs/recurso' }),
+      createTestField('varios', { type: 'oneOf', children: [createTestField('a'), createTestField('b', { type: 'integer' })] }),
+      createTestField('ruta'),
+    ];
+    const externalRule = createTestRule({
+      fieldId: 'id-externo',
+      operator: 'hasValue',
+      values: [],
+      requiredIds: ['id-varios', 'id-ruta'],
+    });
+    const missingRule = createTestRule({ fieldId: 'id-varios', operator: 'hasNoValue', values: [], forbiddenIds: ['id-ruta'] });
+    const rules = [externalRule, missingRule];
+    const schema = buildJsonSchema(fields, rules);
+    expect(schema.allOf).toEqual([
+      { if: { required: ['externo'] }, then: { required: ['varios', 'ruta'] } },
+      { if: { not: { required: ['varios'] } }, then: { properties: { ruta: false } } },
+    ]);
+    expect(describeRule(externalRule, fields)).toBe('Si externo tiene valor, obligatorias: varios, ruta');
+    expect(findRuleProblem({ ...externalRule, operator: 'is', values: ['x'] }, fields)?.isIncomplete).toBeFalse();
+
+    const validate = new Ajv2020({ strictTypes: false }).compile({ ...schema, $defs: { recurso: { type: 'string' } } });
+    expect([{}, { varios: 1 }, { externo: 'x', varios: 'a', ruta: 'b' }].every((data) => validate(data))).toBeTrue();
+    expect([{ externo: 'x' }, { externo: 'x', varios: 1 }, { ruta: 'b' }].some((data) => validate(data))).toBeFalse();
+
+    const parsed = parseJsonSchema(schema);
+    expect(parsed.rules.map((rule) => (rule as JsgConditionRule).operator)).toEqual(['hasValue', 'hasNoValue']);
+    expect('allOf' in parsed.rootKeywords).toBeFalse();
+    expect(buildJsonSchema(parsed.fields, parsed.rules)).toEqual(schema);
+  });
+
+  it('una condición que pide varias propiedades no es de las que se editan, y se conserva', () => {
+    const allOf = [{ if: { required: ['type', 'fhirpathCode'] }, then: { required: ['displayValue'] } }];
+    const { rules, rootKeywords } = parseJsonSchema({ ...buildJsonSchema(FILTER_FIELDS), allOf });
+    expect(rules).toEqual([]);
+    expect(rootKeywords['allOf']).toEqual(allOf);
+  });
+
   it('no genera las reglas incompletas o que han dejado de valer', () => {
     const effect = { requiredIds: ['id-displayValue'] };
     const incompleteRules = [

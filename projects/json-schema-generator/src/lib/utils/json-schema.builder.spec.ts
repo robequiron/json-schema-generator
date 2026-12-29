@@ -68,6 +68,25 @@ describe('buildJsonSchema', () => {
     }
   });
 
+  it('los valores de los elementos de un array son sugerencias o, si se cierra la lista, los únicos que valen', () => {
+    const list = createTestField({ name: 'abierta', type: 'array', itemType: 'string', itemValues: ['leer', 'crear'] });
+    const schema = buildJsonSchema([
+      list,
+      { ...list, name: 'cerrada', onlyItemValues: true },
+      { ...list, name: 'numeros', itemType: 'integer', itemValues: [1, 2], onlyItemValues: true },
+      { ...list, name: 'otroTipo', itemType: 'boolean' },
+    ]);
+    expect(schema.properties).toEqual({
+      abierta: { type: 'array', items: { type: 'string', examples: ['leer', 'crear'] } },
+      cerrada: { type: 'array', items: { type: 'string', enum: ['leer', 'crear'] } },
+      numeros: { type: 'array', items: { type: 'integer', enum: [1, 2] } },
+      otroTipo: { type: 'array', items: { type: 'boolean' } },
+    });
+    const validate = new Ajv2020().compile(schema);
+    expect(validate({ abierta: ['leer', 'borrar'], cerrada: ['crear'], numeros: [2] })).toBeTrue();
+    expect(validate({ cerrada: ['borrar'] })).toBeFalse();
+  });
+
   it('un array por posición genera prefixItems, y Ajv comprueba cada elemento con el suyo', () => {
     const positions = [createTestField({ name: 'ciudad' }), createTestField({ name: '', type: 'integer' })];
     const tuple = createTestField({ name: 'lugar', type: 'array', itemType: 'tuple', minItems: 1 });

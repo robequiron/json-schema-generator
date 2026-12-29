@@ -17,6 +17,8 @@ export const OPERATOR_LABELS: Record<JsgRuleOperator, string> = {
   isNot: 'no es',
   isOneOf: 'es uno de',
   isNotOneOf: 'no es uno de',
+  hasValue: 'tiene valor',
+  hasNoValue: 'no tiene valor',
 };
 
 /** Crea una regla vacía. */
@@ -40,9 +42,20 @@ export function isGroupRule(rule: JsgRule): rule is JsgGroupRule {
   return rule.kind === 'anyOf' || rule.kind === 'oneOf';
 }
 
-/** Una condición solo compara textos, números y booleanos. */
-export function canBeCondition(field: JsgField): boolean {
+/** Solo se comparan con un valor los textos, los números y los booleanos. De las demás, solo se mira si tienen valor. */
+export function canCompareValue(field: JsgField): boolean {
   return ['string', 'number', 'integer', 'boolean'].includes(field.type);
+}
+
+/** Indica si la condición compara con algún valor, o solo mira si la propiedad está puesta. */
+export function needsValues(operator: JsgRuleOperator): boolean {
+  return operator !== 'hasValue' && operator !== 'hasNoValue';
+}
+
+/** Comparaciones que admite una propiedad, o todas si aún no se ha elegido. */
+export function getOperators(field: JsgField | undefined): JsgRuleOperator[] {
+  const operators = Object.keys(OPERATOR_LABELS) as JsgRuleOperator[];
+  return field && !canCompareValue(field) ? operators.filter((operator) => !needsValues(operator)) : operators;
 }
 
 export function acceptsManyValues(operator: JsgRuleOperator): boolean {
@@ -87,8 +100,14 @@ function findConditionProblem(rule: JsgConditionRule, fields: JsgField[]): JsgRu
   if (!conditionField) {
     return { message: 'la propiedad de la condición ya no existe', isIncomplete: false };
   }
-  if (!canBeCondition(conditionField)) {
-    return { message: `«${conditionField.name}» ya no es un texto, un número ni un booleano`, isIncomplete: false };
+  if (!needsValues(rule.operator)) {
+    return findEffectProblem(rule, fields);
+  }
+  if (!canCompareValue(conditionField)) {
+    return {
+      message: `«${conditionField.name}» no es un texto, un número ni un booleano: elige «${OPERATOR_LABELS.hasValue}»`,
+      isIncomplete: false,
+    };
   }
   if (rule.values.length === 0) {
     return { message: 'falta el valor de la condición', isIncomplete: true };
@@ -202,7 +221,8 @@ export function describeRule(rule: JsgRule, fields: JsgField[]): string {
 function describeCondition(rule: JsgConditionRule, fields: JsgField[]): string {
   const conditionField = fields.find((field) => field.id === rule.fieldId);
   const conditionName = conditionField ? conditionField.name || '(sin nombre)' : '…';
-  return `Si ${conditionName} ${OPERATOR_LABELS[rule.operator]} ${rule.values.join(', ') || '…'}`;
+  const condition = `Si ${conditionName} ${OPERATOR_LABELS[rule.operator]}`;
+  return needsValues(rule.operator) ? `${condition} ${rule.values.join(', ') || '…'}` : condition;
 }
 
 /**

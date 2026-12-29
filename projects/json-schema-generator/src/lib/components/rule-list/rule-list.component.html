@@ -72,7 +72,7 @@
           <p-dropdown
             ariaLabel="Propiedad de la condición"
             placeholder="Propiedad"
-            [options]="scope.conditionOptions"
+            [options]="scope.fieldOptions"
             optionLabel="label"
             optionValue="value"
             appendTo="body"
@@ -82,7 +82,7 @@
           ></p-dropdown>
           <p-dropdown
             ariaLabel="Comparación"
-            [options]="operatorOptions"
+            [options]="view.operatorOptions"
             optionLabel="label"
             optionValue="value"
             appendTo="body"
@@ -92,7 +92,7 @@
           ></p-dropdown>
         </div>
 
-        <ng-container *ngIf="view.conditionField" [ngSwitch]="true">
+        <ng-container *ngIf="view.conditionField && view.needsValues" [ngSwitch]="true">
           <p-multiSelect
             *ngSwitchCase="view.valueOptions !== null && view.acceptsManyValues"
             ariaLabel="Valores"

@@ -16,7 +16,7 @@ import { buildJsonSchema, buildObjectLimits } from '../utils/json-schema.builder
 import { readObjectLimits } from '../utils/json-schema.parser';
 import { findPendingFields, getPendingType, removePendingMark } from '../utils/pending-type.utils';
 import { findDefinitionUsers } from '../utils/reference.utils';
-import { describeFieldRules, isGroupRule, removeFieldFromRules } from '../utils/rule.utils';
+import { describeFieldRules, isGroupRule, needsValues, removeFieldFromRules } from '../utils/rule.utils';
 import { keepApplicableValues } from '../utils/ui-property.utils';
 import {
   acceptsChildren,
@@ -218,7 +218,7 @@ export class SchemaStoreService {
     }
     const parentId = this.findAncestorIds(fieldId).pop();
     const rules = parentId === undefined ? this.rulesSubject.value : this.findField(parentId)?.rules ?? [];
-    return !rules.some((rule) => !isGroupRule(rule) && rule.fieldId === fieldId);
+    return !rules.some((rule) => !isGroupRule(rule) && rule.fieldId === fieldId && needsValues(rule.operator));
   }
 
   /** Nombre que tendría la definición de un campo si se convierte, o null si no se puede. */

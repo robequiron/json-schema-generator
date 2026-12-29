@@ -77,6 +77,10 @@ export interface JsgField {
   customSchema?: JsgSchema | boolean;
   /** Solo para array: tipo de cada elemento. */
   itemType?: JsgItemType;
+  /** Solo para array con elementos string, number o integer: los valores preconfigurados que se ofrecen para cada uno. */
+  itemValues?: (string | number)[];
+  /** Los elementos solo pueden ser uno de `itemValues` (`enum`). Si falta, son sugerencias (`examples`) y vale cualquiera. */
+  onlyItemValues?: boolean;
   /** Solo para array con elementos custom: su esquema, escrito a mano. Si falta, vale cualquier elemento. */
   customItems?: JsgSchema | boolean;
   /** Solo para array. */

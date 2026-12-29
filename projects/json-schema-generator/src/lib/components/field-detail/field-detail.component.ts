@@ -10,7 +10,7 @@ import { SchemaStoreService } from '../../services/schema-store.service';
 import { STANDARD_FORMATS, addMissingFormat } from '../../utils/format.utils';
 import { acceptsChildren, hasOptions, hasSimilarOptions } from '../../utils/field-tree.utils';
 import { formatValue, parseCustomSchema, parseValue } from '../../utils/field-value.utils';
-import { buildObjectLimits } from '../../utils/json-schema.builder';
+import { acceptsItemValues, buildObjectLimits } from '../../utils/json-schema.builder';
 import { readObjectLimits } from '../../utils/json-schema.parser';
 import { EXTRA_VALUES_OPTIONS, createLimitsForm, fromLimitsValue, toLimitsValue } from '../../utils/object-limits.utils';
 import { getPendingType } from '../../utils/pending-type.utils';
@@ -130,6 +130,9 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     limits: createLimitsForm(),
     itemType: new FormControl<JsgItemType>('string', { nonNullable: true }),
     enumValues: new FormControl<string[]>([], { nonNullable: true }),
+    /** Valores preconfigurados de los elementos de un array. */
+    itemValues: new FormControl<string[]>([], { nonNullable: true }),
+    acceptsNewItems: new FormControl(true, { nonNullable: true }),
   });
 
   // 4. Variables privadas
@@ -184,6 +187,11 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   /** Cada elemento de su array es de una forma, según su posición. */
   get hasPositions(): boolean {
     return this.selectedType === 'array' && this.fieldForm.controls.itemType.value === 'tuple';
+  }
+
+  /** A los elementos de su array se les pueden poner valores preconfigurados. */
+  get hasItemValues(): boolean {
+    return this.selectedType === 'array' && acceptsItemValues(this.fieldForm.controls.itemType.value);
   }
 
   /** Texto del botón que añade un hijo. */
@@ -358,8 +366,11 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     this.subscriptions.add(
       this.fieldForm.valueChanges.subscribe(() => {
         this.clearValuesOfOldType();
-        this.discardInvalidNumbers(this.fieldForm.controls.enumValues);
-        this.discardInvalidNumbers(this.fieldForm.controls.exampleTexts);
+        this.discardInvalidNumbers(this.fieldForm.controls.enumValues, this.selectedType);
+        this.discardInvalidNumbers(this.fieldForm.controls.exampleTexts, this.selectedType);
+        if (this.hasItemValues) {
+          this.discardInvalidNumbers(this.fieldForm.controls.itemValues, this.fieldForm.controls.itemType.value as JsgFieldType);
+        }
         if (this.selectedField) {
           this.schemaStore.updateField(this.selectedField.id, this.toFieldChanges());
         }
@@ -409,11 +420,11 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   }
 
   /** En un número, quita de la lista lo que no lo es, para que se vea lo mismo que sale en el esquema. */
-  private discardInvalidNumbers(listControl: FormControl<string[]>): void {
-    if (!this.isNumeric) {
+  private discardInvalidNumbers(listControl: FormControl<string[]>, type: JsgFieldType): void {
+    if (type !== 'number' && type !== 'integer') {
       return;
     }
-    const validTexts = parseValues(listControl.value, { type: this.selectedType }).map(String);
+    const validTexts = parseValues(listControl.value, { type }).map(String);
     if (validTexts.join('\n') !== listControl.value.join('\n')) {
       listControl.setValue(validTexts, { emitEvent: false });
     }
@@ -499,6 +510,8 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       limits: toLimitsValue(field),
       itemType: field.itemType ?? 'string',
       enumValues: (field.enumValues ?? []).map(String),
+      itemValues: (field.itemValues ?? []).map(String),
+      acceptsNewItems: !field.onlyItemValues,
     };
   }
 
@@ -537,6 +550,11 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
         this.acceptsEnum && formValue.enumValues.length > 0
           ? parseValues(formValue.enumValues, { type: formValue.type })
           : undefined,
+      itemValues:
+        this.hasItemValues && formValue.itemValues.length > 0
+          ? parseValues(formValue.itemValues, { type: formValue.itemType as JsgFieldType })
+          : undefined,
+      onlyItemValues: (this.hasItemValues && formValue.itemValues.length > 0 && !formValue.acceptsNewItems) || undefined,
     };
   }
 }

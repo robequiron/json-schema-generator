@@ -1,12 +1,12 @@
 import { JsgDocument } from '../models/document.model';
 import { JsgExtraProperties, JsgField, JsgFieldType, JsgItemType, JsgPropertyNames } from '../models/field.model';
 import { ObjectLimits } from '../models/object-limits.model';
-import { ParsedObject } from '../models/parsed-object.model';
-import { JsgRule, JsgRuleOperator, JsgValue } from '../models/rule.model';
+import { ParsedComparison, ParsedObject } from '../models/parsed-object.model';
+import { JsgRule, JsgValue } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { JsgUiValues } from '../models/ui-property.model';
 import { createId } from './id.utils';
-import { buildFieldSchema, buildJsonSchema, buildObjectLimits, buildOptionSchema } from './json-schema.builder';
+import { acceptsItemValues, buildFieldSchema, buildJsonSchema, buildObjectLimits, buildOptionSchema } from './json-schema.builder';
 import { parseReference } from './reference.utils';
 import { isSameSchema, keepOriginalStyle } from './schema-compare.utils';
 
@@ -275,7 +275,7 @@ function readItems(items: unknown, definitions: JsgField[]): Partial<JsgField> {
         ? parseReference(items['$ref'] as string, definitions)
         : itemType === 'oneOf'
         ? { children: readOptions(items, definitions) }
-        : {};
+        : readItemValues(items, itemType);
     const probe: JsgField = { id: '', name: '', type: 'array', required: false, description: '', children: [], itemType, ...itemContent };
     const builtItems = ((buildFieldSchema(probe, definitions) as JsgSchema).items ?? {}) as JsgSchema;
     const itemKeywords = { ...pickMissing(items, builtItems), ...itemContent.itemKeywords };
@@ -285,6 +285,16 @@ function readItems(items: unknown, definitions: JsgField[]): Partial<JsgField> {
     }
   }
   return { itemType: 'custom', customItems: items as JsgSchema | boolean | undefined };
+}
+
+/** Valores preconfigurados de los elementos: los únicos permitidos (`enum`) o, si no hay, las sugerencias (`examples`). */
+function readItemValues(items: JsgKeywords, itemType: JsgItemType): Partial<JsgField> {
+  if (!acceptsItemValues(itemType)) {
+    return {};
+  }
+  const onlyItemValues = items['enum'] !== undefined || undefined;
+  const itemValues = readEnum(onlyItemValues ? items['enum'] : items['examples'], itemType as JsgFieldType);
+  return itemValues?.length ? { itemValues, onlyItemValues } : {};
 }
 
 /** Lee los límites de un objeto o de la raíz. Lo que no se puede poner en el panel se queda en undefined. */
@@ -362,26 +372,40 @@ function parseRule(schema: unknown, fields: JsgField[]): JsgRule | null {
   const condition = isKeywords(schema['if']) ? schema['if'] : {};
   const isNegated = isKeywords(condition['not']);
   const positiveCondition = (isNegated ? condition['not'] : condition) as JsgKeywords;
-  const [conditionEntry] = Object.entries(isKeywords(positiveCondition['properties']) ? positiveCondition['properties'] : {});
-  if (!conditionEntry || !isKeywords(conditionEntry[1])) {
+  const comparisonFound = parseComparison(positiveCondition, isNegated);
+  if (!comparisonFound) {
     return null;
   }
-  const [conditionName, comparison] = conditionEntry as [string, JsgKeywords];
-  const hasManyValues = Array.isArray(comparison['enum']);
-  const operator: JsgRuleOperator = hasManyValues ? (isNegated ? 'isNotOneOf' : 'isOneOf') : isNegated ? 'isNot' : 'is';
   const effect = isKeywords(schema['then']) ? schema['then'] : {};
   const otherwise = isKeywords(schema['else']) ? schema['else'] : {};
   return {
     id: createId(),
-    fieldId: findIds([conditionName])[0] ?? null,
-    operator,
-    values: (hasManyValues ? comparison['enum'] : [comparison['const']]) as JsgValue[],
+    fieldId: findIds([comparisonFound.name])[0] ?? null,
+    operator: comparisonFound.operator,
+    values: comparisonFound.values,
     requiredIds: findIds(readList(effect['required'])),
     forbiddenIds: findIds(Object.keys(isKeywords(effect['properties']) ? effect['properties'] : {})),
     elseRequiredIds: findIds(readList(otherwise['required'])),
     onlyAllowedIds: findIds(Object.keys(isKeywords(otherwise['properties']) ? otherwise['properties'] : {})),
     comment,
   };
+}
+
+/** Lee qué propiedad comprueba una condición y cómo: con unos valores, o solo si está puesta (`required`). */
+function parseComparison(condition: JsgKeywords, isNegated: boolean): ParsedComparison | null {
+  if (condition['properties'] === undefined) {
+    const [name] = readList(condition['required']);
+    return typeof name === 'string' ? { name, operator: isNegated ? 'hasNoValue' : 'hasValue', values: [] } : null;
+  }
+  const [entry] = Object.entries(isKeywords(condition['properties']) ? condition['properties'] : {});
+  if (!entry || !isKeywords(entry[1])) {
+    return null;
+  }
+  const [name, comparison] = entry as [string, JsgKeywords];
+  const manyValues = comparison['enum'];
+  return Array.isArray(manyValues)
+    ? { name, operator: isNegated ? 'isNotOneOf' : 'isOneOf', values: manyValues }
+    : { name, operator: isNegated ? 'isNot' : 'is', values: [comparison['const'] as JsgValue] };
 }
 
 function readList(list: unknown): unknown[] {

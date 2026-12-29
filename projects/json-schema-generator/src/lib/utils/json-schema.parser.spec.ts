@@ -72,6 +72,25 @@ describe('parseJsonSchema', () => {
     expect(Object.keys(rootKeywords)).toEqual(['$schema']);
   });
 
+  it('lee los valores de los elementos de un array, y conserva los que no se pueden editar', () => {
+    const { fields } = expectSameText({
+      type: 'object',
+      properties: {
+        abierta: { type: 'array', items: { examples: ['leer'], type: 'string', minLength: 2 } },
+        cerrada: { type: 'array', items: { type: 'integer', enum: [1, 2], examples: [1] } },
+        mezclada: { type: 'array', items: { type: 'string', enum: ['a', null] } },
+        vacia: { type: 'array', items: { type: 'string', examples: [] } },
+      },
+    });
+    const values = fields.map(({ itemValues, onlyItemValues, itemKeywords }) => ({ itemValues, onlyItemValues, itemKeywords }));
+    expect(values).toEqual([
+      { itemValues: ['leer'], onlyItemValues: undefined, itemKeywords: { minLength: 2 } },
+      { itemValues: [1, 2], onlyItemValues: true, itemKeywords: { examples: [1] } },
+      { itemValues: undefined, onlyItemValues: undefined, itemKeywords: { enum: ['a', null] } },
+      { itemValues: undefined, onlyItemValues: undefined, itemKeywords: { examples: [] } },
+    ]);
+  });
+
   it('conserva lo que el editor no conoce', () => {
     const { fields, rules, rootKeywords, definitions } = expectSameText({
       $schema: 'http://json-schema.org/draft-07/schema#',

@@ -112,6 +112,27 @@
   </label>
   <p class="error" *ngIf="selectedType === 'custom' && customProblem as problem">{{ problem }}</p>
 
+  <ng-container *ngIf="hasItemValues">
+    <div class="field">
+      <label [attr.for]="idPrefix + 'itemValues'">Valores preconfigurados de los elementos</label>
+      <p-chips
+        formControlName="itemValues"
+        [inputId]="idPrefix + 'itemValues'"
+        [addOnBlur]="true"
+        [allowDuplicate]="false"
+        placeholder="Escribe un valor y pulsa Enter"
+      ></p-chips>
+    </div>
+    <ng-container *ngIf="fieldForm.controls.itemValues.value.length > 0">
+      <p-checkbox formControlName="acceptsNewItems" [binary]="true" label="Admitir también valores nuevos"></p-checkbox>
+      <p class="hint">
+        {{ fieldForm.controls.acceptsNewItems.value
+          ? 'Son sugerencias (examples): también se puede escribir otro valor.'
+          : 'Solo valen estos (enum): cualquier otro da error.' }}
+      </p>
+    </ng-container>
+  </ng-container>
+
   <label class="field" *ngIf="selectedType === 'array' && fieldForm.controls.itemType.value === 'custom'">
     <span>Esquema de cada elemento (JSON)</span>
     <textarea
@@ -330,6 +351,9 @@
     También tiene <strong>{{ otherKeywordNames }}</strong>. No se edita aquí, pero se conserva en el esquema.
   </p>
 
+  <p class="hint" *ngIf="definitionUsers.length">
+    No se puede eliminar mientras la usen: {{ definitionUsers.join(', ') }}. Elige antes otra definición en esos campos.
+  </p>
   <div class="buttons">
     <button type="button" class="add-child" *ngIf="canAddChild" (click)="addChild()">
       <i class="pi pi-plus" aria-hidden="true"></i> {{ addChildLabel }}
@@ -338,7 +362,6 @@
       type="button"
       class="remove"
       [disabled]="definitionUsers.length > 0"
-      [title]="definitionUsers.length ? 'No se puede eliminar mientras la usen otros campos' : ''"
       (click)="removeField()"
     >
       <i class="pi pi-trash" aria-hidden="true"></i> Eliminar

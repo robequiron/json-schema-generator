@@ -1,6 +1,14 @@
 import { JsgField } from './field.model';
-import { JsgRule } from './rule.model';
+import { JsgRule, JsgRuleOperator, JsgValue } from './rule.model';
 import { JsgKeywords } from './schema.model';
+
+/** Lo que se lee de la condición de una regla. */
+export interface ParsedComparison {
+  /** Nombre de la propiedad que se comprueba. */
+  name: string;
+  operator: JsgRuleOperator;
+  values: JsgValue[];
+}
 
 /** Lo que se lee de un esquema de tipo objeto. */
 export interface ParsedObject {

@@ -211,6 +211,7 @@ Edita la propiedad seleccionada. Los cambios se aplican al escribir, sin botón 
 | Mínimo | `number`, `integer` | `minimum` |
 | Máximo | `number`, `integer` | `maximum` |
 | Tipo de elemento | `array` | `type` de `items`: `string`, `number`, `integer`, `boolean` u `object`. Con **varios tipos**, `items.oneOf` ([explicación](#elementos-de-varios-tipos)). Con **referencia**, una definición. Con **otro (JSON)**, `items` se escribe a mano. Con **según la posición**, `prefixItems` ([explicación](#elementos-según-la-posición-prefixitems)) |
+| Valores preconfigurados de los elementos | `array` de `string`, `number` o `integer` | Los que se ofrecen para cada elemento. Con **Admitir también valores nuevos** son sugerencias: `examples` de `items`. Sin marcarlo, solo valen esos: `enum` de `items` |
 | Más elementos | `array` según la posición | `items`: los elementos que van después de los definidos. Se admite cualquiera (no sale), ninguno (`false`) o solo los de un tipo (`{ "type": … }`) |
 | Mínimo y máximo de elementos | `array` | `minItems` y `maxItems` |
 | Sin elementos repetidos | `array` | `uniqueItems` |
@@ -433,6 +434,7 @@ cuando no se cumple la condición. Se pueden usar varios efectos en la misma reg
 | Parte | Qué se elige | En el esquema |
 | --- | --- | --- |
 | Si | Una propiedad `string`, `number`, `integer` o `boolean`, y si **es**, **no es**, **es uno de** o **no es uno de** los valores | `if`, con `const` o `enum`; dentro de `not` si se niega |
+| Si, sin comparar | Una propiedad de cualquier tipo, también una referencia o de varios tipos, y si **tiene valor** o **no tiene valor** | `if` con `required`; dentro de `not` si se niega |
 | Si se cumple: **Obligatorias** | Propiedades que hay que poner | `required` dentro de `then` |
 | Si se cumple: **Prohibidas** | Propiedades que no se pueden poner | `false` en `properties`, dentro de `then` |
 | Si no se cumple: **Obligatorias** | Propiedades que hay que poner | `required` dentro de `else` |
@@ -458,6 +460,9 @@ Por ejemplo, «si `entrega` es `DOMICILIO`, `direccion` es obligatoria» genera:
 - Una propiedad puede estar en los dos casos: por ejemplo, prohibida si se cumple y obligatoria si no. Lo que no puede es ser
   obligatoria y prohibida en el mismo caso, ni estar prohibida en los dos.
 - Si la propiedad de la condición tiene valores permitidos o es `boolean`, el valor se elige de una lista. Si no, se escribe.
+- **tiene valor** significa que la propiedad está en el JSON, aunque sea un texto vacío. Con una propiedad que no es un texto, un
+  número ni un `boolean` es lo único que se puede elegir. Por ejemplo, «si `externo` tiene valor, `ruta` es obligatoria» genera
+  `"if": { "required": ["externo"] }, "then": { "required": ["ruta"] }`.
 - Cuando falta la propiedad de la condición, **es** y **es uno de** no se cumplen; **no es** y **no es uno de**, sí.
 - Al renombrar una propiedad, sus reglas usan el nombre nuevo.
 - Al eliminar una propiedad se quita de los efectos de las reglas, y se borran las que se quedan sin ninguno. Si era la de

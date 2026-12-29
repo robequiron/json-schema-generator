@@ -1,11 +1,11 @@
-import { JsgExtraProperties, JsgField } from '../models/field.model';
+import { JsgExtraProperties, JsgField, JsgItemType } from '../models/field.model';
 import { ObjectLimits } from '../models/object-limits.model';
 import { JsgConditionRule, JsgGroupRule, JsgRule } from '../models/rule.model';
 import { JsgKeywords, JsgSchema } from '../models/schema.model';
 import { JsgUiValues } from '../models/ui-property.model';
 import { isValidCount } from './field-value.utils';
 import { getReference } from './reference.utils';
-import { acceptsManyValues, findRuleProblem, isGroupRule } from './rule.utils';
+import { acceptsManyValues, findRuleProblem, isGroupRule, needsValues } from './rule.utils';
 
 const JSON_SCHEMA_DRAFT_2020_12 = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -126,10 +126,12 @@ function buildConditionSchema(rule: JsgConditionRule, fields: JsgField[]): JsgSc
 
   // Sin `required`, la condición se daría por cumplida cuando falta la propiedad.
   const condition: JsgSchema = {
-    properties: { [conditionName]: acceptsManyValues(rule.operator) ? { enum: rule.values } : { const: rule.values[0] } },
+    ...(needsValues(rule.operator) && {
+      properties: { [conditionName]: acceptsManyValues(rule.operator) ? { enum: rule.values } : { const: rule.values[0] } },
+    }),
     required: [conditionName],
   };
-  const isNegated = rule.operator === 'isNot' || rule.operator === 'isNotOneOf';
+  const isNegated = ['isNot', 'isNotOneOf', 'hasNoValue'].includes(rule.operator);
 
   return {
     ...buildComment(rule),
@@ -225,6 +227,11 @@ function buildExtraSchema(extraValues: JsgExtraProperties): JsgSchema | boolean 
   return extraValues === 'none' ? false : { type: extraValues };
 }
 
+/** Indica si a los elementos de un array de ese tipo se les pueden poner valores preconfigurados. */
+export function acceptsItemValues(itemType: JsgItemType | undefined): boolean {
+  return itemType === 'string' || itemType === 'number' || itemType === 'integer';
+}
+
 function buildItemSchema(field: JsgField, definitions: JsgField[]): JsgSchema | boolean | undefined {
   if (field.itemType === 'custom') {
     return field.customItems;
@@ -241,6 +248,9 @@ function buildItemSchema(field: JsgField, definitions: JsgField[]): JsgSchema | 
     Object.assign(itemSchema, buildObjectLimits(field));
   }
   applyKeywords(itemSchema, field.itemKeywords);
+  if (acceptsItemValues(field.itemType) && field.itemValues?.length) {
+    itemSchema[field.onlyItemValues ? 'enum' : 'examples'] = field.itemValues;
+  }
   return itemSchema;
 }
 

@@ -404,6 +404,42 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'lista-valores',
+    title: 'Lista con valores preconfigurados',
+    blocks: [
+      {
+        text:
+          'Sirve para una lista de textos o de números en la que quieres ofrecer valores ya preparados, como los permisos ' +
+          'de un usuario. Así no hay que escribirlos a mano.',
+      },
+      {
+        steps: [
+          'Selecciona la lista en el mapa. Su **Tipo** es **array** y su **Tipo de elemento**, **string**, **number** o **integer**.',
+          'En **Valores preconfigurados de los elementos**, escribe cada valor y pulsa **Enter**.',
+          'Decide si se admiten también valores nuevos.',
+        ],
+        image: { file: 'lista-valores.png', caption: 'Tres permisos preparados. También se podrá escribir otro.', width: 358 },
+      },
+      {
+        heading: 'Admitir también valores nuevos',
+        notes: [
+          '**Marcado:** los valores son sugerencias y se puede escribir cualquier otro. En el esquema salen como **examples**.',
+          '**Sin marcar:** solo valen los de la lista y cualquier otro da error. En el esquema salen como **enum**.',
+        ],
+      },
+      {
+        heading: 'Cómo queda en Widget Generator',
+        text: 'La lista sale como un campo más del formulario. Al escribir, se filtran los valores.',
+        steps: [
+          'Abre el desplegable y elige un valor, o empieza a escribirlo.',
+          'Si es nuevo, elige **Añadir «…»** o pulsa **Enter**.',
+          'Para quitar un valor, pulsa su **✕**.',
+        ],
+        image: { file: 'lista-valores-resultado.png', caption: 'Un permiso elegido y otro nuevo a punto de añadirse.', width: 460 },
+      },
+    ],
+  },
+  {
     id: 'lista-varios-tipos',
     title: 'Lista con elementos de varios tipos',
     blocks: [
@@ -594,7 +630,8 @@ export const HELP_SECTIONS: HelpSection[] = [
           'Los idiomas aparecen al escribir la clave. Si a uno le falta el texto, sale un aviso.',
           'Dos campos con la misma clave comparten los textos.',
           'Si cambias la clave, los textos de la anterior no se borran ni se copian a la nueva.',
-          'Si sale «No hay idiomas definidos», revisa la **Ruta de las traducciones**.',
+          'Si sale «No hay idiomas definidos», mira que el objeto de las traducciones tenga dentro un **object** por idioma. ' +
+            'Si los tiene, revisa la **Ruta de las traducciones**.',
         ],
       },
     ],
@@ -607,7 +644,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       {
         heading: 'Tipos de regla',
         notes: [
-          '**Según el valor de otra propiedad:** si una propiedad tiene cierto valor, otras son obligatorias ' +
+          '**Según el valor de otra propiedad:** si una propiedad tiene cierto valor, o simplemente está puesta, otras son obligatorias ' +
             'o están prohibidas. También se dice qué pasa si no lo tiene.',
           '**Al menos una obligatoria:** hay que poner como mínimo una de varias.',
           '**Exactamente una obligatoria:** hay que poner una de varias, y solo una.',
@@ -656,6 +693,23 @@ export const HELP_SECTIONS: HelpSection[] = [
             'en **Obligatorias**, dentro de **si se cumple**.',
           'También se considera que no se cumple si falta **type**. Si la comparación es **no es** o **no es uno de**, es al revés.',
           'Una propiedad no puede ser obligatoria y prohibida en el mismo caso.',
+        ],
+      },
+      {
+        heading: 'Exigir propiedades si otra tiene valor',
+        text:
+          'Sirve cuando da igual cuál sea el valor. En este ejemplo, si **resourceExternal** tiene valor, hay que poner también ' +
+          '**fhirpathExternal** y **fhirpathIdExternal**.',
+        steps: [
+          'Selecciona el objeto que tiene las propiedades y pulsa **Añadir regla**.',
+          'En **Si**, elige **resourceExternal** y **tiene valor**.',
+          'En **Obligatorias**, dentro de **si se cumple**, elige las otras dos.',
+        ],
+        image: { file: 'regla-tiene-valor.png', caption: 'La tabla dice que las dos son obligatorias si se cumple.', width: 353 },
+        notes: [
+          'Vale para una propiedad de cualquier tipo, también una referencia o una de varios tipos. En esas solo se puede ' +
+            'elegir **tiene valor** o **no tiene valor**.',
+          'Para que no se puedan poner sin **resourceExternal**, elígelas también en **Prohibidas**, dentro de **Si no se cumple**.',
         ],
       },
       {

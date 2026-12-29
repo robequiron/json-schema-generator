@@ -1,8 +1,11 @@
 /** Valor de un texto, un número o un booleano. */
 export type JsgValue = string | number | boolean;
 
-/** Cómo se compara la propiedad de la condición con los valores de la regla. */
-export type JsgRuleOperator = 'is' | 'isNot' | 'isOneOf' | 'isNotOneOf';
+/**
+ * Cómo se comprueba la propiedad de la condición: comparándola con los valores de la regla, o solo si está puesta
+ * (`hasValue`) o no (`hasNoValue`), sea del tipo que sea.
+ */
+export type JsgRuleOperator = 'is' | 'isNot' | 'isOneOf' | 'isNotOneOf' | 'hasValue' | 'hasNoValue';
 
 /** Regla entre las propiedades de un objeto. */
 export type JsgRule = JsgConditionRule | JsgGroupRule;
@@ -26,7 +29,7 @@ export interface JsgConditionRule {
   fieldId: string | null;
   /** Comparación. */
   operator: JsgRuleOperator;
-  /** Valores con los que se compara: uno con `is` e `isNot`, y uno o más con los demás. */
+  /** Valores con los que se compara: uno con `is` e `isNot`, uno o más con `isOneOf` e `isNotOneOf`, y ninguno con los demás. */
   values: JsgValue[];
   /** `id` de las propiedades que son obligatorias si se cumple la condición. */
   requiredIds: string[];
