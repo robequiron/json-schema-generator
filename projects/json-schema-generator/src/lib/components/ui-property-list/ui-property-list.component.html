@@ -27,15 +27,31 @@
         (ngModelChange)="changeValue(view, $event)"
       ></p-checkbox>
 
-      <input
-        *ngSwitchCase="'text'"
-        pInputText
-        type="text"
-        [id]="idPrefix + index"
-        [placeholder]="view.property.placeholder || ''"
-        [ngModel]="view.value"
-        (ngModelChange)="changeValue(view, $event)"
-      >
+      <ng-container *ngSwitchCase="'text'">
+        <input
+          *ngIf="!view.suggestions"
+          pInputText
+          type="text"
+          [id]="idPrefix + index"
+          [placeholder]="view.property.placeholder || ''"
+          [ngModel]="view.value"
+          (ngModelChange)="changeValue(view, $event)"
+        >
+        <p-dropdown
+          *ngIf="view.suggestions as suggestions"
+          [inputId]="idPrefix + index"
+          [options]="suggestions"
+          optionLabel="label"
+          optionValue="value"
+          [editable]="true"
+          [showClear]="true"
+          [placeholder]="view.property.placeholder || ''"
+          appendTo="body"
+          panelStyleClass="jsg-dropdown-panel"
+          [ngModel]="view.value"
+          (ngModelChange)="changeValue(view, $event)"
+        ></p-dropdown>
+      </ng-container>
       <textarea
         *ngSwitchCase="'textarea'"
         pInputTextarea

@@ -1,5 +1,5 @@
 import { JsgFieldType } from './field.model';
-import { JsgUiProperty, JsgUiValues } from './ui-property.model';
+import { JsgUiOption, JsgUiProperty, JsgUiValues } from './ui-property.model';
 
 /** Campo, o raíz del esquema, cuyas propiedades de `x-ui` se editan. */
 export interface UiTarget {
@@ -21,4 +21,6 @@ export interface UiPropertyView {
   property: JsgUiProperty;
   /** Valor para el control. Null si no tiene. */
   value: unknown;
+  /** Valores que se ofrecen en un `text` con `suggestionsFrom`. Null en los demás. */
+  suggestions: JsgUiOption[] | null;
 }

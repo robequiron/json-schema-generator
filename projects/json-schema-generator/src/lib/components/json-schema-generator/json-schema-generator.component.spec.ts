@@ -753,6 +753,72 @@ describe('JsonSchemaGeneratorComponent', () => {
       expect(getLastUi()).toBeUndefined();
     });
 
+    describe('con valores que se ofrecen (suggestionsFrom)', () => {
+      const createUiField = (name: string, changes: Partial<JsgField> = {}): JsgField => ({
+        ...{ id: name, name, type: 'string', required: false, description: '', children: [] },
+        ...changes,
+      });
+      const getSuggestions = (): string[] =>
+        fixture.debugElement.query(By.css('jsg-ui-property-list p-dropdown')).componentInstance.options.map(
+          ({ label }: { label: string }) => label,
+        );
+
+      beforeEach(() => {
+        fixture.componentRef.setInput('uiProperties', [{ name: 'group', control: 'text', suggestionsFrom: 'groups' }]);
+        fixture.componentRef.setInput('ui', { groups: { Estilo: {}, Deprecadas: { collapsed: true } } });
+        setFields([
+          createUiField('nombre'),
+          createUiField('color', { ui: { group: 'Aspecto' } }),
+          createUiField('caja', {
+            type: 'object',
+            ui: { groups: { Tamaño: {} } },
+            children: [createUiField('ancho'), createUiField('alto', { ui: { group: 'Tamaño' } })],
+          }),
+          createUiField('mezcla', {
+            type: 'allOf',
+            children: [
+              createUiField('parte1', { type: 'object', ui: { groups: { Uno: {} } }, children: [createUiField('dato')] }),
+              createUiField('parte2', { type: 'ref', definitionId: 'comun' }),
+            ],
+          }),
+        ]);
+        fixture.componentRef.setInput('definitions', [
+          createUiField('comun', { type: 'object', children: [createUiField('otro', { ui: { group: 'Dos' } })] }),
+        ]);
+        fixture.detectChanges();
+      });
+
+      it('ofrece las del objeto que contiene el campo y las que usan los demás', () => {
+        clickNode('nombre');
+        expect(getSuggestions()).toEqual(['Estilo', 'Deprecadas', 'Aspecto']);
+        clickNode('color');
+        expect(getSuggestions()).toEqual(['Estilo', 'Deprecadas']);
+        clickNode('ancho');
+        expect(getSuggestions()).toEqual(['Tamaño']);
+        clickNode('dato');
+        expect(getSuggestions()).toEqual(['Uno', 'Dos']);
+        clickNode('comun');
+        expect(getSuggestions()).toEqual([]);
+      });
+
+      it('se puede elegir una, escribir otra o quitarla', () => {
+        clickNode('nombre');
+        const dropdown = fixture.debugElement.query(By.css('jsg-ui-property-list p-dropdown')).componentInstance;
+        dropdown.onFilterInputChange({ target: { value: 'dep' } });
+        expect(dropdown.optionsToDisplay.length).toBe(1);
+        dropdown.selectItem(new Event('click'), dropdown.optionsToDisplay[0]);
+        fixture.detectChanges();
+        expect(getLastUi()).toEqual({ group: 'Deprecadas' });
+        typeInto('input.p-dropdown-label', 'Nueva');
+        expect(getLastUi()).toEqual({ group: 'Nueva' });
+        clickNode('color');
+        expect(getSuggestions()).toEqual(['Estilo', 'Deprecadas', 'Nueva']);
+        clickNode('nombre');
+        typeInto('input.p-dropdown-label', '');
+        expect(getLastUi()).toBeUndefined();
+      });
+    });
+
     it('sin configurar ninguna, no sale la sección', () => {
       fixture.componentRef.setInput('uiProperties', null);
       fixture.detectChanges();

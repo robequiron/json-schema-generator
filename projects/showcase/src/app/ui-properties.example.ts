@@ -22,7 +22,14 @@ export const EXAMPLE_UI_PROPERTIES: JsgUiProperty[] = [
   },
   { name: 'tooltip', control: 'textarea', label: 'Aviso' },
   { name: 'order', control: 'number', label: 'Orden', help: 'Los campos con un número menor salen antes.' },
-  { name: 'group', control: 'text', label: 'Sección', placeholder: 'Estilo', help: 'Sección del formulario en la que sale.' },
+  {
+    name: 'group',
+    control: 'text',
+    label: 'Sección',
+    placeholder: 'Estilo',
+    help: 'Sección del formulario en la que sale. Elige una o escribe otra.',
+    suggestionsFrom: 'groups',
+  },
   { name: 'hidden', control: 'boolean', label: 'Oculto en el formulario' },
   {
     name: 'virtual',
@@ -83,6 +90,7 @@ export const EXAMPLE_UI_PROPERTIES: JsgUiProperty[] = [
     control: 'json',
     label: 'Secciones del formulario',
     placeholder: '{ "Estilo": { "collapsed": true } }',
+    help: 'Se ofrecen en la Sección de los campos de este objeto. Con collapsed, la sección empieza plegada.',
     fieldTypes: ['object'],
   },
   {

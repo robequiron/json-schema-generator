@@ -113,7 +113,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         text:
-          'Si un nodo es rojo y su nombre está tachado, está marcado como **Obsoleto**. Si es rojo sin tachar, tiene un ' +
+          'Si un nodo es rojo y su nombre está tachado, está marcado como **Obsoleto** (se explica en **Detalle del campo**). Si es rojo sin tachar, tiene un ' +
           'error, que se explica en su formulario.',
       },
       {
@@ -193,8 +193,24 @@ export const HELP_SECTIONS: HelpSection[] = [
         text: 'Márcalo cuando un campo se vaya a dejar de usar, pero haya configuraciones que todavía lo tengan.',
         steps: [
           'Selecciona el campo y abre **Más opciones**.',
-          'Marca **Obsoleto**. En el esquema sale como "deprecated": true, y en el mapa su nodo pasa a rojo y tachado.',
+          'Marca **Obsoleto**. En el esquema sale como "deprecated": true.',
           'Si quieres, escribe el motivo en **Propiedades x-ui > Aviso**, por ejemplo qué campo usar en su lugar.',
+        ],
+      },
+      {
+        heading: 'Lo obsoleto se ve en rojo',
+        text: 'En el mapa, el nodo se pone en rojo con el nombre tachado, y en su línea pone «obsoleto».',
+        image: {
+          file: 'obsoleto-mapa.png',
+          caption: 'metodoHttp está obsoleto: su nodo sale en rojo y tachado, y el panel lo avisa.',
+          width: 760,
+        },
+        notes: [
+          'Al seleccionarlo, un aviso rojo debajo del nombre dice que es obsoleto. Para quitarlo, desmarca **Obsoleto** en ' +
+            '**Más opciones**.',
+          'También vale para las definiciones, que dejan de verse en verde.',
+          'Los campos de dentro de un objeto obsoleto no cambian de color. Tampoco los que usan una definición obsoleta.',
+          'Un nodo rojo sin tachar no es obsoleto: tiene un error, que se explica en su formulario.',
         ],
       },
       {
@@ -646,6 +662,21 @@ export const HELP_SECTIONS: HelpSection[] = [
           '**Sección:** agrupa campos. Los que tienen la misma sección salen juntos.',
           '**Control especial:** cambia la forma de rellenar el campo, por ejemplo con un texto largo o con ' +
             'pares de propiedad y valor.',
+        ],
+      },
+      {
+        heading: 'Agrupar campos en una sección',
+        steps: [
+          'Selecciona el objeto que contiene los campos. Si están en el primer nivel, pulsa el nodo azul.',
+          'En **Secciones del formulario**, escribe la sección. Por ejemplo, { "Deprecadas": { "collapsed": true } } ' +
+            'define una que empieza plegada.',
+          'Selecciona cada campo y elige la sección en el desplegable de **Sección**.',
+        ],
+        notes: [
+          'También puedes escribir en **Sección** un nombre que no esté en la lista. Después se ofrece en los demás campos ' +
+            'del mismo objeto.',
+          'El nombre tiene que ser el mismo, también en las mayúsculas: por eso es mejor elegirlo que escribirlo.',
+          'Si cambias el nombre en **Secciones del formulario**, hay que volver a elegirlo en sus campos.',
         ],
       },
     ],

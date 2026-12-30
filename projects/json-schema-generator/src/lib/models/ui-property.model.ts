@@ -34,6 +34,12 @@ export interface JsgUiProperty {
   placeholder?: string;
   /** Solo para `select`: valores que se pueden elegir. */
   options?: JsgUiOption[];
+  /**
+   * Solo para `text`: ofrece en un desplegable los valores que ya hay, y se puede escribir otro. Es el nombre de una
+   * propiedad de `x-ui` del objeto en el que está el campo, y se ofrecen sus claves. Por ejemplo, con `groups`, las
+   * secciones definidas en `{ "Estilo": { "collapsed": true } }`. También salen los que usan los demás campos del objeto.
+   */
+  suggestionsFrom?: string;
   /** Tipos de campo en los que se puede usar. Si falta, en todos. */
   fieldTypes?: JsgFieldType[];
 }

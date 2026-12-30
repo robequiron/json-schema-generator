@@ -50,6 +50,11 @@ export class UiPropertyListComponent implements OnDestroy {
           target,
           property,
           value: target.values?.[property.name] ?? null,
+          suggestions:
+            property.control === 'text' && property.suggestionsFrom && target.fieldId !== null
+              ? // El filtro del desplegable busca en la etiqueta: con textos sueltos no encuentra nada.
+                schemaStore.findUiSuggestions(target.fieldId, property).map((value) => ({ label: value, value }))
+              : null,
         }));
     });
   }

@@ -431,6 +431,7 @@ Con un texto de ejemplo y un orden, el campo sale así:
 | `help` | Explicación que sale debajo del control |
 | `placeholder` | Texto de ejemplo del control vacío |
 | `options` | Solo para `select`: lista de `{ label, value }` |
+| `suggestionsFrom` | Solo para `text`: nombre de otra propiedad de `x-ui`, la del objeto en el que está el campo. Sus claves se ofrecen en un desplegable con filtro, junto con los valores que ya usan los demás campos del objeto, y se puede escribir otro |
 | `fieldTypes` | Tipos de campo en los que sale. Si falta, en todos |
 
 | `control` | Cómo se edita | Valor que guarda |
@@ -445,6 +446,8 @@ Con un texto de ejemplo y un orden, el campo sale así:
 - Los valores de un campo están en `ui`, dentro de su `JsgField`, así que se guardan y se cargan con `fields`. Los de la
   raíz van aparte, en `[(ui)]`.
 - En la raíz salen las propiedades que valen para un `object`.
+- En el showcase, **Sección** (`group`) tiene `suggestionsFrom: 'groups'`: ofrece las **Secciones del formulario** definidas en el
+  objeto que contiene el campo, que es la raíz solo para los campos del primer nivel. En una combinación se juntan las de sus partes.
 - Un control vacío no aparece en el esquema. Un `0` sí cuenta como valor.
 - Al cambiar el tipo de un campo se borran sus valores que no son para el tipo nuevo, según `fieldTypes`.
 - Los valores que no están en `uiProperties` no se ven en el panel, pero se conservan y salen en el esquema.

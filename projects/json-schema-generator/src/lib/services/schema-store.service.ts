@@ -17,7 +17,7 @@ import { readObjectLimits } from '../utils/json-schema.parser';
 import { findPendingFields, getPendingType, removePendingMark } from '../utils/pending-type.utils';
 import { listDefinitionUsers } from '../utils/reference.utils';
 import { describeFieldRules, isGroupRule, needsValues, removeFieldFromRules } from '../utils/rule.utils';
-import { keepApplicableValues } from '../utils/ui-property.utils';
+import { keepApplicableValues, listSuggestions } from '../utils/ui-property.utils';
 import {
   acceptsChildren,
   addChildToTree,
@@ -397,6 +397,25 @@ export class SchemaStoreService {
     return parentId === undefined ? fieldId : this.findCombinationId(parentId);
   }
 
+  /** Valores que se ofrecen para una propiedad de `x-ui` de un campo, según el objeto en el que está. */
+  findUiSuggestions(fieldId: string, property: JsgUiProperty): string[] {
+    if (this.isDefinition(fieldId)) {
+      return [];
+    }
+    const parentId = this.findAncestorIds(fieldId).pop();
+    // Las partes de una combinación forman un solo objeto.
+    const container = parentId === undefined ? undefined : this.findField(this.findCombinationId(parentId));
+    const containers = container ? this.listParts(container) : [];
+    const siblings = container
+      ? containers.filter((part) => !hasParts(part)).flatMap((part) => part.children)
+      : this.fieldsSubject.value;
+    return listSuggestions(
+      property,
+      container ? containers.map((part) => part.ui) : [this.uiSubject.value],
+      siblings.filter((sibling) => sibling.id !== fieldId),
+    );
+  }
+
   /** Indica si es uno de los elementos de un array en el que cada uno depende de su posición. */
   isPosition(fieldId: string): boolean {
     const parentId = this.findAncestorIds(fieldId).pop();
@@ -451,6 +470,18 @@ export class SchemaStoreService {
   selectDefinition(name: string): void {
     const definition = this.definitionsSubject.value.find((candidate) => candidate.name === name);
     this.selectField(definition?.id ?? null);
+  }
+
+  /** Un campo y, si es una combinación o una referencia, lo que junta: sus partes y las definiciones que usan. */
+  private listParts(field: JsgField, visitedIds = new Set<string>()): JsgField[] {
+    if (visitedIds.has(field.id)) {
+      return [];
+    }
+    visitedIds.add(field.id);
+    const definition =
+      field.type === 'ref' ? this.definitionsSubject.value.find(({ id }) => id === field.definitionId) : undefined;
+    const parts = hasParts(field) ? field.children : definition ? [definition] : [];
+    return [field, ...parts.flatMap((part) => this.listParts(part, visitedIds))];
   }
 
   /** Lo que cambia en un campo, además del tipo, al pasar a otro. */
