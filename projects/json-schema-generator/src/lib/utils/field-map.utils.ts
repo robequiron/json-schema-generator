@@ -13,6 +13,12 @@ export const MAP_ROOT_ID = '#';
 /** Va detrás del nombre de una propiedad a la que afecta alguna regla. */
 const RULE_MARK = ' ◆';
 
+/**
+ * Estado de los nodos de las definiciones. json-map no tiene un color para ellos, pero pone a cada nodo la clase
+ * `jm-node--` con su estado, y el mapa la usa para darles el suyo.
+ */
+const DEFINITION_STATUS = 'definition' as JmNode['status'];
+
 /** Id del nodo del que cuelgan las definiciones. */
 export const MAP_DEFINITIONS_ID = '#/$defs';
 
@@ -28,9 +34,11 @@ export function createDefinitionsNode(definitions: JsgField[]): JmNode {
     file: 'Definiciones',
     url: 'Definiciones reutilizables ($defs)',
     depth: 1,
-    status: 'loaded',
+    status: DEFINITION_STATUS,
     reference: { property: '$defs', rawProperty: '$defs', file: '$defs', path: '$defs', segments: ['$defs'], ruleId: 'type' },
-    children: buildMapNodes(definitions, definitions, 2),
+    children: buildMapNodes(definitions, definitions, 2).map((node) =>
+      node.status === 'error' ? node : { ...node, status: DEFINITION_STATUS },
+    ),
   };
 }
 

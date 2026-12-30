@@ -1,6 +1,7 @@
 import Ajv2020 from 'ajv/dist/2020';
 
 import { JsgField } from '../models/field.model';
+import { createDefinitionsNode } from './field-map.utils';
 import { buildJsonSchema } from './json-schema.builder';
 import { parseJsonSchema } from './json-schema.parser';
 import { findOmissions } from './omission.utils';
@@ -137,5 +138,13 @@ describe('definiciones ($defs y $ref)', () => {
     expect(findDefinitionUsers(definitions[0], fields, definitions, {})).toEqual(['movil', 'aMano', 'contacto.fijo']);
     expect(findDefinitionUsers(definitions[0], [], definitions, { allOf: [{ $ref: '#/$defs/telefono' }] })).toEqual(['la raíz', 'contacto.fijo']);
     expect(findDefinitionUsers(definitions[1], fields, definitions, {})).toEqual([]);
+  });
+
+  it('en el mapa las definiciones tienen su propio estado, y no sus propiedades ni las que tienen un error', () => {
+    const address = createTestField('direccion', { type: 'object', children: [createTestField('calle')] });
+    const repeated = [createTestField('igual', { id: 'uno' }), createTestField('igual', { id: 'dos' })];
+    const node = createDefinitionsNode([address, ...repeated]);
+    expect([node, ...node.children].map(({ status }) => status as string)).toEqual(['definition', 'definition', 'error', 'error']);
+    expect(node.children[0].children[0].status).toBe('loaded');
   });
 });

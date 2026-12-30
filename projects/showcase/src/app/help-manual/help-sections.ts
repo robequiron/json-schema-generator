@@ -109,6 +109,9 @@ export const HELP_SECTIONS: HelpSection[] = [
           'asterisco indica que es requerida. Si es morado y lleva un rombo (**◆**), depende de una regla.',
       },
       {
+        text: 'Los nodos verdes son las definiciones. Las propiedades son blancas, también las de dentro de una definición.',
+      },
+      {
         heading: 'Trabajar con las propiedades',
         notes: [
           '**Editar:** pulsa el nodo y se abre su formulario.',

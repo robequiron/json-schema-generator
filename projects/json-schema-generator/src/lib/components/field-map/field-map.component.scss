@@ -7,5 +7,20 @@
   overflow: hidden;
 }
 
+// Las definiciones, en verde. Al buscar o al seleccionar una mandan los colores de json-map.
+:host ::ng-deep .jm-node--definition {
+  &:not(.jm-node--match) .jm-node__box {
+    fill: #ecfdf5;
+  }
+
+  &:not(.jm-node--match):not(.jm-node--selected):not(.jm-node--sorting):not(:hover) .jm-node__box {
+    stroke: #10b981;
+  }
+
+  &:not(.jm-node--match) .jm-node__label {
+    fill: #065f46;
+  }
+}
+
 // Aviso antes de convertir en definición.
 @include theme.dialog;

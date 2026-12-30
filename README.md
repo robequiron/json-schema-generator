@@ -164,6 +164,9 @@ El borde del panel se arrastra para cambiar su ancho, y un doble clic vuelve al 
 Usa [`@robequiron/json-map`](https://www.npmjs.com/package/@robequiron/json-map). El nodo azul es el esquema completo, cada
 propiedad es un nodo y su tipo aparece en la línea. Un asterisco indica que es requerida.
 
+Las definiciones, y el nodo **Definiciones** del que cuelgan, son verdes. Las propiedades son blancas, también las de dentro de una
+definición. En rojo sale lo que tiene un error.
+
 Un nodo morado con un rombo (**◆**) depende de alguna [regla](#reglas-allof-anyof-y-oneof) de su objeto. Al pasar el ratón se lee qué
 regla es y cómo queda la propiedad. Al seleccionarlo, el panel dice lo mismo, y **Ver las reglas** lleva a ellas. No se marcan
 la propiedad de la condición ni las reglas que no salen en el esquema. Si el nodo tiene un error se ve en rojo, con su rombo.
