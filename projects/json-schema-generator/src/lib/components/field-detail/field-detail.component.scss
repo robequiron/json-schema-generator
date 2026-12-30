@@ -105,6 +105,10 @@ textarea.json {
   }
 }
 
+.deprecated {
+  @include theme.message(#b91c1c, #fef2f2, #fca5a5);
+}
+
 .uses {
   @include theme.message(#065f46, #ecfdf5, #6ee7b7);
 

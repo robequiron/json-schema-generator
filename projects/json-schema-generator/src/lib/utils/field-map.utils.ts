@@ -19,6 +19,9 @@ const RULE_MARK = ' ◆';
  */
 const DEFINITION_STATUS = 'definition' as JmNode['status'];
 
+/** Estado de los nodos obsoletos (`deprecated`), que tampoco tiene json-map. */
+const DEPRECATED_STATUS = 'deprecated' as JmNode['status'];
+
 /** Id del nodo del que cuelgan las definiciones. */
 export const MAP_DEFINITIONS_ID = '#/$defs';
 
@@ -41,7 +44,7 @@ export function createDefinitionsNode(definitions: JsgField[], useCounts = new M
       return {
         ...node,
         url: `${node.url}\n${useText}`,
-        status: node.status === 'error' ? node.status : DEFINITION_STATUS,
+        status: node.status === 'loaded' ? DEFINITION_STATUS : node.status,
         reference: node.reference && { ...node.reference, property: `${node.reference.property} · ${useText}` },
       };
     }),
@@ -71,7 +74,9 @@ export function buildMapNodes(
     const position = `posición ${index + 1}`;
     // Una opción o una parte sin nombre se llama como su tipo, y un elemento sin nombre, como su posición.
     const name = field.name || (arePositions ? position : areOptions ? type : '(sin nombre)');
-    const lineText = arePositions && field.name ? `${position}: ${type}` : areOptions && !arePositions && !field.name ? optionWord : type;
+    const baseLineText =
+      arePositions && field.name ? `${position}: ${type}` : areOptions && !arePositions && !field.name ? optionWord : type;
+    const lineText = field.deprecated ? `${baseLineText} · obsoleto` : baseLineText;
     const error = !areOptions && hasRepeatedName(field, fields)
       ? 'Nombre repetido en este nivel'
       : acceptsChildProperties(field)
@@ -84,12 +89,13 @@ export function buildMapNodes(
       id: field.id,
       file: `${name}${field.required && !areOptions ? ' *' : ''}${fieldRules.length > 0 ? RULE_MARK : ''}`,
       // json-map lo enseña al pasar el ratón.
-      url: [field.description || type, ...fieldRules].join('\n'),
-      // Los nodos «internos» de json-map tienen su propio color: aquí son los que dependen de una regla.
-      internal: fieldRules.length > 0,
+      url: [field.description || type, ...(field.deprecated ? ['Obsoleto (deprecated)'] : []), ...fieldRules].join('\n'),
+      // Los nodos «internos» de json-map tienen su propio color: aquí son los que dependen de una regla. Lo obsoleto
+      // va en rojo, y conserva el rombo.
+      internal: fieldRules.length > 0 && !field.deprecated,
       depth,
       // En rojo, como los ficheros con error de json-map.
-      status: error ? 'error' : 'loaded',
+      status: error ? 'error' : field.deprecated ? DEPRECATED_STATUS : 'loaded',
       error,
       reference: {
         property: lineText,

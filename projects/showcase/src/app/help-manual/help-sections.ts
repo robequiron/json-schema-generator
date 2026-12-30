@@ -112,6 +112,11 @@ export const HELP_SECTIONS: HelpSection[] = [
         text: 'Los nodos verdes son las definiciones. Las propiedades son blancas, también las de dentro de una definición.',
       },
       {
+        text:
+          'Si un nodo es rojo y su nombre está tachado, está marcado como **Obsoleto**. Si es rojo sin tachar, tiene un ' +
+          'error, que se explica en su formulario.',
+      },
+      {
         heading: 'Trabajar con las propiedades',
         notes: [
           '**Editar:** pulsa el nodo y se abre su formulario.',
@@ -188,7 +193,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         text: 'Márcalo cuando un campo se vaya a dejar de usar, pero haya configuraciones que todavía lo tengan.',
         steps: [
           'Selecciona el campo y abre **Más opciones**.',
-          'Marca **Obsoleto**. En el esquema sale como "deprecated": true.',
+          'Marca **Obsoleto**. En el esquema sale como "deprecated": true, y en el mapa su nodo pasa a rojo y tachado.',
           'Si quieres, escribe el motivo en **Propiedades x-ui > Aviso**, por ejemplo qué campo usar en su lugar.',
         ],
       },

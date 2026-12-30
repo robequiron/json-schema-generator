@@ -22,5 +22,24 @@
   }
 }
 
+// Lo obsoleto, en rojo y tachado, para que no se confunda con un error, que no va tachado.
+:host ::ng-deep .jm-node--deprecated {
+  &:not(.jm-node--match) .jm-node__box {
+    fill: #fef2f2;
+  }
+
+  &:not(.jm-node--match):not(.jm-node--selected):not(.jm-node--sorting):not(:hover) .jm-node__box {
+    stroke: #ef4444;
+  }
+
+  &:not(.jm-node--match) .jm-node__label {
+    fill: #b91c1c;
+  }
+
+  .jm-node__label {
+    text-decoration: line-through;
+  }
+}
+
 // Aviso antes de convertir en definición.
 @include theme.dialog;

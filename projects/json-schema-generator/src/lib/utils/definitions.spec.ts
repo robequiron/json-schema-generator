@@ -1,7 +1,7 @@
 import Ajv2020 from 'ajv/dist/2020';
 
 import { JsgField } from '../models/field.model';
-import { createDefinitionsNode } from './field-map.utils';
+import { buildMapNodes, createDefinitionsNode } from './field-map.utils';
 import { buildJsonSchema } from './json-schema.builder';
 import { parseJsonSchema } from './json-schema.parser';
 import { findOmissions } from './omission.utils';
@@ -200,5 +200,20 @@ describe('definiciones ($defs y $ref)', () => {
     expect(lines).toEqual(['object · 2 usos', 'string · 1 uso', 'string · sin usar']);
     expect([node, ...node.children].map(({ status }) => status as string)).toEqual(['definition', 'definition', 'error', 'error']);
     expect(node.children[0].children[0].status).toBe('loaded');
+  });
+
+  it('en el mapa lo obsoleto tiene su propio estado, también una definición, salvo si tiene un error', () => {
+    const fields = [
+      createTestField('viejo', { deprecated: true }),
+      createTestField('actual'),
+      createTestField('igual', { id: 'uno', deprecated: true }),
+      createTestField('igual', { id: 'dos' }),
+    ];
+    const nodes = buildMapNodes(fields, []);
+    expect(nodes.map(({ status }) => status as string)).toEqual(['deprecated', 'loaded', 'error', 'error']);
+    expect(nodes.map(({ reference }) => reference?.property)).toEqual(['string · obsoleto', 'string', 'string · obsoleto', 'string']);
+    const [definition] = createDefinitionsNode([{ ...PHONE, deprecated: true }]).children;
+    expect(definition.status as string).toBe('deprecated');
+    expect(definition.reference?.property).toBe('string · obsoleto · sin usar');
   });
 });

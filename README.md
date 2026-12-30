@@ -168,7 +168,11 @@ Usa [`@robequiron/json-map`](https://www.npmjs.com/package/@robequiron/json-map)
 propiedad es un nodo y su tipo aparece en la línea. Un asterisco indica que es requerida.
 
 Las definiciones, y el nodo **Definiciones** del que cuelgan, son verdes. Las propiedades son blancas, también las de dentro de una
-definición. En rojo sale lo que tiene un error.
+definición.
+
+Lo que está marcado como **Obsoleto** (`deprecated`), sea una propiedad o una definición, sale en rojo y tachado, y su línea dice
+«obsoleto». Al seleccionarlo, el panel también lo dice. Lo que tiene un error sale en rojo sin tachar, con su línea también en rojo.
+Si algo obsoleto tiene además un error, manda el color del error, y si depende de una regla se ve en rojo, con su rombo.
 
 Un nodo morado con un rombo (**◆**) depende de alguna [regla](#reglas-allof-anyof-y-oneof) de su objeto. Al pasar el ratón se lee qué
 regla es y cómo queda la propiedad. Al seleccionarlo, el panel dice lo mismo, y **Ver las reglas** lleva a ellas. No se marcan
@@ -586,6 +590,7 @@ hija `cantidad` (`integer`, mínimo 1), se genera:
 - Solo se editan las definiciones de `$defs` de la raíz.
 - Los usos de una definición en otros ficheros solo se cuentan, y solo se actualizan al renombrarla, si están abiertos. Al abrir un campo cuya definición ya no existe se avisa.
 - Al guardar un fichero con otro nombre no se cambian las referencias que los demás tienen a él.
+- La lupa del mapa no busca en la descripción ni en el tipo de las definiciones y de lo obsoleto, solo en su nombre.
 - El fichero de una referencia se reconoce por su nombre, sin la carpeta ni el `$id`.
 - No se abren esquemas cuya raíz no es un objeto, salvo los que solo tienen `$defs`.
 - `x-ui` no se puede poner en el `items` de un array.

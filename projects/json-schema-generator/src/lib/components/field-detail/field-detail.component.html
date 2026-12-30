@@ -21,6 +21,9 @@
   <p class="error" *ngIf="isNameRepeated">
     {{ isDefinition ? 'Otra definición' : 'Otra propiedad de este nivel' }} se llama igual: en el esquema solo sale la última.
   </p>
+  <p class="deprecated" *ngIf="selectedField.deprecated">
+    <strong>Obsoleto (deprecated):</strong> sigue valiendo, pero no se debe usar. Se quita en <strong>Más opciones</strong>.
+  </p>
   <div class="field-rules" *ngIf="fieldRules.length">
     <p><strong>◆ Depende de {{ fieldRules.length === 1 ? 'una regla' : fieldRules.length + ' reglas' }}</strong></p>
     <p *ngFor="let fieldRule of fieldRules">{{ fieldRule }}.</p>
