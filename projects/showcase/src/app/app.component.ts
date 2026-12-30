@@ -2,11 +2,13 @@ import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, ViewChi
 import {
   JsgDefinitionFile,
   JsgDefinitionLocation,
+  JsgDefinitionUse,
   JsgDocument,
   JsgUiProperty,
   JsonSchemaGeneratorComponent,
   findOmissions,
   parseJsonSchema,
+  renameExternalReferences,
 } from '@robequiron/json-schema-generator';
 
 import { moveLabelsToTitles } from './label-to-title.utils';
@@ -22,8 +24,11 @@ import { EXAMPLE_UI_PROPERTIES } from './ui-properties.example';
 import {
   describeState,
   findFreeName,
+  findNewNames,
   hasUnsavedChanges,
   listDefinitionFiles,
+  listDefinitionUses,
+  listLinkedFiles,
   readWorkspace,
   storeWorkspace,
 } from './workspace.utils';
@@ -57,6 +62,7 @@ export class AppComponent {
   [(rules)]="rules"
   [(definitions)]="definitions"
   [definitionFiles]="definitionFiles"
+  [definitionUses]="definitionUses"
   (definitionOpen)="openDefinition($event)"
   [(ui)]="ui"
   [(rootKeywords)]="rootKeywords"
@@ -68,6 +74,8 @@ export class AppComponent {
   file!: SchemaFile;
   /** Definiciones de los demás ficheros, que se pueden usar en una referencia. */
   definitionFiles: JsgDefinitionFile[] = [];
+  /** Quién usa en los demás ficheros las definiciones del que se está editando. */
+  definitionUses: JsgDefinitionUse[] = [];
   /** Propiedades x-ui que se pueden configurar en cada campo. */
   readonly uiProperties: JsgUiProperty[] = EXAMPLE_UI_PROPERTIES;
   /** Diálogo abierto, o null. */
@@ -105,6 +113,16 @@ export class AppComponent {
 
   // 4. Variables privadas
   private lastEventId = 0;
+  /**
+   * Los demás ficheros y los nombres de las definiciones como estaban al empezar a editar este. Al renombrar una se
+   * parte siempre de ahí: si se partiera de cada letra escrita, se podría pasar por el nombre de otra definición.
+   */
+  private linkedDocuments = new Map<SchemaFile, JsgDocument>();
+  private oldDefinitionNames = new Map<string, string>();
+  /** Último nombre válido de cada definición. */
+  private currentDefinitionNames = new Map<string, string>();
+  /** Ficheros que han cambiado al renombrar definiciones de otro. */
+  private renamedFiles: SchemaFile[] = [];
 
   constructor(
     zone: NgZone,
@@ -128,6 +146,12 @@ export class AppComponent {
   /** Ficheros abiertos cuyo nombre contiene el texto del filtro. */
   get filteredFiles(): SchemaFile[] {
     return this.files.filter((file) => containsText(file.name, this.fileFilter));
+  }
+
+  /** Ficheros que han cambiado al renombrar una definición de otro y están sin guardar. */
+  get renamedFileNames(): string {
+    const pendingFiles = this.renamedFiles.filter((file) => this.files.includes(file) && hasUnsavedChanges(file));
+    return pendingFiles.map((file) => file.name).join(', ');
   }
 
   /** Hay cambios que no están en el fichero. */
@@ -358,6 +382,9 @@ export class AppComponent {
   /** Guarda en el fichero abierto un cambio que ha hecho el usuario en el generador. */
   onDocumentChange(output: string, changes: Partial<JsgDocument>): void {
     this.file.document = { ...this.file.document, ...changes };
+    if (changes.definitions) {
+      this.renameInLinkedFiles();
+    }
     this.remember();
     this.log(output, Object.values(changes)[0]);
   }
@@ -365,6 +392,10 @@ export class AppComponent {
   log(output: string, payload: unknown): void {
     const event: GeneratorEvent = { id: ++this.lastEventId, output, payload: JSON.stringify(payload) };
     this.events = [event, ...this.events].slice(0, MAX_EVENTS);
+  }
+
+  closeRenameNotice(): void {
+    this.renamedFiles = [];
   }
 
   trackEvent(_index: number, event: GeneratorEvent): number {
@@ -536,13 +567,44 @@ export class AppComponent {
 
   private activate(file: SchemaFile): void {
     this.file = file;
-    this.definitionFiles = listDefinitionFiles(this.files, file.id);
+    this.linkFiles();
     this.remember();
+  }
+
+  /** Relaciona el fichero que se edita con los demás: qué definiciones puede usar, y quién usa las suyas. */
+  private linkFiles(): void {
+    const linkedFiles = listLinkedFiles(this.files, this.file);
+    this.linkedDocuments = new Map(linkedFiles.map((linkedFile) => [linkedFile, linkedFile.document]));
+    this.oldDefinitionNames = new Map(this.file.document.definitions.map(({ id, name }) => [id, name]));
+    this.currentDefinitionNames = new Map(this.oldDefinitionNames);
+    this.definitionFiles = listDefinitionFiles(this.files, this.file.id);
+    this.definitionUses = listDefinitionUses(this.files, this.file);
+  }
+
+  /** Pone en los demás ficheros el nombre nuevo de las definiciones de este que han cambiado de nombre. */
+  private renameInLinkedFiles(): void {
+    const newNames = findNewNames(this.file.document.definitions, this.oldDefinitionNames, this.currentDefinitionNames);
+    let hasChanges = false;
+    for (const [linkedFile, oldDocument] of this.linkedDocuments) {
+      const document = renameExternalReferences(oldDocument, this.file.name, newNames);
+      if (document !== linkedFile.document) {
+        linkedFile.document = document;
+        hasChanges = true;
+        this.renamedFiles = [...new Set([...this.renamedFiles, linkedFile])];
+      }
+    }
+    if (hasChanges) {
+      this.definitionUses = listDefinitionUses(this.files, this.file);
+    }
   }
 
   /** `state` es lo que había al empezar a guardar: lo editado mientras tanto sigue sin guardar. */
   private markAsSaved(name: string, path: string | null, text: string, state: string): void {
+    const hasNewName = name !== this.file.name;
     Object.assign(this.file, { name, path, original: JSON.parse(text), savedState: state });
+    if (hasNewName) {
+      this.linkFiles();
+    }
     this.remember();
   }
 

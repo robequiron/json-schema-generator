@@ -5,7 +5,7 @@ import { createDefinitionsNode } from './field-map.utils';
 import { buildJsonSchema } from './json-schema.builder';
 import { parseJsonSchema } from './json-schema.parser';
 import { findOmissions } from './omission.utils';
-import { findDefinitionUsers, locateReference } from './reference.utils';
+import { findExternalUsers, listDefinitionUsers, locateReference, renameExternalReferences } from './reference.utils';
 import { keepOriginalStyle } from './schema-compare.utils';
 
 function createTestField(name: string, changes: Partial<JsgField> = {}): JsgField {
@@ -135,15 +135,69 @@ describe('definiciones ($defs y $ref)', () => {
       { ...PHONE, children: [createTestField('ella', { type: 'ref', definitionId: 'def' })] },
       createTestField('contacto', { type: 'object', children: [createTestField('fijo', { type: 'ref', definitionId: 'def' })] }),
     ];
-    expect(findDefinitionUsers(definitions[0], fields, definitions, {})).toEqual(['movil', 'aMano', 'contacto.fijo']);
-    expect(findDefinitionUsers(definitions[0], [], definitions, { allOf: [{ $ref: '#/$defs/telefono' }] })).toEqual(['la raíz', 'contacto.fijo']);
-    expect(findDefinitionUsers(definitions[1], fields, definitions, {})).toEqual([]);
+    const users = listDefinitionUsers(fields, definitions, {});
+    expect([...users]).toEqual([['def', ['movil', 'aMano', 'contacto.fijo']]]);
+    const rootKeywords = { allOf: [{ $ref: '#/$defs/telefono/properties/pais' }] };
+    expect(listDefinitionUsers([], definitions, rootKeywords).get('def')).toEqual(['la raíz', 'contacto.fijo']);
+  });
+
+  describe('usadas desde otro fichero', () => {
+    const document = parseJsonSchema({
+      $id: 'pedido',
+      type: 'object',
+      properties: {
+        movil: { $ref: '../comun/mis%20utils.json#/$defs/telefono' },
+        otros: { type: 'array', items: { $ref: 'mis%20utils.json#/$defs/telefono' } },
+        cliente: { type: 'object', properties: { fijo: { $ref: 'mis%20utils.json#/$defs/telefono' } } },
+        dentro: { if: { $ref: 'mis%20utils.json#/$defs/telefono/properties/pais' } },
+        parecida: { $ref: 'mis%20utils.json#/$defs/telefonoFijo' },
+        suya: { $ref: '#/$defs/telefono' },
+        ajena: { $ref: 'otro.json#/$defs/telefono' },
+      },
+      $defs: { telefono: { $ref: 'mis%20utils.json#/$defs/a~1b' } },
+    });
+    const rename = (names: [string, string][]) => renameExternalReferences(document, 'mis utils.json', new Map(names));
+
+    it('se sabe qué campos las usan', () => {
+      expect([...findExternalUsers(document, 'mis utils.json')]).toEqual([
+        ['telefono', ['movil', 'otros', 'cliente.fijo', 'dentro']],
+        ['telefonoFijo', ['parecida']],
+        ['a/b', ['telefono']],
+      ]);
+      expect(findExternalUsers(document, 'nada.json').size).toBe(0);
+    });
+
+    it('al cambiar de nombre se cambian sus referencias, y nada más', () => {
+      const { fields, rules, ui, rootKeywords, definitions } = rename([['telefono', 'tel/fono'], ['a/b', 'c']]);
+      const schema = JSON.stringify(buildJsonSchema(fields, rules, ui, rootKeywords, definitions));
+      const { fields: oldFields } = document;
+      const oldSchema = JSON.stringify(buildJsonSchema(oldFields, rules, ui, rootKeywords, document.definitions));
+      const expected = oldSchema
+        .replace(/(mis%20utils\.json#\/\$defs\/)telefono(?=["/])/g, '$1tel~1fono')
+        .replace('/a~1b"', '/c"');
+      expect(schema).toBe(expected);
+      expect(schema.match(/tel~1fono/g)?.length).toBe(4);
+    });
+
+    it('dos definiciones pueden intercambiar sus nombres', () => {
+      const users = findExternalUsers(rename([['telefono', 'telefonoFijo'], ['telefonoFijo', 'telefono']]), 'mis utils.json');
+      expect(users.get('telefono')).toEqual(['parecida']);
+      expect(users.get('telefonoFijo')).toEqual(['movil', 'otros', 'cliente.fijo', 'dentro']);
+    });
+
+    it('si no usa las que cambian, el documento es el mismo', () => {
+      expect(rename([['color', 'tono']])).toBe(document);
+      expect(rename([])).toBe(document);
+      expect(rename([['a/b', 'c']]).fields).toBe(document.fields);
+    });
   });
 
   it('en el mapa las definiciones tienen su propio estado, y no sus propiedades ni las que tienen un error', () => {
     const address = createTestField('direccion', { type: 'object', children: [createTestField('calle')] });
     const repeated = [createTestField('igual', { id: 'uno' }), createTestField('igual', { id: 'dos' })];
-    const node = createDefinitionsNode([address, ...repeated]);
+    const node = createDefinitionsNode([address, ...repeated], new Map([['direccion', 2], ['uno', 1]]));
+    const lines = node.children.map(({ reference }) => reference?.property);
+    expect(lines).toEqual(['object · 2 usos', 'string · 1 uso', 'string · sin usar']);
     expect([node, ...node.children].map(({ status }) => status as string)).toEqual(['definition', 'definition', 'error', 'error']);
     expect(node.children[0].children[0].status).toBe('loaded');
   });

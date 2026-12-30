@@ -94,12 +94,18 @@
   <span>El navegador no puede recordar los ficheros abiertos: guarda los cambios antes de cerrar.</span>
 </p>
 
+<p class="file-error file-error--notice" role="status" *ngIf="isRemembered && !fileError && renamedFileNames as names">
+  <span>El nombre nuevo de la definición se ha puesto también en <strong>{{ names }}</strong>. Falta guardar ahí el cambio.</span>
+  <button type="button" (click)="closeRenameNotice()">Cerrar</button>
+</p>
+
 <main>
   <jsg-json-schema-generator
     [fields]="file.document.fields"
     [rules]="file.document.rules"
     [definitions]="file.document.definitions"
     [definitionFiles]="definitionFiles"
+    [definitionUses]="definitionUses"
     [ui]="file.document.ui"
     [rootKeywords]="file.document.rootKeywords"
     [uiProperties]="uiProperties"

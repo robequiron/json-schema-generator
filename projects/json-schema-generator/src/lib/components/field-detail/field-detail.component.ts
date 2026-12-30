@@ -2,7 +2,7 @@ import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/cor
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Subscription, combineLatest } from 'rxjs';
 
-import { JsgDefinitionFile, JsgDefinitionLocation } from '../../models/definition-file.model';
+import { JsgDefinitionFile, JsgDefinitionLocation, JsgDefinitionUse } from '../../models/definition-file.model';
 import { DefinitionOption, FormatOption, ItemTypeOption, TypeOption } from '../../models/field-option.model';
 import { JsgExtraProperties, JsgField, JsgFieldType, JsgItemType } from '../../models/field.model';
 import { JsgKeywords, JsgSchema } from '../../models/schema.model';
@@ -84,6 +84,8 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
   public isDefinition = false;
   /** Campos que usan la definición que se edita. */
   public definitionUsers: string[] = [];
+  /** Los que la usan en otros ficheros. */
+  public externalUses: JsgDefinitionUse[] = [];
   /** Por qué no sale la referencia, o null. */
   public referenceProblem: string | null = null;
   /** Definición de otro de los ficheros a la que lleva la referencia, o null. */
@@ -295,6 +297,11 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     return this.selectedField && getPendingType(this.selectedField);
   }
 
+  /** En cuántos sitios se usa la definición, contando los demás ficheros. */
+  get useCount(): number {
+    return this.externalUses.reduce((total, { users }) => total + users.length, this.definitionUsers.length);
+  }
+
   /** Cómo afectan al campo las reglas de su objeto. */
   get fieldRules(): string[] {
     return this.selectedField ? this.schemaStore.describeFieldRules(this.selectedField) : [];
@@ -335,9 +342,12 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
         this.schemaStore.selectedField$,
         this.schemaStore.definitions$,
         this.schemaStore.definitionFiles$,
-      ]).subscribe(([field, definitions, definitionFiles]) => {
+        this.schemaStore.definitionUsers$,
+        this.schemaStore.externalUses$,
+      ]).subscribe(([field, definitions, definitionFiles, definitionUsers, externalUses]) => {
         this.isDefinition = field !== null && this.schemaStore.isDefinition(field.id);
-        this.definitionUsers = field && this.isDefinition ? this.schemaStore.findDefinitionUsers(field) : [];
+        this.definitionUsers = (field && this.isDefinition && definitionUsers.get(field.id)) || [];
+        this.externalUses = this.isDefinition ? externalUses.filter((use) => use.definition === field?.name) : [];
         this.referenceProblem = field && findReferenceProblem(field, definitions);
         this.definitionOptions = buildDefinitionOptions(
           field?.type === 'ref' ? this.schemaStore.findCombinationId(field.id) : null,

@@ -105,6 +105,19 @@ textarea.json {
   }
 }
 
+.uses {
+  @include theme.message(#065f46, #ecfdf5, #6ee7b7);
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  p + p {
+    margin-top: 6px;
+  }
+}
+
 .complete {
   @include theme.button;
 }

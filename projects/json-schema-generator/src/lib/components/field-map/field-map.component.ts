@@ -3,6 +3,8 @@ import { JmLayoutNode, JmMapConfig, JmNode, JmNodeAction, JmNodeActionEvent, JmN
 import { Subscription, combineLatest } from 'rxjs';
 
 import { DefinitionConversion } from '../../models/definition-conversion.model';
+import { JsgDefinitionUse } from '../../models/definition-file.model';
+import { JsgField } from '../../models/field.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
 import {
   MAP_DEFINITIONS_ID,
@@ -68,11 +70,18 @@ export class FieldMapComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subscriptions.add(this.schemaStore.loaded$.subscribe(() => (this.mapRoot = createMapRoot())));
     this.subscriptions.add(
-      combineLatest([this.schemaStore.fields$, this.schemaStore.rules$, this.schemaStore.definitions$]).subscribe(
-        ([fields, rules, definitions]) => {
+      combineLatest([
+        this.schemaStore.fields$,
+        this.schemaStore.rules$,
+        this.schemaStore.definitions$,
+        this.schemaStore.definitionUsers$,
+        this.schemaStore.externalUses$,
+      ]).subscribe(
+        ([fields, rules, definitions, definitionUsers, externalUses]) => {
+          const useCounts = countUses(definitions, definitionUsers, externalUses);
           this.mapRoot.children = [
             ...buildMapNodes(fields, definitions, 1, rules),
-            ...(definitions.length > 0 ? [createDefinitionsNode(definitions)] : []),
+            ...(definitions.length > 0 ? [createDefinitionsNode(definitions, useCounts)] : []),
           ];
           this.mapRoot.error = describeBrokenRule(rules, fields);
           this.mapRoot.status = this.mapRoot.error ? 'error' : 'loaded';
@@ -181,6 +190,20 @@ export class FieldMapComponent implements OnInit, OnDestroy {
   private redraw(): void {
     this.mapConfig = { ...this.mapConfig };
   }
+}
+
+/** En cuántos sitios se usa cada definición, por su `id`, contando los demás ficheros. */
+function countUses(
+  definitions: JsgField[],
+  definitionUsers: Map<string, string[]>,
+  externalUses: JsgDefinitionUse[],
+): Map<string, number> {
+  return new Map(
+    definitions.map(({ id, name }) => {
+      const externalUsers = externalUses.filter((use) => use.definition === name).flatMap((use) => use.users);
+      return [id, (definitionUsers.get(id)?.length ?? 0) + externalUsers.length];
+    }),
+  );
 }
 
 /** Cuánto hay que mover un tramo para que quepa en la vista con su margen; 0 si ya se ve. */

@@ -32,9 +32,12 @@
       <i class="pi pi-code" aria-hidden="true"></i> Completar con TypeScript
     </button>
   </div>
-  <p class="hint" *ngIf="isDefinition">
-    {{ definitionUsers.length ? 'La usan: ' + definitionUsers.join(', ') + '.' : 'Aún no la usa ningún campo. Para usarla, elige en un campo el tipo «referencia».' }}
-  </p>
+  <div class="uses" *ngIf="isDefinition">
+    <p *ngIf="!useCount">Aún no la usa ningún campo. Para usarla, elige en un campo el tipo «referencia».</p>
+    <p *ngIf="useCount"><strong>Se usa en {{ useCount === 1 ? '1 sitio' : useCount + ' sitios' }}</strong></p>
+    <p *ngIf="definitionUsers.length">{{ externalUses.length ? 'En este fichero: ' : '' }}{{ definitionUsers.join(', ') }}.</p>
+    <p *ngFor="let use of externalUses">En <strong>{{ use.file }}</strong>: {{ use.users.join(', ') }}.</p>
+  </div>
 
   <div class="row">
     <div class="field">
@@ -355,8 +358,8 @@
     También tiene <strong>{{ otherKeywordNames }}</strong>. No se edita aquí, pero se conserva en el esquema.
   </p>
 
-  <p class="hint" *ngIf="definitionUsers.length">
-    No se puede eliminar mientras la usen: {{ definitionUsers.join(', ') }}. Elige antes otra definición en esos campos.
+  <p class="hint" *ngIf="useCount">
+    No se puede eliminar mientras se use. Elige antes otra definición en esos campos.
   </p>
   <div class="buttons">
     <button type="button" class="add-child" *ngIf="canAddChild" (click)="addChild()">
@@ -365,7 +368,7 @@
     <button
       type="button"
       class="remove"
-      [disabled]="definitionUsers.length > 0"
+      [disabled]="useCount > 0"
       (click)="removeField()"
     >
       <i class="pi pi-trash" aria-hidden="true"></i> Eliminar

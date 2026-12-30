@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { JsonMapComponent } from '@robequiron/json-map';
 
+import { JsgDefinitionUse } from '../../models/definition-file.model';
 import { JsonSchemaGeneratorModule } from '../../json-schema-generator.module';
 import { JsgField, JsgFieldType } from '../../models/field.model';
 import { JsgRule } from '../../models/rule.model';
@@ -389,7 +390,7 @@ describe('JsonSchemaGeneratorComponent', () => {
       choose('definitionId', 'dinero');
       expect(getLastSchema().properties?.['precio']).toEqual({ $ref: '#/$defs/dinero' });
       click('.open-definition');
-      expect(query('jsg-field-detail').textContent).toContain('La usan: precio.');
+      expect(query('jsg-field-detail').textContent).toContain('Se usa en 1 sitio');
       expect(query<HTMLButtonElement>('.remove').disabled).toBeTrue();
       write('name', 'importe');
       expect(getLastSchema().properties?.['precio']).toEqual({ $ref: '#/$defs/importe' });
@@ -402,6 +403,24 @@ describe('JsonSchemaGeneratorComponent', () => {
       click('.remove');
       expect(nodeLabels()).toEqual(['precio', 'nombre']);
       expect(getLastSchema().$defs).toBeUndefined();
+    });
+
+    it('cuenta los sitios de otros ficheros que la usan, y no deja borrarla', () => {
+      const setUses = (definitionUses: JsgDefinitionUse[] | null) => {
+        fixture.componentRef.setInput('definitionUses', definitionUses);
+        fixture.detectChanges();
+      };
+      clickNode('dinero');
+      expect(query('.uses').textContent).toContain('Aún no la usa ningún campo');
+      setUses([
+        { file: 'pedido.json', definition: 'dinero', users: ['total', 'linea.precio'] },
+        { file: 'pedido.json', definition: 'otra', users: ['color'] },
+      ]);
+      expect(query('.uses').textContent).toContain('Se usa en 2 sitios');
+      expect(query('.uses').textContent).toContain('En pedido.json: total, linea.precio.');
+      expect(query<HTMLButtonElement>('.remove').disabled).toBeTrue();
+      setUses(null);
+      expect(query<HTMLButtonElement>('.remove').disabled).toBeFalse();
     });
 
     it('se pueden elegir las de otros ficheros, y pedir que se abran', () => {
@@ -455,7 +474,7 @@ describe('JsonSchemaGeneratorComponent', () => {
       expect(emittedSchemas.length).withContext('un solo aviso').toBe(countBefore + 1);
       expect(getLastSchema().properties?.['precio']).toEqual({ $ref: '#/$defs/precio' });
       expect(getLastSchema().$defs?.['precio']).toEqual(before!);
-      expect(query('jsg-field-detail').textContent).toContain('La usan: precio.');
+      expect(query('jsg-field-detail').textContent).toContain('Se usa en 1 sitio');
 
       // Dentro de una definición, y una opción con nombre.
       clickNode('dinero');

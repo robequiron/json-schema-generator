@@ -1,7 +1,7 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 
-import { JsgDefinitionFile, JsgDefinitionLocation } from '../../models/definition-file.model';
+import { JsgDefinitionFile, JsgDefinitionLocation, JsgDefinitionUse } from '../../models/definition-file.model';
 import { JsgField } from '../../models/field.model';
 import { JsgRule } from '../../models/rule.model';
 import { SchemaView, SchemaViewOption } from '../../models/schema-view.model';
@@ -33,6 +33,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Input() definitions: JsgField[] | null = [];
   /** Otros ficheros cuyas definiciones se pueden elegir en una referencia. */
   @Input() definitionFiles: JsgDefinitionFile[] | null = [];
+  /** Quién usa las definiciones de este esquema en otros ficheros: se enseña, y no deja borrarlas. */
+  @Input() definitionUses: JsgDefinitionUse[] | null = [];
   /** Valores de `x-ui` de la raíz del esquema. Los de cada campo van en su propiedad. */
   @Input() ui: JsgUiValues | null = {};
   /** Palabras clave de la raíz que el generador no edita, como `$id`. Salen tal cual en el esquema. */
@@ -102,6 +104,9 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
     }
     if (changes['definitionFiles']) {
       this.schemaStore.loadDefinitionFiles(this.definitionFiles ?? []);
+    }
+    if (changes['definitionUses']) {
+      this.schemaStore.loadExternalUses(this.definitionUses ?? []);
     }
     if (changes['rules']) {
       this.schemaStore.loadRules(this.rules ?? []);

@@ -1,7 +1,7 @@
 {
   "name": "json-schema-generator-desktop",
   "productName": "Generador de JSON Schema",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Generador visual de JSON Schema 2020-12",
   "author": "robequiron",
   "private": true,

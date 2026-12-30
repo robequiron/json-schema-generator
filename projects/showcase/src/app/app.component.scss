@@ -254,6 +254,11 @@ button {
   padding: 8px 16px;
   color: #991b1b;
   background: #fee2e2;
+
+  &--notice {
+    color: #065f46;
+    background: #ecfdf5;
+  }
 }
 
 main {

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
 
-import { JsgDefinitionFile } from '../models/definition-file.model';
+import { JsgDefinitionFile, JsgDefinitionUse } from '../models/definition-file.model';
 import { JsgField, JsgFieldType, JsgItemType } from '../models/field.model';
 import { ObjectLimits } from '../models/object-limits.model';
 import { JsgRule } from '../models/rule.model';
@@ -15,7 +15,7 @@ import { hasRepeatedName } from '../utils/field-map.utils';
 import { buildJsonSchema, buildObjectLimits } from '../utils/json-schema.builder';
 import { readObjectLimits } from '../utils/json-schema.parser';
 import { findPendingFields, getPendingType, removePendingMark } from '../utils/pending-type.utils';
-import { findDefinitionUsers } from '../utils/reference.utils';
+import { listDefinitionUsers } from '../utils/reference.utils';
 import { describeFieldRules, isGroupRule, needsValues, removeFieldFromRules } from '../utils/rule.utils';
 import { keepApplicableValues } from '../utils/ui-property.utils';
 import {
@@ -58,6 +58,10 @@ export class SchemaStoreService {
   public readonly definitions$: Observable<JsgField[]>;
   /** Definiciones de otros ficheros. */
   public readonly definitionFiles$: Observable<JsgDefinitionFile[]>;
+  /** Quién usa las definiciones de este esquema en otros ficheros. */
+  public readonly externalUses$: Observable<JsgDefinitionUse[]>;
+  /** Campos de este esquema que usan cada definición, por su `id`. */
+  public readonly definitionUsers$: Observable<Map<string, string[]>>;
   /** Valores de `x-ui` de la raíz. Los de cada campo están en él. */
   public readonly ui$: Observable<JsgUiValues>;
   /** Propiedades de `x-ui` que la aplicación permite configurar. */
@@ -82,6 +86,7 @@ export class SchemaStoreService {
   private readonly rulesSubject = new BehaviorSubject<JsgRule[]>([]);
   private readonly definitionsSubject = new BehaviorSubject<JsgField[]>([]);
   private readonly definitionFilesSubject = new BehaviorSubject<JsgDefinitionFile[]>([]);
+  private readonly externalUsesSubject = new BehaviorSubject<JsgDefinitionUse[]>([]);
   private readonly uiSubject = new BehaviorSubject<JsgUiValues>({});
   private readonly rootKeywordsSubject = new BehaviorSubject<JsgKeywords>({});
   private readonly uiPropertiesSubject = new BehaviorSubject<JsgUiProperty[]>([]);
@@ -99,6 +104,7 @@ export class SchemaStoreService {
     this.rules$ = this.rulesSubject.asObservable();
     this.definitions$ = this.definitionsSubject.asObservable();
     this.definitionFiles$ = this.definitionFilesSubject.asObservable();
+    this.externalUses$ = this.externalUsesSubject.asObservable();
     this.ui$ = this.uiSubject.asObservable();
     this.uiProperties$ = this.uiPropertiesSubject.asObservable();
     this.rootKeywords$ = this.rootKeywordsSubject.asObservable();
@@ -113,6 +119,9 @@ export class SchemaStoreService {
       map(([fields, definitions, selectedId]) =>
         selectedId === null ? null : findFieldById([...fields, ...definitions], selectedId) ?? null,
       ),
+    );
+    this.definitionUsers$ = combineLatest([this.fields$, this.definitions$, this.rootKeywords$]).pipe(
+      map(([fields, definitions, rootKeywords]) => listDefinitionUsers(fields, definitions, rootKeywords)),
     );
     this.schema$ = combineLatest([this.fields$, this.rules$, this.ui$, this.rootKeywords$, this.definitions$]).pipe(
       map(([fields, rules, ui, rootKeywords, definitions]) => buildJsonSchema(fields, rules, ui, rootKeywords, definitions)),
@@ -145,6 +154,10 @@ export class SchemaStoreService {
 
   loadDefinitionFiles(definitionFiles: JsgDefinitionFile[]): void {
     this.definitionFilesSubject.next(definitionFiles);
+  }
+
+  loadExternalUses(externalUses: JsgDefinitionUse[]): void {
+    this.externalUsesSubject.next(externalUses);
   }
 
   /** Sustituye los valores de `x-ui` de la raíz. */
@@ -399,16 +412,6 @@ export class SchemaStoreService {
   /** Indica si es una definición o está dentro de una. */
   isInDefinitions(fieldId: string): boolean {
     return findFieldById(this.definitionsSubject.value, fieldId) !== undefined;
-  }
-
-  /** Rutas de los campos que usan una definición. */
-  findDefinitionUsers(definition: JsgField): string[] {
-    return findDefinitionUsers(
-      definition,
-      this.fieldsSubject.value,
-      this.definitionsSubject.value,
-      this.rootKeywordsSubject.value,
-    );
   }
 
   /** Elimina un campo y sus hijos, también de las reglas que lo usan. */

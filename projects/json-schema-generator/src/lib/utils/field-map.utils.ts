@@ -27,8 +27,8 @@ export function createMapRoot(): JmNode {
   return { id: MAP_ROOT_ID, file: 'Esquema', url: 'Esquema completo', depth: 0, status: 'loaded', children: [] };
 }
 
-/** Nodo del que cuelgan las definiciones. */
-export function createDefinitionsNode(definitions: JsgField[]): JmNode {
+/** Nodo del que cuelgan las definiciones. `useCounts` es en cuántos sitios se usa cada una, por su `id`. */
+export function createDefinitionsNode(definitions: JsgField[], useCounts = new Map<string, number>()): JmNode {
   return {
     id: MAP_DEFINITIONS_ID,
     file: 'Definiciones',
@@ -36,10 +36,20 @@ export function createDefinitionsNode(definitions: JsgField[]): JmNode {
     depth: 1,
     status: DEFINITION_STATUS,
     reference: { property: '$defs', rawProperty: '$defs', file: '$defs', path: '$defs', segments: ['$defs'], ruleId: 'type' },
-    children: buildMapNodes(definitions, definitions, 2).map((node) =>
-      node.status === 'error' ? node : { ...node, status: DEFINITION_STATUS },
-    ),
+    children: buildMapNodes(definitions, definitions, 2).map((node) => {
+      const useText = describeUseCount(useCounts.get(node.id) ?? 0);
+      return {
+        ...node,
+        url: `${node.url}\n${useText}`,
+        status: node.status === 'error' ? node.status : DEFINITION_STATUS,
+        reference: node.reference && { ...node.reference, property: `${node.reference.property} · ${useText}` },
+      };
+    }),
   };
+}
+
+function describeUseCount(count: number): string {
+  return count === 0 ? 'sin usar' : count === 1 ? '1 uso' : `${count} usos`;
 }
 
 /**

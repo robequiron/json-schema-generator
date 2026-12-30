@@ -79,6 +79,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `rules` | `JsgRule[] \| null` | `[]` | [Reglas](#reglas-allof-anyof-y-oneof) entre las propiedades de la raíz. Las de cada objeto van dentro de su propiedad, en `rules` |
 | `definitions` | `JsgField[] \| null` | `[]` | [Definiciones reutilizables](#definiciones-reutilizables-defs-y-ref), que salen en `$defs` |
 | `definitionFiles` | `JsgDefinitionFile[] \| null` | `[]` | Otros ficheros, con su `name` y los nombres de sus `definitions`, que se pueden elegir en una referencia |
+| `definitionUses` | `JsgDefinitionUse[] \| null` | `[]` | Quién usa las definiciones de este esquema en otros ficheros: `{ file, definition, users }`. Se enseña en la definición, se cuenta en el mapa y no deja borrarla. Se obtiene con `findExternalUsers` |
 | `ui` | `JsgUiValues \| null` | `{}` | Valores de [`x-ui`](#propiedades-personalizadas-x-ui) de la raíz del esquema. Los de cada campo van dentro de su propiedad, en `ui` |
 | `rootKeywords` | `JsgKeywords \| null` | `{}` | Palabras clave de la raíz que el generador no edita, como `$id`, y los límites de la raíz, que sí se editan: `additionalProperties`, `minProperties`, `maxProperties` y `propertyNames`. Salen tal cual en el esquema |
 | `uiProperties` | `JsgUiProperty[] \| null` | `[]` | [Propiedades personalizadas](#propiedades-personalizadas-x-ui) que se pueden configurar en la raíz y en cada campo |
@@ -111,6 +112,8 @@ El componente tiene además el método `selectDefinition(nombre)`, para llevar a
 | --- | --- |
 | `parseJsonSchema(schema)` | Lo contrario: convierte un JSON Schema en un `JsgDocument`. Lanza un error, con su explicación, si no se puede editar |
 | `keepOriginalStyle(schema, original)` | Ordena un esquema como el original del que viene, para que al guardar solo cambie lo editado |
+| `findExternalUsers(document, file)` | Campos de un documento que usan definiciones de otro fichero: un `Map` del nombre de cada definición a las rutas de los campos |
+| `renameExternalReferences(document, file, newNames)` | El documento con las referencias a otro fichero cambiadas, cuando sus definiciones cambian de nombre. `newNames` es un `Map` del nombre anterior al nuevo |
 | `findOmissions(fields, rules?, definitions?)` | Frases que explican lo que está en el editor y no sale en el esquema: nombres repetidos, reglas incompletas y referencias sin definición |
 | `JsgDocument` | Lo que se edita de un esquema: `fields`, `rules`, `ui`, `definitions` y `rootKeywords` |
 | `JsgKeywords` | Palabras clave con sus valores, sin interpretar |
@@ -579,9 +582,10 @@ hija `cantidad` (`integer`, mínimo 1), se genera:
 - No se comprueba que las opciones sean coherentes: por ejemplo, un mínimo mayor que el máximo, un ejemplo que no cumple los límites o un patrón no válido.
 - Una regla condicional tiene una sola condición y compara valores exactos: no hay «mayor que» ni condiciones combinadas con «y» u «o».
 - `allOf` y `anyOf` solo se editan como reglas. Las demás palabras clave que no conoce se conservan, pero no se editan.
-- Al cambiar el nombre de una definición no se cambian las `$ref` escritas a mano dentro de un JSON.
+- Al cambiar el nombre de una definición no se cambian las `$ref` escritas a mano dentro de un JSON de su mismo fichero.
 - Solo se editan las definiciones de `$defs` de la raíz.
-- Al renombrar o eliminar una definición no se cambian ni se cuentan las referencias que hay en otros ficheros. Al abrir uno de esos campos se avisa.
+- Los usos de una definición en otros ficheros solo se cuentan, y solo se actualizan al renombrarla, si están abiertos. Al abrir un campo cuya definición ya no existe se avisa.
+- Al guardar un fichero con otro nombre no se cambian las referencias que los demás tienen a él.
 - El fichero de una referencia se reconoce por su nombre, sin la carpeta ni el `$id`.
 - No se abren esquemas cuya raíz no es un objeto, salvo los que solo tienen `$defs`.
 - `x-ui` no se puede poner en el `items` de un array.
@@ -672,6 +676,11 @@ Es un cuadro de diálogo con un índice y una sección para cada parte de la apl
   queda un esquema vacío.
 - Las definiciones de los demás ficheros abiertos se pueden elegir en una referencia. **Editar la definición** pasa a su
   fichero y la selecciona.
+- Cada definición dice en cuántos sitios se usa y en cuáles, contando todos los ficheros abiertos. En el mapa sale el número al
+  lado de su tipo. Mientras se use en alguno, no se puede eliminar.
+- Al cambiar el nombre de una definición se cambian también las referencias a ella de los demás ficheros abiertos. Esos ficheros
+  quedan sin guardar, y un aviso dice cuáles son. Mientras el nombre está vacío o es el de otra definición, se quedan con el
+  anterior.
 - Los ficheros abiertos, con sus cambios sin guardar, se recuerdan en el `localStorage` y siguen ahí al volver a entrar. Si el
   navegador no puede recordarlos, se avisa.
 - Eso no escribe en los ficheros del ordenador: para eso hay que **Guardar** cada uno.

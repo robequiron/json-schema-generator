@@ -553,6 +553,21 @@ export const HELP_SECTIONS: HelpSection[] = [
         ],
       },
       {
+        heading: 'Saber dónde se usa',
+        text:
+          'Selecciona la definición: su formulario dice en cuántos sitios se usa y en cuáles, contando todos los ' +
+          'ficheros abiertos. En el mapa, el número sale al lado de su tipo.',
+      },
+      {
+        heading: 'Cambiarle el nombre',
+        text: 'Escribe el nombre nuevo en su formulario. Los campos que la usan siguen llevando a ella.',
+        notes: [
+          'También se cambia en los demás ficheros abiertos que la usan. Un aviso dice cuáles son: pasa a cada uno y ' +
+            'guárdalo.',
+          'En un fichero que no está abierto no se cambia. Ábrelo antes de cambiar el nombre.',
+        ],
+      },
+      {
         heading: 'Convertir una propiedad en definición',
         steps: [
           'Pasa el ratón por el nodo de la propiedad en el mapa.',
