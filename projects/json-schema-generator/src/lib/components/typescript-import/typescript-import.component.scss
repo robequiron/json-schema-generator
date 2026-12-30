@@ -23,21 +23,6 @@ textarea {
   font-size: 12px !important;
 }
 
-.select {
-  width: 100%;
-  padding: 6px 8px;
-  font: inherit;
-  color: theme.$text;
-  background: #fff;
-  border: 1px solid theme.$border;
-  border-radius: 6px;
-
-  &:disabled {
-    color: theme.$text-muted;
-    background: theme.$hover;
-  }
-}
-
 .summary {
   margin: 14px 0 0;
   padding-left: 18px;

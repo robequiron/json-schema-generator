@@ -21,6 +21,8 @@ export class TypescriptImportComponent {
   text = '';
   /** Lector del texto pegado, o null si no hay texto. */
   reader: TypeScriptReader | null = null;
+  /** Clases del texto, para elegir cuál se importa. */
+  typeOptions: { label: string; value: string }[] = [];
   typeName = '';
   targets: TypeScriptTarget[] = [];
   target: TypeScriptTarget | null = null;
@@ -69,6 +71,7 @@ export class TypescriptImportComponent {
     this.text = text;
     this.reader = this.typeScriptApi && text.trim() ? new TypeScriptReader(this.typeScriptApi, text) : null;
     const typeNames = this.reader?.typeNames ?? [];
+    this.typeOptions = typeNames.map((name) => ({ label: name, value: name }));
     const expectedType = typeNames.find((name) => name === this.chosenTarget?.pendingType);
     this.onTypeChange(expectedType ?? typeNames[0] ?? '');
   }

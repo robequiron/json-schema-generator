@@ -155,6 +155,8 @@ es el del tema de PrimeNG (`--primary-color`). La vista previa usa además las v
 A la izquierda está el mapa, con el JSON Schema en un desplegable en la parte inferior. A la derecha, un panel con el
 detalle, las propiedades `x-ui` y las reglas. Si el generador mide 800 px de ancho o menos, ese panel se coloca debajo.
 
+Todos los desplegables tienen un filtro: se escribe parte del texto de una opción, sin distinguir mayúsculas ni tildes.
+
 El borde del panel se arrastra para cambiar su ancho, y un doble clic vuelve al inicial (380 px).
 
 ### Mapa de propiedades
@@ -609,7 +611,7 @@ todos los controles. Arriba a la izquierda hay una **barra de menús**, la misma
 
 Al pulsar un menú se abre; con uno abierto, pasar el ratón por otro lo abre, como en una aplicación de escritorio. Cada opción enseña su atajo. El modelo está en `projects/showcase/src/app/models/showcase-menu.model.ts` y las opciones en el getter `menus` de `app.component.ts`.
 
-Al lado, un selector tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro.
+Al lado, un selector tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro. Arriba tiene un filtro por nombre, y con Enter se abre el primero de la lista.
 
 Las propiedades `x-ui` del showcase son las que entiende Widget Generator. Están en
 `projects/showcase/src/app/ui-properties.example.ts`: para añadir otra, se pone un bloque más en esa lista.

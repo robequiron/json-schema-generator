@@ -19,6 +19,7 @@ import { RuleListComponent } from './components/rule-list/rule-list.component';
 import { SchemaPreviewComponent } from './components/schema-preview/schema-preview.component';
 import { TypescriptImportComponent } from './components/typescript-import/typescript-import.component';
 import { UiPropertyListComponent } from './components/ui-property-list/ui-property-list.component';
+import { DropdownFilterDirective } from './directives/dropdown-filter.directive';
 
 @NgModule({
   declarations: [
@@ -30,6 +31,7 @@ import { UiPropertyListComponent } from './components/ui-property-list/ui-proper
     SchemaPreviewComponent,
     TypescriptImportComponent,
     UiPropertyListComponent,
+    DropdownFilterDirective,
   ],
   imports: [
     CommonModule,

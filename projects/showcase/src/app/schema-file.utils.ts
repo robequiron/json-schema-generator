@@ -34,3 +34,9 @@ export function downloadText(text: string, fileName: string): void {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url));
 }
+
+/** Indica si un texto contiene otro, sin distinguir mayúsculas ni tildes. */
+export function containsText(text: string, searchedText: string): boolean {
+  const simplify = (original: string) => original.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return simplify(text).includes(simplify(searchedText.trim()));
+}

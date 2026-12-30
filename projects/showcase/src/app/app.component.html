@@ -44,7 +44,19 @@
       <i class="pi pi-chevron-down" aria-hidden="true"></i>
     </button>
     <ul class="files__list" *ngIf="openMenu === filesMenu">
-      <li *ngFor="let option of files; trackBy: trackFile" [class.files__item--active]="option === file">
+      <li class="files__filter">
+        <input
+          #fileFilterInput
+          type="text"
+          placeholder="Filtrar…"
+          aria-label="Filtrar los ficheros"
+          [value]="fileFilter"
+          (input)="onFileFilter($event)"
+          (keydown.enter)="selectFirstFile()"
+        >
+      </li>
+      <li class="files__empty" *ngIf="!filteredFiles.length">Ningún fichero contiene ese texto</li>
+      <li *ngFor="let option of filteredFiles; trackBy: trackFile" [class.files__item--active]="option === file">
         <button
           type="button"
           class="files__option"

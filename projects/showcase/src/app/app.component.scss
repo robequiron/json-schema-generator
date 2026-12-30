@@ -192,6 +192,28 @@ button {
       border: 0;
       border-radius: 4px;
     }
+
+    .files__filter {
+      padding: 2px 2px 6px;
+
+      &:hover {
+        background: none;
+      }
+
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 6px 8px;
+        font: inherit;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+      }
+    }
+
+    .files__empty {
+      padding: 6px 8px;
+      color: #64748b;
+    }
   }
 
   &__item--active {

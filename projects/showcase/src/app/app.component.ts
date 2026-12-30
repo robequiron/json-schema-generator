@@ -17,7 +17,7 @@ import { ShowcaseDialog } from './models/showcase-dialog.model';
 import { ShowcaseMenu, ShowcaseMenuItem } from './models/showcase-menu.model';
 import { Workspace } from './models/workspace.model';
 import { ORDER_DEFINITIONS, ORDER_FIELDS, ORDER_RULES, ORDER_UI } from './order.example';
-import { detectIndent, downloadText, readJsonText, writeSchemaText } from './schema-file.utils';
+import { containsText, detectIndent, downloadText, readJsonText, writeSchemaText } from './schema-file.utils';
 import { EXAMPLE_UI_PROPERTIES } from './ui-properties.example';
 import {
   describeState,
@@ -85,6 +85,8 @@ export class AppComponent {
   openMenu: string | null = null;
   /** Texto con el que `openMenu` indica que está abierto el selector de ficheros. */
   readonly filesMenu = 'Ficheros abiertos';
+  /** Texto con el que se filtra la lista del selector de ficheros. */
+  fileFilter = '';
   /** Hay una operación con ficheros en marcha: no se empieza otra, ni se cambia de fichero, hasta que acabe. */
   isBusy = false;
   /** Por qué ha fallado la última operación con un fichero, o null. */
@@ -116,6 +118,16 @@ export class AppComponent {
     } else {
       this.addFile(EXAMPLE_FILE_NAME, EXAMPLE_DOCUMENT);
     }
+  }
+
+  /** Al abrir el selector de ficheros se puede escribir directamente. */
+  @ViewChild('fileFilterInput') set fileFilterInput(input: ElementRef<HTMLInputElement> | undefined) {
+    input?.nativeElement.focus();
+  }
+
+  /** Ficheros abiertos cuyo nombre contiene el texto del filtro. */
+  get filteredFiles(): SchemaFile[] {
+    return this.files.filter((file) => containsText(file.name, this.fileFilter));
   }
 
   /** Hay cambios que no están en el fichero. */
@@ -202,6 +214,7 @@ export class AppComponent {
 
   toggleMenu(label: string): void {
     this.openMenu = this.openMenu === label ? null : label;
+    this.fileFilter = '';
   }
 
   /** Con un menú abierto, pasar el ratón por otro lo abre, como en una barra de menús normal. */
@@ -307,6 +320,18 @@ export class AppComponent {
   loadExample(): void {
     if (!this.isBusy) {
       this.addFile(EXAMPLE_FILE_NAME, EXAMPLE_DOCUMENT);
+    }
+  }
+
+  onFileFilter(event: Event): void {
+    this.fileFilter = (event.target as HTMLInputElement).value;
+  }
+
+  /** Con Enter se abre el primero de los que se ven, si se ha escrito algo. */
+  selectFirstFile(): void {
+    const [firstFile] = this.filteredFiles;
+    if (firstFile && this.fileFilter.trim()) {
+      this.selectFile(firstFile.id);
     }
   }
 

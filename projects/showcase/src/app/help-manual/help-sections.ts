@@ -69,7 +69,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       {
         text:
           'Puedes tener varios ficheros abiertos. El selector de la barra de arriba sirve para pasar de uno a ' +
-          'otro y señala los que están **sin guardar**.',
+          'otro y señala los que están **sin guardar**. Si hay muchos, escribe parte del nombre para filtrarlos.',
       },
       {
         heading: 'Menú Archivo',
@@ -150,6 +150,12 @@ export const HELP_SECTIONS: HelpSection[] = [
           '**Descripción:** una explicación.',
           '**Valores permitidos:** una lista cerrada. Escribe cada valor y pulsa **Enter**.',
         ],
+      },
+      {
+        heading: 'Buscar en un desplegable',
+        text: 'Todos los desplegables tienen un filtro arriba. Es lo más rápido cuando hay muchas definiciones.',
+        steps: ['Abre el desplegable y escribe parte del nombre. No distingue mayúsculas ni tildes.', 'Pulsa la opción que buscas.'],
+        notes: ['También puedes pasar de una opción a otra con **↓** y **↑**, y cerrar con **Enter**.'],
       },
       {
         heading: 'Más opciones',
@@ -652,6 +658,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         ],
         notes: [
           'La ruta empieza en el widget, no en el fichero ni en el campo. Si i18n no está dentro de nada, es solo i18n.',
+          'Si un nombre lleva puntos, se escribe tal cual: **ohhda.widgets.config.json.i18n**.',
         ],
       },
       {

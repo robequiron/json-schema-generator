@@ -26,19 +26,34 @@
   <p class="error" *ngIf="reader && !reader.typeNames.length">No hay ninguna clase, interfaz ni tipo de objeto en el texto.</p>
 
   <div class="row">
-    <label class="field">
-      <span>Clase que se importa</span>
-      <select class="select" [disabled]="!preview" [ngModel]="typeName" (ngModelChange)="onTypeChange($event)">
-        <option *ngIf="!preview" value="">Pega antes el código</option>
-        <option *ngFor="let name of reader?.typeNames" [value]="name">{{ name }}</option>
-      </select>
-    </label>
-    <label class="field">
-      <span>Dónde se añade</span>
-      <select class="select" [disabled]="!preview" [ngModel]="target" (ngModelChange)="onTargetChange($event)">
-        <option *ngFor="let option of targets" [ngValue]="option">{{ option.label }}</option>
-      </select>
-    </label>
+    <div class="field">
+      <label for="jsg-import-type">Clase que se importa</label>
+      <p-dropdown
+        inputId="jsg-import-type"
+        [options]="typeOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Pega antes el código"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+        [disabled]="!preview"
+        [ngModel]="typeName"
+        (ngModelChange)="onTypeChange($event)"
+      ></p-dropdown>
+    </div>
+    <div class="field">
+      <label for="jsg-import-target">Dónde se añade</label>
+      <p-dropdown
+        inputId="jsg-import-target"
+        [options]="targets"
+        optionLabel="label"
+        appendTo="body"
+        panelStyleClass="jsg-dropdown-panel"
+        [disabled]="!preview"
+        [ngModel]="target"
+        (ngModelChange)="onTargetChange($event)"
+      ></p-dropdown>
+    </div>
   </div>
 
   <ul class="summary" *ngIf="preview">

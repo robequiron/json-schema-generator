@@ -115,6 +115,26 @@ $primary: var(--primary-color, #3b82f6);
 
   // La lista del desplegable se dibuja en <body>, fuera del componente.
   ::ng-deep .jsg-dropdown-panel {
+    .p-dropdown-header,
+    .p-multiselect-header {
+      padding: 6px;
+    }
+
+    .p-dropdown-filter,
+    .p-multiselect-filter-container .p-inputtext {
+      padding: 5px 28px 5px 8px;
+      font-size: 14px;
+    }
+
+    // Se cierra pulsando fuera o con Esc, como los demás desplegables.
+    .p-multiselect-filter-container {
+      margin: 0;
+    }
+
+    .p-multiselect-close {
+      display: none;
+    }
+
     .p-dropdown-items,
     .p-multiselect-items {
       padding: 4px 0;
