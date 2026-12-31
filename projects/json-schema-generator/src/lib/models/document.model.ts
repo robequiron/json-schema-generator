@@ -15,4 +15,6 @@ export interface JsgDocument {
   definitions: JsgField[];
   /** Palabras clave de la raíz que el editor no conoce, como `$id`. */
   rootKeywords: JsgKeywords;
+  /** Lo que falta por hacer en el esquema en general. Lo de cada campo está en él. Tampoco sale en el esquema. */
+  todo?: string;
 }

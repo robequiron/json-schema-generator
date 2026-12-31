@@ -7,10 +7,11 @@ import { JsgValue } from './rule.model';
  * - `number`: número
  * - `boolean`: casilla; solo se guarda `true`
  * - `select`: uno de los valores de `options`
+ * - `icon`: clase de un icono de PrimeIcons (`pi pi-cog`), elegido en una lista con su dibujo o escrita a mano
  * - `list`: lista de textos
  * - `json`: cualquier valor JSON, escrito a mano
  */
-export type JsgUiControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'list' | 'json';
+export type JsgUiControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'icon' | 'list' | 'json';
 
 /** Opción de una propiedad de tipo `select`. */
 export interface JsgUiOption {
@@ -40,6 +41,8 @@ export interface JsgUiProperty {
    * secciones definidas en `{ "Estilo": { "collapsed": true } }`. También salen los que usan los demás campos del objeto.
    */
   suggestionsFrom?: string;
+  /** Solo para `boolean`: los campos que la tienen marcada no se ven en el formulario, y en el mapa salen en marrón. */
+  marksHidden?: boolean;
   /** Tipos de campo en los que se puede usar. Si falta, en todos. */
   fieldTypes?: JsgFieldType[];
 }

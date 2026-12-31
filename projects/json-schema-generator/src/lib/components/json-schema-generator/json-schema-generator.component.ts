@@ -39,8 +39,12 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Input() ui: JsgUiValues | null = {};
   /** Palabras clave de la raíz que el generador no edita, como `$id`. Salen tal cual en el esquema. */
   @Input() rootKeywords: JsgKeywords | null = {};
+  /** Lo que falta por hacer en el esquema en general. Lo de cada campo va en su propiedad. No sale en el esquema. */
+  @Input() todo: string | null = '';
   /** Propiedades personalizadas que se pueden configurar en el `x-ui` de la raíz y de cada campo. Las decide la aplicación. */
   @Input() uiProperties: JsgUiProperty[] | null = [];
+  /** El mapa enseña lo oculto en el formulario (`marksHidden`). Con false lo quita del mapa, pero sigue en el esquema. */
+  @Input() showHidden = true;
 
   // 2. Outputs
   /** Propiedades actualizadas, en cada cambio del usuario. */
@@ -55,6 +59,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Output() readonly uiChange = new EventEmitter<JsgUiValues>();
   /** Palabras clave de la raíz, cuando el usuario cambia qué otras propiedades se admiten en ella. */
   @Output() readonly rootKeywordsChange = new EventEmitter<JsgKeywords>();
+  /** Lo que falta por hacer en el esquema en general, cuando el usuario lo cambia. */
+  @Output() readonly todoChange = new EventEmitter<string>();
   /** JSON Schema 2020-12 actualizado, en cada cambio del usuario. */
   @Output() readonly schemaChange = new EventEmitter<JsgSchema>();
 
@@ -72,6 +78,7 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   schemaView: SchemaView = 'hidden';
   @ViewChild(FieldMapComponent) fieldMap?: FieldMapComponent;
   @ViewChild(TypescriptImportComponent) typeImport?: TypescriptImportComponent;
+  @ViewChild('panel') panel?: ElementRef<HTMLElement>;
   @ViewChild('ruleList', { read: ElementRef }) ruleList?: ElementRef<HTMLElement>;
 
   // 4. Variables privadas
@@ -92,6 +99,7 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
     this.subscriptions.add(
       this.schemaStore.editedRootKeywords$.subscribe((rootKeywords) => this.rootKeywordsChange.emit(rootKeywords)),
     );
+    this.subscriptions.add(this.schemaStore.editedTodo$.subscribe((todo) => this.todoChange.emit(todo)));
     this.subscriptions.add(this.schemaStore.editedSchema$.subscribe((schema) => this.schemaChange.emit(schema)));
   }
 
@@ -117,8 +125,14 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
     if (changes['rootKeywords']) {
       this.schemaStore.loadRootKeywords(this.rootKeywords ?? {});
     }
+    if (changes['todo']) {
+      this.schemaStore.loadTodo(this.todo ?? '');
+    }
     if (changes['uiProperties']) {
       this.schemaStore.loadUiProperties(this.uiProperties ?? []);
+    }
+    if (changes['showHidden']) {
+      this.schemaStore.setShowHidden(this.showHidden);
     }
   }
 
@@ -145,6 +159,14 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   /** Selecciona una definición por su nombre, para que la aplicación pueda llevar a ella. */
   selectDefinition(name: string): void {
     this.schemaStore.selectDefinition(name);
+  }
+
+  /** Selecciona un campo por su `id` (null = raíz) y enseña su formulario desde arriba. */
+  selectField(fieldId: string | null): void {
+    this.schemaStore.selectField(fieldId);
+    if (this.panel) {
+      this.panel.nativeElement.scrollTop = 0;
+    }
   }
 
   showSchema(view: SchemaView): void {

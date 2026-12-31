@@ -8,6 +8,7 @@ import {
 
 import { SchemaFile } from './models/schema-file.model';
 import { Workspace } from './models/workspace.model';
+import { writeTodoText } from './todo-storage.utils';
 
 const STORAGE_KEY = 'json-schema-generator.workspace';
 
@@ -45,11 +46,25 @@ export function storeWorkspace(workspace: Workspace): boolean {
 
 /** El contenido del editor, para compararlo. Incluye lo que no sale en el esquema, como una regla a medias. */
 export function describeState({ fields, rules, ui, definitions, rootKeywords }: JsgDocument): string {
-  return JSON.stringify([fields, rules, ui, definitions, rootKeywords]);
+  return JSON.stringify([fields.map(removeTodos), rules, ui, definitions.map(removeTodos), rootKeywords]);
 }
 
+/** Lo pendiente se guarda aparte: apuntar algo no cambia el esquema. */
+function removeTodos({ todo, ...field }: JsgField): JsgField {
+  return { ...field, children: field.children.map(removeTodos) };
+}
+
+/** Hay cambios en el esquema o en lo pendiente que no están guardados. */
 export function hasUnsavedChanges(file: SchemaFile): boolean {
+  return hasUnsavedSchema(file) || hasUnsavedTodos(file);
+}
+
+export function hasUnsavedSchema(file: SchemaFile): boolean {
   return describeState(file.document) !== file.savedState;
+}
+
+export function hasUnsavedTodos(file: SchemaFile): boolean {
+  return writeTodoText(file.document) !== (file.savedTodos ?? '');
 }
 
 /** El nombre indicado o, si ya hay un fichero que se llama así, con un número: `esquema2.json`. */

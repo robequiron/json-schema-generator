@@ -4,15 +4,20 @@ import {
   JsgDefinitionLocation,
   JsgDefinitionUse,
   JsgDocument,
+  JsgTodo,
   JsgUiProperty,
   JsonSchemaGeneratorComponent,
+  applyTodos,
   findOmissions,
+  listTodos,
   parseJsonSchema,
   renameExternalReferences,
 } from '@robequiron/json-schema-generator';
 
 import { moveLabelsToTitles } from './label-to-title.utils';
 import { DesktopBridge, FileAction } from './models/desktop-bridge.model';
+import { FileContent } from './models/file-content.model';
+import { FileTodos } from './models/file-todos.model';
 import { GeneratorEvent } from './models/generator-event.model';
 import { SchemaFile } from './models/schema-file.model';
 import { ShowcaseDialog } from './models/showcase-dialog.model';
@@ -20,12 +25,15 @@ import { ShowcaseMenu, ShowcaseMenuItem } from './models/showcase-menu.model';
 import { Workspace } from './models/workspace.model';
 import { ORDER_DEFINITIONS, ORDER_FIELDS, ORDER_RULES, ORDER_UI } from './order.example';
 import { containsText, detectIndent, downloadText, readJsonText, writeSchemaText } from './schema-file.utils';
+import { hasSameTodos, isTodoFile, readStoredTodos, storeTodos, writeTodoText } from './todo-storage.utils';
 import { EXAMPLE_UI_PROPERTIES } from './ui-properties.example';
 import {
   describeState,
   findFreeName,
   findNewNames,
   hasUnsavedChanges,
+  hasUnsavedSchema,
+  hasUnsavedTodos,
   listDefinitionFiles,
   listDefinitionUses,
   listLinkedFiles,
@@ -66,6 +74,7 @@ export class AppComponent {
   (definitionOpen)="openDefinition($event)"
   [(ui)]="ui"
   [(rootKeywords)]="rootKeywords"
+  [(todo)]="todo"
   [uiProperties]="uiProperties"
   (schemaChange)="schema = $event"></jsg-json-schema-generator>`;
   /** Ficheros abiertos, en el orden en que se han abierto. Siempre hay alguno. */
@@ -78,13 +87,18 @@ export class AppComponent {
   definitionUses: JsgDefinitionUse[] = [];
   /** Propiedades x-ui que se pueden configurar en cada campo. */
   readonly uiProperties: JsgUiProperty[] = EXAMPLE_UI_PROPERTIES;
+  /** El mapa enseña lo oculto en el formulario. No se recuerda: al abrir la aplicación se ve todo. */
+  showHidden = true;
   /** Diálogo abierto, o null. */
   openDialog: ShowcaseDialog | null = null;
   readonly dialogTitles: Record<ShowcaseDialog, string> = {
     usage: 'Cómo se usa en tu plantilla',
     events: 'Eventos que recibe tu aplicación',
     help: 'Ayuda',
+    todos: 'Pendientes de los ficheros abiertos',
   };
+  /** Lo pendiente de los ficheros abiertos que tienen algo, como estaba al abrir su lista. */
+  fileTodos: FileTodos[] = [];
   /** Últimos eventos del generador, del más reciente al más antiguo. */
   events: GeneratorEvent[] = [];
   /** Los ficheros abiertos están guardados en el navegador: al cerrar no se pierde nada. */
@@ -211,6 +225,15 @@ export class AppComponent {
               click: () => this.generator?.showSchema(view),
             }),
           ),
+          { type: 'separator' },
+          {
+            label: 'Mostrar lo oculto en el formulario',
+            type: 'checkbox',
+            checked: this.showHidden,
+            click: () => (this.showHidden = !this.showHidden),
+          },
+          { type: 'separator' },
+          { label: 'Pendientes (to-do)…', click: () => this.showTodos() },
         ],
       },
       {
@@ -335,7 +358,12 @@ export class AppComponent {
     // Para poder elegir otra vez el mismo fichero.
     input.value = '';
     const readFiles = await Promise.all(
-      selectedFiles.map(async (selectedFile) => ({ name: selectedFile.name, path: null, text: await selectedFile.text() })),
+      selectedFiles.map(async (selectedFile) => ({
+        name: selectedFile.name,
+        path: null,
+        text: await selectedFile.text(),
+        todoText: readStoredTodos(selectedFile.name),
+      })),
     );
     this.loadFiles(readFiles);
   }
@@ -377,6 +405,27 @@ export class AppComponent {
       this.changeDetector.detectChanges();
       this.generator?.selectDefinition(definition);
     }
+  }
+
+  /** Abre la lista de lo pendiente, con el fichero que se edita primero. */
+  showTodos(): void {
+    const files = [this.file, ...this.files.filter((file) => file !== this.file)];
+    this.fileTodos = files.map((file) => ({ file, todos: listTodos(file.document) })).filter(({ todos }) => todos.length > 0);
+    this.openDialog = 'todos';
+  }
+
+  /** Pasa al campo que tiene algo pendiente, aunque esté en otro fichero. */
+  openTodo(file: SchemaFile, todo: JsgTodo): void {
+    if (this.isBusy) {
+      return;
+    }
+    this.closeDialog();
+    if (file !== this.file) {
+      this.activate(file);
+      // El generador tiene que cargar el fichero antes de seleccionar el campo.
+      this.changeDetector.detectChanges();
+    }
+    this.generator?.selectField(todo.fieldId);
   }
 
   /** Guarda en el fichero abierto un cambio que ha hecho el usuario en el generador. */
@@ -435,38 +484,53 @@ export class AppComponent {
   }
 
   /** Abre varios esquemas. Los que no se pueden abrir se explican, y los demás se abren igual. */
-  private loadFiles(openedFiles: { name: string; path: string | null; text: string }[]): void {
+  private loadFiles(openedFiles: FileContent[]): void {
     const problems: string[] = [];
-    for (const { name, path, text } of openedFiles) {
+    for (const openedFile of openedFiles) {
       try {
-        this.loadText(text, name, path);
+        this.loadFile(openedFile);
       } catch (error) {
-        problems.push(`${name}: ${error instanceof Error ? error.message : error}`);
+        problems.push(`${openedFile.name}: ${error instanceof Error ? error.message : error}`);
       }
     }
     this.fileError = problems.length > 0 ? problems.join(' ') : null;
   }
 
   /** Abre un esquema. Si ya estaba abierto, se actualiza con lo que hay ahora en el fichero. */
-  private loadText(text: string, name: string, path: string | null): void {
+  private loadFile({ name, path, text, todoText }: FileContent): void {
+    if (isTodoFile(name)) {
+      throw new Error('Son los pendientes de un esquema. Abre el esquema y se cargan con él.');
+    }
     const original = readJsonText(text);
-    const parsedDocument = parseJsonSchema(original);
+    const parsedSchema = parseJsonSchema(original);
+    const parsedDocument = todoText ? this.addTodos(parsedSchema, todoText) : parsedSchema;
+    // Si una nota ha pasado a la raíz porque su sitio ya no existe, también quedan cambios sin guardar.
+    const savedTodos = hasSameTodos(parsedDocument, todoText) ? writeTodoText(parsedDocument) : '';
     const document = moveLabelsToTitles(parsedDocument);
     // Si había etiquetas, el fichero se abre con cambios sin guardar.
     const savedState = describeState(parsedDocument);
     // En el navegador no se sabe la carpeta: el mismo nombre es el mismo fichero.
     const openFile = this.files.find((file) => (path === null ? file.name === name : file.path === path));
     if (!openFile) {
-      this.addFile(name, document, { path, original, indent: detectIndent(text), savedState });
+      this.addFile(name, document, { path, original, indent: detectIndent(text), savedState, savedTodos });
       return;
     }
     const mustReplace =
       !hasUnsavedChanges(openFile) ||
       window.confirm(`«${name}» ya está abierto y tiene cambios sin guardar. ¿Quieres descartarlos y volver a cargarlo?`);
     if (mustReplace) {
-      Object.assign(openFile, { document, original, indent: detectIndent(text), savedState });
+      Object.assign(openFile, { document, original, indent: detectIndent(text), savedState, savedTodos });
     }
     this.activate(openFile);
+  }
+
+  /** Si no se pueden leer, el esquema no se abre: al guardarlo se perderían. */
+  private addTodos(document: JsgDocument, todoText: string): JsgDocument {
+    try {
+      return applyTodos(document, readJsonText(todoText));
+    } catch (error) {
+      throw new Error(`El fichero de pendientes (.todo.json) no se puede leer. ${error instanceof Error ? error.message : error}`);
+    }
   }
 
   /** Quita un fichero de los abiertos y de los que se recuerdan. En el ordenador no se borra nada. */
@@ -492,15 +556,27 @@ export class AppComponent {
 
   /** Guarda en el fichero abierto o, si aún no hay, pregunta dónde. Devuelve si se ha guardado. */
   private async save(): Promise<boolean> {
+    const isOnlyTodos = hasUnsavedTodos(this.file) && !hasUnsavedSchema(this.file) && this.file.original !== null;
+    const todoText = writeTodoText(this.file.document);
+    if (isOnlyTodos && !this.desktop) {
+      storeTodos(this.file.name, todoText);
+      this.markTodosAsSaved(todoText);
+      return true;
+    }
     if (!this.desktop || this.file.path === null) {
       return this.saveAs();
+    }
+    if (isOnlyTodos) {
+      await this.desktop.saveFile(this.file.path, null, todoText);
+      this.markTodosAsSaved(todoText);
+      return true;
     }
     if (!this.confirmOmissions()) {
       return false;
     }
     const [text, state] = [this.writeText(), describeState(this.file.document)];
-    const savedFile = await this.desktop.saveFile(this.file.path, text);
-    this.markAsSaved(savedFile.name, savedFile.path, text, state);
+    const savedFile = await this.desktop.saveFile(this.file.path, text, hasUnsavedTodos(this.file) ? todoText : null);
+    this.markAsSaved(savedFile.name, savedFile.path, text, state, todoText);
     return true;
   }
 
@@ -508,15 +584,16 @@ export class AppComponent {
     if (!this.confirmOmissions()) {
       return false;
     }
-    const [text, state] = [this.writeText(), describeState(this.file.document)];
+    const [text, state, todoText] = [this.writeText(), describeState(this.file.document), writeTodoText(this.file.document)];
     if (!this.desktop) {
+      storeTodos(this.file.name, todoText);
       downloadText(text, this.file.name);
-      this.markAsSaved(this.file.name, null, text, state);
+      this.markAsSaved(this.file.name, null, text, state, todoText);
       return true;
     }
-    const savedFile = await this.desktop.saveFileAs(this.file.path ?? this.file.name, text);
+    const savedFile = await this.desktop.saveFileAs(this.file.path ?? this.file.name, text, todoText);
     if (savedFile) {
-      this.markAsSaved(savedFile.name, savedFile.path, text, state);
+      this.markAsSaved(savedFile.name, savedFile.path, text, state, todoText);
     }
     return savedFile !== null;
   }
@@ -598,10 +675,15 @@ export class AppComponent {
     }
   }
 
-  /** `state` es lo que había al empezar a guardar: lo editado mientras tanto sigue sin guardar. */
-  private markAsSaved(name: string, path: string | null, text: string, state: string): void {
+  private markTodosAsSaved(todoText: string): void {
+    this.file.savedTodos = todoText;
+    this.remember();
+  }
+
+  /** `state` y `savedTodos` son lo que había al empezar a guardar: lo editado mientras tanto sigue sin guardar. */
+  private markAsSaved(name: string, path: string | null, text: string, state: string, savedTodos: string): void {
     const hasNewName = name !== this.file.name;
-    Object.assign(this.file, { name, path, original: JSON.parse(text), savedState: state });
+    Object.assign(this.file, { name, path, original: JSON.parse(text), savedState: state, savedTodos });
     if (hasNewName) {
       this.linkFiles();
     }

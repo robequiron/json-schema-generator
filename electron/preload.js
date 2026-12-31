@@ -13,8 +13,9 @@ async function request(channel, ...parameters) {
 
 contextBridge.exposeInMainWorld('jsonSchemaDesktop', {
   openFiles: () => request('file:open'),
-  saveFile: (filePath, text) => request('file:save', filePath, text),
-  saveFileAs: (suggestedName, text) => request('file:saveAs', suggestedName, text),
+  saveFile: (filePath, text, todoText) => request('file:save', filePath, text, todoText),
+  saveFileAs: (suggestedName, text, todoText) =>
+    request('file:saveAs', suggestedName, text, todoText),
   askUnsaved: (fileName) => request('document:askUnsaved', fileName),
   setDocumentState: (fileName, filePath, isDirty, canLoseChanges) =>
     ipcRenderer.send('document:state', { fileName, filePath, isDirty, canLoseChanges }),

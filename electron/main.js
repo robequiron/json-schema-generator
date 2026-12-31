@@ -160,11 +160,42 @@ function handle(channel, listener) {
   });
 }
 
-async function writeFile(filePath, text) {
+async function writeText(filePath, text) {
   try {
     await fs.writeFile(filePath, text, 'utf8');
   } catch (error) {
     throw new Error(describeError('guardar', filePath, error));
+  }
+}
+
+/** Lee un fichero. Si no existe, devuelve `missingText`, o lanza el error si no se indica. */
+async function readText(filePath, missingText) {
+  try {
+    return await fs.readFile(filePath, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT' && missingText !== undefined) {
+      return missingText;
+    }
+    throw new Error(describeError('abrir', filePath, error));
+  }
+}
+
+/** Fichero con lo pendiente de un esquema: `pedido.json` tiene al lado `pedido.todo.json`. */
+function getTodoPath(filePath) {
+  return `${filePath.replace(/\.json$/i, '')}.todo.json`;
+}
+
+/** Guarda un esquema y lo que tiene pendiente. Lo que llega como null no ha cambiado y no se toca. */
+async function writeFile(filePath, text, todoText) {
+  if (text !== null) {
+    await writeText(filePath, text);
+  }
+  const todoPath = getTodoPath(filePath);
+  if (todoText) {
+    await writeText(todoPath, todoText);
+  } else if (todoText === '' && (await readText(todoPath, null)) !== null) {
+    // Ya no queda nada pendiente. El fichero no se borra: se deja vacío.
+    await writeText(todoPath, '{}\n');
   }
   return describeFile(filePath);
 }
@@ -178,30 +209,27 @@ function registerFiles() {
     });
     const openedFiles = [];
     for (const filePath of canceled ? [] : filePaths) {
-      try {
-        const text = await fs.readFile(filePath, 'utf8');
-        openedFiles.push({ ...describeFile(filePath), text });
-      } catch (error) {
-        throw new Error(describeError('abrir', filePath, error));
-      }
+      const text = await readText(filePath);
+      const todoText = await readText(getTodoPath(filePath), null);
+      openedFiles.push({ ...describeFile(filePath), text, todoText });
     }
     return openedFiles;
   });
 
-  handle('file:save', (filePath, text) => {
+  handle('file:save', (filePath, text, todoText) => {
     if (!chosenPaths.has(filePath)) {
       throw new Error('Ese fichero no se ha abierto con la aplicación. Usa «Guardar como».');
     }
-    return writeFile(filePath, text);
+    return writeFile(filePath, text, todoText);
   });
 
-  handle('file:saveAs', async (suggestedName, text) => {
+  handle('file:saveAs', async (suggestedName, text, todoText) => {
     const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
       title: 'Guardar como',
       defaultPath: suggestedName,
       filters: JSON_FILTERS,
     });
-    return canceled || !filePath ? null : writeFile(filePath, text);
+    return canceled || !filePath ? null : writeFile(filePath, text, todoText);
   });
 
   handle('document:askUnsaved', askUnsaved);

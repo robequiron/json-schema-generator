@@ -1,9 +1,11 @@
 import { Component, OnDestroy } from '@angular/core';
 import { Subscription, combineLatest } from 'rxjs';
 
+import { IconOption } from '../../models/icon-option.model';
 import { UiPropertyView, UiTarget } from '../../models/ui-property-view.model';
 import { JsgUiValues } from '../../models/ui-property.model';
 import { SchemaStoreService } from '../../services/schema-store.service';
+import { PRIME_ICON_OPTIONS } from '../../utils/prime-icons';
 import { appliesToType, isEmptyValue, setUiValue } from '../../utils/ui-property.utils';
 
 /** Número de la siguiente lista. */
@@ -19,6 +21,7 @@ export class UiPropertyListComponent implements OnDestroy {
   // 3. Variables públicas
   /** Prefijo de los id de los controles, distinto en cada generador de la página. */
   readonly idPrefix = `jsg-ui-${nextListId++}-`;
+  readonly iconOptions: IconOption[] = PRIME_ICON_OPTIONS;
   views: UiPropertyView[] = [];
   /** La sección está desplegada. Se mantiene al pasar de un campo a otro. */
   isExpanded = true;
@@ -66,6 +69,11 @@ export class UiPropertyListComponent implements OnDestroy {
 
   changeValue(view: UiPropertyView, value: unknown): void {
     this.saveValue(view, isEmptyValue(value) ? null : value);
+  }
+
+  /** Clases del icono elegido. Un esquema cargado puede traer ahí algo que no es un texto. */
+  getIconClass(view: UiPropertyView): string {
+    return typeof view.value === 'string' ? view.value : '';
   }
 
   /** Texto del editor JSON: lo que se está escribiendo o, si no se ha tocado, el valor guardado. */

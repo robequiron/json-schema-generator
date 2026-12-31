@@ -82,7 +82,9 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `definitionUses` | `JsgDefinitionUse[] \| null` | `[]` | Quién usa las definiciones de este esquema en otros ficheros: `{ file, definition, users }`. Se enseña en la definición, se cuenta en el mapa y no deja borrarla. Se obtiene con `findExternalUsers` |
 | `ui` | `JsgUiValues \| null` | `{}` | Valores de [`x-ui`](#propiedades-personalizadas-x-ui) de la raíz del esquema. Los de cada campo van dentro de su propiedad, en `ui` |
 | `rootKeywords` | `JsgKeywords \| null` | `{}` | Palabras clave de la raíz que el generador no edita, como `$id`, y los límites de la raíz, que sí se editan: `additionalProperties`, `minProperties`, `maxProperties` y `propertyNames`. Salen tal cual en el esquema |
+| `todo` | `string \| null` | `''` | Lo [pendiente](#pendientes) del esquema en general. Lo de cada campo va dentro de su propiedad, en `todo` |
 | `uiProperties` | `JsgUiProperty[] \| null` | `[]` | [Propiedades personalizadas](#propiedades-personalizadas-x-ui) que se pueden configurar en la raíz y en cada campo |
+| `showHidden` | `boolean` | `true` | El mapa enseña lo [oculto en el formulario](#mapa-de-propiedades). Con `false` lo quita del mapa, pero no del esquema |
 
 ### Outputs
 
@@ -94,6 +96,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `definitionOpen` | `JsgDefinitionLocation` | Al pulsar **Editar la definición** en una referencia a otro de los `definitionFiles`: `{ file, definition }`. La aplicación decide cómo abrirlo |
 | `uiChange` | `JsgUiValues` | Cuando el usuario cambia el `x-ui` de la raíz |
 | `rootKeywordsChange` | `JsgKeywords` | Cuando el usuario cambia los límites de la raíz: otras propiedades, mínimo y máximo, o cómo son los nombres |
+| `todoChange` | `string` | Cuando el usuario cambia lo pendiente del esquema en general |
 | `schemaChange` | `JsgSchema` | En cada cambio del usuario: el JSON Schema completo |
 
 - `fieldsChange`, `rulesChange`, `definitionsChange`, `uiChange`, `rootKeywordsChange` y `schemaChange` no se emiten al cargar `fields`, `rules`, `definitions`, `ui` o `rootKeywords`. Para tener el esquema de unas propiedades sin que el usuario las edite, usa
@@ -104,7 +107,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
   pásalo después en `fields`, `rules`, `definitions` y `ui`. También puedes guardar solo el esquema y [volver a abrirlo](#abrir-un-esquema-existente).
 - Al cargar otras propiedades, cambia también `rules`, `definitions` y `ui`: las reglas y las referencias apuntan por `id`.
 
-El componente tiene además el método `selectDefinition(nombre)`, para llevar a una definición después de abrir su fichero.
+El componente tiene además los métodos `selectDefinition(nombre)` y `selectField(id)`, para llevar a una definición o a un campo después de abrir su fichero. Con `selectField(null)` se va a la raíz.
 
 ### Funciones y tipos
 
@@ -114,8 +117,11 @@ El componente tiene además el método `selectDefinition(nombre)`, para llevar a
 | `keepOriginalStyle(schema, original)` | Ordena un esquema como el original del que viene, para que al guardar solo cambie lo editado |
 | `findExternalUsers(document, file)` | Campos de un documento que usan definiciones de otro fichero: un `Map` del nombre de cada definición a las rutas de los campos |
 | `renameExternalReferences(document, file, newNames)` | El documento con las referencias a otro fichero cambiadas, cuando sus definiciones cambian de nombre. `newNames` es un `Map` del nombre anterior al nuevo |
+| `listTodos(document)` | Lo [pendiente](#pendientes) de un documento: `{ fieldId, path, isInDefinitions, text }` de cada nota |
+| `buildTodos(document)` | Lo pendiente, para guardarlo aparte del esquema (`JsgTodoNotes`) |
+| `applyTodos(document, notes)` | El documento con lo pendiente que se guardó. Lanza un error si no tiene la forma de `JsgTodoNotes` |
 | `findOmissions(fields, rules?, definitions?)` | Frases que explican lo que está en el editor y no sale en el esquema: nombres repetidos, reglas incompletas y referencias sin definición |
-| `JsgDocument` | Lo que se edita de un esquema: `fields`, `rules`, `ui`, `definitions` y `rootKeywords` |
+| `JsgDocument` | Lo que se edita de un esquema: `fields`, `rules`, `ui`, `definitions`, `rootKeywords` y `todo` |
 | `JsgKeywords` | Palabras clave con sus valores, sin interpretar |
 | `buildJsonSchema(fields, rules?, ui?, rootKeywords?, definitions?)` | Convierte las propiedades, y lo demás de la raíz si lo hay, en su JSON Schema, sin necesidad del componente |
 | `JsgField` | Una propiedad: `id`, `name`, `type`, `required`, `description`, `children`, `rules`, `ui` y las opciones de su tipo |
@@ -170,9 +176,21 @@ propiedad es un nodo y su tipo aparece en la línea. Un asterisco indica que es 
 Las definiciones, y el nodo **Definiciones** del que cuelgan, son verdes. Las propiedades son blancas, también las de dentro de una
 definición.
 
+Los campos de tipo **referencia ($ref)** son de color azul claro, también los que llevan la `$ref` escrita a mano. Un array de referencias es
+blanco, porque la referencia son sus elementos, y una definición que es una referencia sigue verde. Si una referencia está rota
+o es obsoleta se ve en rojo; si está oculta, en marrón, y si depende de una regla, en azul claro con su rombo.
+
 Lo que está marcado como **Obsoleto** (`deprecated`), sea una propiedad o una definición, sale en rojo y tachado, y su línea dice
 «obsoleto». Al seleccionarlo, el panel también lo dice. Lo que tiene un error sale en rojo sin tachar, con su línea también en rojo.
 Si algo obsoleto tiene además un error, manda el color del error, y si depende de una regla se ve en rojo, con su rombo.
+
+Lo que está oculto en el formulario sale en marrón, y su línea dice «oculto». Es lo que tiene marcada una propiedad `x-ui` con
+`marksHidden` ([explicación](#propiedades-personalizadas-x-ui)), que en el showcase es **Oculto en el formulario**. También vale para
+las definiciones. Los campos de dentro de un objeto oculto no cambian de color. Si además es obsoleto o tiene un error, se ve en
+rojo, y si depende de una regla se ve en marrón, con su rombo.
+
+Con `[showHidden]="false"` se quita del mapa lo oculto, con todo lo que cuelga de ello. Sigue en el esquema, y arrastrar los demás
+no lo descoloca. El campo seleccionado, y los que lo contienen, se ven hasta que se selecciona otro. La lupa no encuentra lo que no está en el mapa.
 
 Un nodo morado con un rombo (**◆**) depende de alguna [regla](#reglas-allof-anyof-y-oneof) de su objeto. Al pasar el ratón se lee qué
 regla es y cómo queda la propiedad. Al seleccionarlo, el panel dice lo mismo, y **Ver las reglas** lleva a ellas. No se marcan
@@ -432,6 +450,7 @@ Con un texto de ejemplo y un orden, el campo sale así:
 | `placeholder` | Texto de ejemplo del control vacío |
 | `options` | Solo para `select`: lista de `{ label, value }` |
 | `suggestionsFrom` | Solo para `text`: nombre de otra propiedad de `x-ui`, la del objeto en el que está el campo. Sus claves se ofrecen en un desplegable con filtro, junto con los valores que ya usan los demás campos del objeto, y se puede escribir otro |
+| `marksHidden` | Solo para `boolean`: los campos que la tienen marcada están ocultos en el formulario, y en el mapa salen en marrón |
 | `fieldTypes` | Tipos de campo en los que sale. Si falta, en todos |
 
 | `control` | Cómo se edita | Valor que guarda |
@@ -440,6 +459,7 @@ Con un texto de ejemplo y un orden, el campo sale así:
 | `number` | Número | Número |
 | `boolean` | Casilla | `true`; sin marcar no se guarda |
 | `select` | Desplegable con `options` | El `value` elegido: texto, número o booleano |
+| `icon` | Desplegable con todos los iconos de PrimeIcons, cada uno con su dibujo y su nombre, y con filtro. También se puede escribir otra clase. El elegido se ve a la izquierda | Las clases del icono, por ejemplo `pi pi-cog` |
 | `list` | Se escribe cada valor y se pulsa **Enter** | Lista de textos |
 | `json` | JSON escrito a mano, para objetos y listas de cualquier tipo | Ese JSON. Si no es válido, avisa y mantiene el último correcto. Para quitarlo, se deja vacío o `null` |
 
@@ -448,10 +468,40 @@ Con un texto de ejemplo y un orden, el campo sale así:
 - En la raíz salen las propiedades que valen para un `object`.
 - En el showcase, **Sección** (`group`) tiene `suggestionsFrom: 'groups'`: ofrece las **Secciones del formulario** definidas en el
   objeto que contiene el campo, que es la raíz solo para los campos del primer nivel. En una combinación se juntan las de sus partes.
+- El control `icon` vale para cualquier propiedad, se llame como se llame. En el showcase lo usa **Icono** (`icon`). La página
+  tiene que cargar `primeicons.css`; con las clases de otra fuente de iconos, el dibujo sale si la página también la carga.
 - Un control vacío no aparece en el esquema. Un `0` sí cuenta como valor.
 - Al cambiar el tipo de un campo se borran sus valores que no son para el tipo nuevo, según `fieldTypes`.
 - Los valores que no están en `uiProperties` no se ven en el panel, pero se conservan y salen en el esquema.
 - Ajv, en su modo estricto, rechaza las palabras que no conoce. Para validar con él, usa `ajv.addVocabulary(['x-ui'])`.
+
+### Pendientes
+
+Al final del panel hay un campo, **Pendiente (to-do)**, para apuntar lo que falta por hacer en una propiedad, en una definición o,
+sin nada seleccionado, en todo el esquema. Es solo una nota y **no sale en el esquema**.
+
+- En el mapa, la línea de esa propiedad dice «pendiente», y al pasar el ratón por su nodo se lee la nota.
+- En el showcase, **Ver > Pendientes (to-do)…** reúne las de todos los ficheros abiertos. Al pulsar una se abre el formulario de
+  su propiedad, aunque esté en otro fichero.
+- La aplicación de escritorio las guarda, con **Guardar**, en un fichero junto al esquema: las de `pedido.json` van en
+  `pedido.todo.json`, y se cargan al abrir `pedido.json`. Así se pueden subir al repositorio. Si solo han cambiado las notas, el
+  esquema no se toca. Al quitar la última, el fichero se queda en `{}`; no se borra.
+- En el navegador se guardan en el `localStorage`, por el nombre del fichero: dos esquemas que se llamen igual comparten las suyas.
+
+```json
+{
+  "#": "Revisar con el equipo",
+  "#/properties/cliente/properties/telefono": "Falta el patrón",
+  "#/$defs/direccion": "¿Hace falta el país?"
+}
+```
+
+Cada nota va con el sitio del esquema (JSON Pointer) al que se refiere. Si ese sitio ya no existe, porque el esquema se cambió con
+otro programa, la nota pasa a la del esquema para que no se pierda.
+
+Para usarlas en otra aplicación: están en `todo`, dentro de cada `JsgField`, y la del esquema, en `[(todo)]`. `buildTodos(document)`
+las saca para guardarlas, `applyTodos(document, notas)` las vuelve a poner y `listTodos(document)` hace la lista. Para ir a un
+campo está el método `selectField(id)` del componente.
 
 ### Reglas (allOf, anyOf y oneOf)
 
@@ -593,7 +643,7 @@ hija `cantidad` (`integer`, mínimo 1), se genera:
 - Solo se editan las definiciones de `$defs` de la raíz.
 - Los usos de una definición en otros ficheros solo se cuentan, y solo se actualizan al renombrarla, si están abiertos. Al abrir un campo cuya definición ya no existe se avisa.
 - Al guardar un fichero con otro nombre no se cambian las referencias que los demás tienen a él.
-- La lupa del mapa no busca en la descripción ni en el tipo de las definiciones y de lo obsoleto, solo en su nombre.
+- La lupa del mapa no busca en la descripción ni en el tipo de las definiciones, de las referencias, de lo obsoleto ni de lo oculto, solo en su nombre.
 - El fichero de una referencia se reconoce por su nombre, sin la carpeta ni el `$id`.
 - No se abren esquemas cuya raíz no es un objeto, salvo los que solo tienen `$defs`.
 - `x-ui` no se puede poner en el `items` de un array.
@@ -621,7 +671,7 @@ todos los controles. Arriba a la izquierda hay una **barra de menús**, la misma
 | --- | --- |
 | **Archivo** | [Nuevo, cargar y guardar](#menú-archivo) y **Cargar ejemplo** (abre el pedido de ejemplo como un fichero nuevo). Se pone en rojo si hay cambios sin guardar |
 | **Editar** | **Añadir propiedad** (en la raíz) y **Añadir definición** |
-| **Ver** | Cuánto ocupa el JSON Schema: **todo el alto**, **mitad** u **oculto** |
+| **Ver** | Cuánto ocupa el JSON Schema: **todo el alto**, **mitad** u **oculto**; **Mostrar lo oculto en el formulario**, que lo enseña o lo quita del mapa y al abrir la aplicación está siempre marcada, y **Pendientes (to-do)…**, con lo que falta por hacer en los ficheros abiertos ([explicación](#pendientes)) |
 | **Ayuda** | **Cómo se usa** (la plantilla para usar la librería), **Eventos** (los últimos que recibe la aplicación) y **Ayuda** (el [manual de ayuda](#manual-de-ayuda)) |
 
 Al pulsar un menú se abre; con uno abierto, pasar el ratón por otro lo abre, como en una aplicación de escritorio. Cada opción enseña su atajo. El modelo está en `projects/showcase/src/app/models/showcase-menu.model.ts` y las opciones en el getter `menus` de `app.component.ts`.
@@ -713,6 +763,7 @@ El JSON es el JSON Schema que se está editando.
 - Con cambios sin guardar, pregunta antes de cerrar el fichero. En la aplicación de escritorio se puede guardar, no guardar o cancelar.
 - Al cerrar la ventana no pregunta, porque los cambios se recuerdan.
 - No detecta si otro programa ha cambiado el fichero: al guardar, se queda lo del generador.
+- Lo [pendiente](#pendientes) se guarda a la vez, en un fichero aparte (`.todo.json`). Si solo ha cambiado eso, el esquema no se escribe ni se descarga.
 - Al guardar se conservan el orden de las claves, la sangría y lo que el generador no conoce. Los saltos de línea dentro de una lista corta sí pueden cambiar.
 - Si algo del editor no va a salir en el fichero (un nombre repetido, una regla incompleta o una referencia sin definición), avisa antes de guardar.
 - Si un fichero no se puede abrir o guardar, sale el motivo y lo que se estaba editando no cambia.

@@ -14,6 +14,8 @@ export interface SchemaFile {
   indent: string;
   /** Contenido del editor en ese momento, para saber si hay cambios. */
   savedState: string;
+  /** Lo pendiente que está guardado, en JSON. Falta en lo recordado por versiones anteriores. */
+  savedTodos?: string;
   /** Lo que se está editando. */
   document: JsgDocument;
 }

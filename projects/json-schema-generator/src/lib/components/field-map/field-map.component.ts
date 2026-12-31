@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { JmLayoutNode, JmMapConfig, JmNode, JmNodeAction, JmNodeActionEvent, JmNodeMoveEvent, JsonMapComponent } from '@robequiron/json-map';
-import { Subscription, combineLatest } from 'rxjs';
+import { Observable, Subscription, combineLatest, map, of, switchMap } from 'rxjs';
 
 import { DefinitionConversion } from '../../models/definition-conversion.model';
 import { JsgDefinitionUse } from '../../models/definition-file.model';
@@ -13,8 +13,12 @@ import {
   createDefinitionsNode,
   createMapRoot,
   describeBrokenRule,
+  findMoveIndex,
   getNodeLabel,
+  listHiddenIds,
+  removeNodes,
 } from '../../utils/field-map.utils';
+import { listHiddenMarks } from '../../utils/ui-property.utils';
 
 /** Margen que se deja alrededor de un nodo al traerlo a la vista, en px. */
 const REVEAL_MARGIN = 48;
@@ -53,6 +57,8 @@ export class FieldMapComponent implements OnInit, OnDestroy {
 
   // 4. Variables privadas
   private readonly subscriptions = new Subscription();
+  /** Campos que no están en el mapa porque están ocultos en el formulario. */
+  private removedIds = new Set<string>();
   private revealTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -76,13 +82,20 @@ export class FieldMapComponent implements OnInit, OnDestroy {
         this.schemaStore.definitions$,
         this.schemaStore.definitionUsers$,
         this.schemaStore.externalUses$,
+        this.schemaStore.uiProperties$,
+        this.getKeptIds(),
       ]).subscribe(
-        ([fields, rules, definitions, definitionUsers, externalUses]) => {
+        ([fields, rules, definitions, definitionUsers, externalUses, uiProperties, keptIds]) => {
+          const hiddenMarks = listHiddenMarks(uiProperties);
           const useCounts = countUses(definitions, definitionUsers, externalUses);
-          this.mapRoot.children = [
-            ...buildMapNodes(fields, definitions, 1, rules),
-            ...(definitions.length > 0 ? [createDefinitionsNode(definitions, useCounts)] : []),
+          this.removedIds = new Set(
+            keptIds && listHiddenIds([...fields, ...definitions], hiddenMarks).filter((hiddenId) => !keptIds.includes(hiddenId)),
+          );
+          const nodes = [
+            ...buildMapNodes(fields, definitions, 1, rules, undefined, hiddenMarks),
+            ...(definitions.length > 0 ? [createDefinitionsNode(definitions, useCounts, hiddenMarks)] : []),
           ];
+          this.mapRoot.children = removeNodes(nodes, this.removedIds);
           this.mapRoot.error = describeBrokenRule(rules, fields);
           this.mapRoot.status = this.mapRoot.error ? 'error' : 'loaded';
           this.redraw();
@@ -122,6 +135,17 @@ export class FieldMapComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Campos ocultos que siguen en el mapa cuando no se enseñan: el seleccionado y los que lo contienen, para no editar algo
+   * que no se ve. Null si se enseñan todos.
+   */
+  private getKeptIds(): Observable<string[] | null> {
+    const selectedPath$ = this.schemaStore.selectedId$.pipe(
+      map((selectedId) => (selectedId === null ? [] : [...this.schemaStore.findAncestorIds(selectedId), selectedId])),
+    );
+    return this.schemaStore.showHidden$.pipe(switchMap((showHidden) => (showHidden ? of(null) : selectedPath$)));
+  }
+
   private addFrom(node: JmNode): void {
     if (node.id === MAP_DEFINITIONS_ID) {
       this.schemaStore.addDefinition();
@@ -134,7 +158,8 @@ export class FieldMapComponent implements OnInit, OnDestroy {
   moveNode({ node, index }: JmNodeMoveEvent): void {
     // Las definiciones van siempre al final.
     if (node.id !== MAP_DEFINITIONS_ID) {
-      this.schemaStore.moveField(node.id, index);
+      const siblingIds = this.schemaStore.findSiblingIds(node.id);
+      this.schemaStore.moveField(node.id, findMoveIndex(siblingIds, node.id, this.removedIds, index));
     }
   }
 

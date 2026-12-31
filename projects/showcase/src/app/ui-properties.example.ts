@@ -7,10 +7,10 @@ import { JsgUiProperty } from '@robequiron/json-schema-generator';
 export const EXAMPLE_UI_PROPERTIES: JsgUiProperty[] = [
   {
     name: 'icon',
-    control: 'text',
+    control: 'icon',
     label: 'Icono',
     placeholder: 'pi pi-table',
-    help: 'Clase de PrimeIcons.',
+    help: 'Elige uno de PrimeIcons o escribe su clase.',
     fieldTypes: ['object', 'array', 'ref'],
   },
   {
@@ -30,7 +30,7 @@ export const EXAMPLE_UI_PROPERTIES: JsgUiProperty[] = [
     help: 'Sección del formulario en la que sale. Elige una o escribe otra.',
     suggestionsFrom: 'groups',
   },
-  { name: 'hidden', control: 'boolean', label: 'Oculto en el formulario' },
+  { name: 'hidden', control: 'boolean', label: 'Oculto en el formulario', marksHidden: true },
   {
     name: 'virtual',
     control: 'boolean',

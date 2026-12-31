@@ -216,4 +216,57 @@ describe('definiciones ($defs y $ref)', () => {
     expect(definition.status as string).toBe('deprecated');
     expect(definition.reference?.property).toBe('string · obsoleto · sin usar');
   });
+
+  it('en el mapa lo oculto en el formulario tiene su propio estado, salvo si es obsoleto o tiene un error', () => {
+    const ui = { oculto: true };
+    const fields = [
+      createTestField('caja', { type: 'object', ui, children: [createTestField('dentro'), createTestField('otro', { ui })] }),
+      createTestField('visible', { ui: { oculto: false } }),
+      createTestField('viejo', { ui, deprecated: true }),
+      createTestField('igual', { id: 'uno', ui }),
+      createTestField('igual', { id: 'dos' }),
+    ];
+    const nodes = buildMapNodes(fields, [], 1, [], undefined, ['oculto']);
+    expect(nodes.map(({ status }) => status as string)).toEqual(['hidden', 'loaded', 'deprecated', 'error', 'error']);
+    expect(nodes[0].reference?.property).toBe('object · oculto');
+    expect(nodes[0].url).toContain('Oculto en el formulario');
+    expect(nodes[2].reference?.property).toBe('string · obsoleto · oculto');
+    expect(nodes[0].children.map(({ status }) => status as string)).toEqual(['loaded', 'hidden']);
+    const [definition] = createDefinitionsNode([{ ...PHONE, ui }], undefined, ['oculto']).children;
+    expect(definition.status as string).toBe('hidden');
+    // Sin ninguna propiedad que oculte, es un valor más.
+    expect(buildMapNodes(fields, [])[0].status).toBe('loaded');
+  });
+
+  it('en el mapa las referencias tienen su propio estado, pero no los arrays de referencias ni las definiciones', () => {
+    const reference = createTestField('movil', { type: 'ref', definitionId: 'def' });
+    const fields = [
+      reference,
+      createTestField('externo', { type: 'custom', customSchema: { $ref: 'otro.json#/$defs/icono' } as never }),
+      createTestField('libre', { type: 'custom', customSchema: {} }),
+      createTestField('otros', { type: 'array', itemType: 'ref', definitionId: 'def' }),
+      { ...reference, id: 'viejo', name: 'viejo', deprecated: true },
+      { ...reference, id: 'oculto', name: 'oculto', ui: { oculto: true } },
+      { ...reference, id: 'rota', name: 'rota', definitionId: 'noexiste' },
+    ];
+    const nodes = buildMapNodes(fields, [PHONE], 1, [], undefined, ['oculto']);
+    expect(nodes.map(({ status }) => status as string)).toEqual(
+      ['reference', 'reference', 'loaded', 'loaded', 'deprecated', 'hidden', 'error'],
+    );
+    const [, definition] = createDefinitionsNode([PHONE, { ...reference, id: 'copia' }]).children;
+    expect(definition.status as string).toBe('definition');
+  });
+
+  it('en el mapa una referencia que depende de una regla conserva su color y lleva el rombo', () => {
+    const document = parseJsonSchema({
+      type: 'object',
+      properties: { tipo: { type: 'string' }, movil: { $ref: '#/$defs/telefono' } },
+      allOf: [{ if: { properties: { tipo: { const: 'a' } }, required: ['tipo'] }, then: { required: ['movil'] } }],
+      $defs: { telefono: { type: 'string' } },
+    });
+    const [, node] = buildMapNodes(document.fields, document.definitions, 1, document.rules);
+    expect(node.file).toBe('movil ◆');
+    expect(node.status as string).toBe('reference');
+    expect(node.internal).toBeFalse();
+  });
 });

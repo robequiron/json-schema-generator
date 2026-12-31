@@ -84,6 +84,26 @@
         [ngModel]="view.value"
         (ngModelChange)="changeValue(view, $event)"
       ></p-dropdown>
+      <div *ngSwitchCase="'icon'" class="icon-field">
+        <span class="icon-preview" aria-hidden="true"><i [ngClass]="getIconClass(view)"></i></span>
+        <p-dropdown
+          [inputId]="idPrefix + index"
+          [options]="iconOptions"
+          optionLabel="value"
+          optionValue="value"
+          [editable]="true"
+          [showClear]="true"
+          [placeholder]="view.property.placeholder || ''"
+          appendTo="body"
+          panelStyleClass="jsg-dropdown-panel"
+          [ngModel]="view.value"
+          (ngModelChange)="changeValue(view, $event)"
+        >
+          <ng-template pTemplate="item" let-icon>
+            <span class="icon-option"><i [ngClass]="icon.value" aria-hidden="true"></i>{{ icon.name }}</span>
+          </ng-template>
+        </p-dropdown>
+      </div>
       <p-chips
         *ngSwitchCase="'list'"
         [inputId]="idPrefix + index"

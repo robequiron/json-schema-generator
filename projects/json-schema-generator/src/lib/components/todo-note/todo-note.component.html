@@ -1,0 +1,12 @@
+<ng-container *ngIf="note$ | async as note">
+  <label [attr.for]="inputId">Pendiente (to-do){{ note.fieldId === null ? ' del esquema' : '' }}</label>
+  <textarea
+    pInputTextarea
+    rows="2"
+    placeholder="Falta esto…"
+    [id]="inputId"
+    [ngModel]="note.text"
+    (ngModelChange)="changeText(note, $event)"
+  ></textarea>
+  <span class="help">Una nota para ti. No sale en el esquema.</span>
+</ng-container>

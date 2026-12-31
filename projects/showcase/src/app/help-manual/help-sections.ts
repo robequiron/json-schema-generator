@@ -113,8 +113,23 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         text:
+          'Los nodos de color azul claro son referencias (**$ref**): usan una definición, y su línea dice cuál. Una lista de ' +
+          'referencias es blanca. Si una referencia depende de una regla, es azul claro y lleva el rombo.',
+        image: {
+          file: 'referencia-mapa.png',
+          caption: 'El telefono de Persona es una referencia a la definición telefono, que está en verde.',
+          width: 732,
+        },
+      },
+      {
+        text:
           'Si un nodo es rojo y su nombre está tachado, está marcado como **Obsoleto** (se explica en **Detalle del campo**). Si es rojo sin tachar, tiene un ' +
           'error, que se explica en su formulario.',
+      },
+      {
+        text:
+          'Los nodos marrones están ocultos en el formulario: tienen marcado **Oculto en el formulario** (se explica en ' +
+          '**Propiedades x-ui**). Se pueden quitar del mapa en **Ver > Mostrar lo oculto en el formulario**.',
       },
       {
         heading: 'Trabajar con las propiedades',
@@ -656,13 +671,44 @@ export const HELP_SECTIONS: HelpSection[] = [
       {
         heading: 'Las más usadas',
         notes: [
-          '**Icono:** la clase de PrimeIcons, por ejemplo pi pi-table.',
+          '**Icono:** el dibujo que acompaña al campo. Se elige en una lista.',
           '**Texto de ejemplo:** se ve dentro del campo cuando está vacío.',
           '**Orden:** los campos con un número menor salen antes.',
           '**Sección:** agrupa campos. Los que tienen la misma sección salen juntos.',
           '**Control especial:** cambia la forma de rellenar el campo, por ejemplo con un texto largo o con ' +
             'pares de propiedad y valor.',
         ],
+      },
+      {
+        heading: 'Elegir un icono',
+        steps: [
+          'Selecciona un campo de tipo object, array o referencia. **Icono** está en sus propiedades x-ui.',
+          'Abre el desplegable y escribe parte del nombre en el filtro. Los nombres están en inglés: cog es un engranaje.',
+          'Pulsa el icono. Su dibujo se queda a la izquierda, y en el esquema se guarda su clase, por ejemplo pi pi-cog.',
+        ],
+        notes: [
+          'Están todos los de PrimeIcons. También puedes escribir la clase a mano, sin abrir la lista.',
+          'Para quitarlo, pulsa la **x** del desplegable.',
+        ],
+        image: { file: 'icono.png', caption: 'La lista de iconos, filtrada.', width: 360 },
+      },
+      {
+        heading: 'Ocultar un campo en el formulario',
+        steps: ['Selecciona el campo.', 'En sus propiedades x-ui, marca **Oculto en el formulario**.'],
+        notes: [
+          'En el mapa, su nodo se pone en marrón y en su línea pone «oculto». El campo sigue en el esquema.',
+          'Los campos de dentro de un objeto oculto no cambian de color. Tampoco los que usan una definición oculta.',
+          'Si también está obsoleto o tiene un error, se ve en rojo.',
+          'Para quitar del mapa todo lo oculto, desmarca **Ver > Mostrar lo oculto en el formulario**. Para volver a verlo, ' +
+            'márcalo otra vez. El esquema no cambia.',
+          'Aunque no se muestre lo oculto, el campo que estás editando sigue en el mapa hasta que seleccionas otro.',
+          'Al abrir la aplicación se ve siempre todo.',
+        ],
+        image: {
+          file: 'oculto-mapa.png',
+          caption: 'urgente y motivoUrgencia están ocultos. motivoUrgencia conserva el rombo de su regla.',
+          width: 375,
+        },
       },
       {
         heading: 'Agrupar campos en una sección',
@@ -678,6 +724,44 @@ export const HELP_SECTIONS: HelpSection[] = [
           'El nombre tiene que ser el mismo, también en las mayúsculas: por eso es mejor elegirlo que escribirlo.',
           'Si cambias el nombre en **Secciones del formulario**, hay que volver a elegirlo en sus campos.',
         ],
+      },
+    ],
+  },
+  {
+    id: 'pendientes',
+    title: 'Pendientes (to-do)',
+    blocks: [
+      {
+        text:
+          'Sirven para apuntar lo que falta por hacer. Son notas para ti: no salen en el esquema.',
+      },
+      {
+        heading: 'Apuntar algo',
+        steps: [
+          'Selecciona la propiedad o la definición. Para una nota de todo el esquema, pulsa el nodo azul.',
+          'Escribe en **Pendiente (to-do)**, al final del panel.',
+        ],
+        notes: [
+          'En el mapa, en la línea de la propiedad pone «pendiente». Al pasar el ratón por su nodo se lee la nota.',
+          'Cuando lo hayas resuelto, borra el texto.',
+        ],
+      },
+      {
+        heading: 'Dónde se guardan',
+        text: 'Con **Archivo > Guardar**, a la vez que el esquema.',
+        notes: [
+          'En la aplicación de escritorio, en un fichero junto al esquema: las de "pedido.json" van en "pedido.todo.json".',
+          'Para llevarlas a otro ordenador, copia los dos ficheros. Después abre el esquema, y las notas se cargan con él.',
+          'En el navegador se quedan en ese navegador, por el nombre del fichero.',
+        ],
+      },
+      {
+        heading: 'Ver todo lo pendiente',
+        steps: [
+          'Elige **Ver > Pendientes (to-do)…**. Salen las notas de todos los ficheros abiertos.',
+          'Pulsa una para ir al formulario de su propiedad, aunque esté en otro fichero.',
+        ],
+        image: { file: 'pendientes.png', caption: 'Lo pendiente en dos ficheros abiertos.', width: 720 },
       },
     ],
   },
@@ -808,7 +892,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         heading: 'Ver en el mapa qué propiedades dependen de una regla',
-        text: 'Su nodo es morado y lleva un rombo (**◆**) detrás del nombre.',
+        text: 'Su nodo es morado y lleva un rombo (**◆**) detrás del nombre. Si es una referencia, es azul claro.',
         image: {
           file: 'regla-marca.png',
           caption: 'title y label dependen de una regla. type no se marca, porque es la que decide.',

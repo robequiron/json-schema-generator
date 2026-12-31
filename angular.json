@@ -37,6 +37,9 @@
           "options": {
             "tsConfig": "projects/json-schema-generator/tsconfig.spec.json",
             "karmaConfig": "projects/json-schema-generator/karma.conf.js",
+            "assets": [
+              { "glob": "primeicons.css", "input": "node_modules/primeicons", "output": "/" }
+            ],
             "polyfills": [
               "zone.js",
               "zone.js/testing"

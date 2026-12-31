@@ -66,14 +66,19 @@ export class SchemaStoreService {
   public readonly ui$: Observable<JsgUiValues>;
   /** Propiedades de `x-ui` que la aplicación permite configurar. */
   public readonly uiProperties$: Observable<JsgUiProperty[]>;
+  /** El mapa enseña lo oculto en el formulario. */
+  public readonly showHidden$: Observable<boolean>;
   /** Palabras clave de la raíz que se conservan tal cual, y las de `ObjectLimits`. */
   public readonly rootKeywords$: Observable<JsgKeywords>;
+  /** Lo que falta por hacer en el esquema en general. Lo de cada campo está en él. */
+  public readonly todo$: Observable<string>;
   /** Solo los cambios que hace el usuario, no lo que se carga desde fuera. */
   public readonly editedFields$: Observable<JsgField[]>;
   public readonly editedRules$: Observable<JsgRule[]>;
   public readonly editedUi$: Observable<JsgUiValues>;
   public readonly editedRootKeywords$: Observable<JsgKeywords>;
   public readonly editedDefinitions$: Observable<JsgField[]>;
+  public readonly editedTodo$: Observable<string>;
   /** Una vez por cambio del usuario, después de los anteriores. */
   public readonly editedSchema$: Observable<JsgSchema>;
   public readonly selectedId$: Observable<string | null>;
@@ -89,12 +94,15 @@ export class SchemaStoreService {
   private readonly externalUsesSubject = new BehaviorSubject<JsgDefinitionUse[]>([]);
   private readonly uiSubject = new BehaviorSubject<JsgUiValues>({});
   private readonly rootKeywordsSubject = new BehaviorSubject<JsgKeywords>({});
+  private readonly todoSubject = new BehaviorSubject<string>('');
   private readonly uiPropertiesSubject = new BehaviorSubject<JsgUiProperty[]>([]);
+  private readonly showHiddenSubject = new BehaviorSubject<boolean>(true);
   private readonly editedFieldsSubject = new Subject<JsgField[]>();
   private readonly editedRulesSubject = new Subject<JsgRule[]>();
   private readonly editedUiSubject = new Subject<JsgUiValues>();
   private readonly editedRootKeywordsSubject = new Subject<JsgKeywords>();
   private readonly editedDefinitionsSubject = new Subject<JsgField[]>();
+  private readonly editedTodoSubject = new Subject<string>();
   private readonly editedSchemaSubject = new Subject<JsgSchema>();
   private readonly selectedIdSubject = new BehaviorSubject<string | null>(null);
 
@@ -107,7 +115,10 @@ export class SchemaStoreService {
     this.externalUses$ = this.externalUsesSubject.asObservable();
     this.ui$ = this.uiSubject.asObservable();
     this.uiProperties$ = this.uiPropertiesSubject.asObservable();
+    this.showHidden$ = this.showHiddenSubject.asObservable();
     this.rootKeywords$ = this.rootKeywordsSubject.asObservable();
+    this.todo$ = this.todoSubject.asObservable();
+    this.editedTodo$ = this.editedTodoSubject.asObservable();
     this.editedFields$ = this.editedFieldsSubject.asObservable();
     this.editedRules$ = this.editedRulesSubject.asObservable();
     this.editedUi$ = this.editedUiSubject.asObservable();
@@ -174,6 +185,13 @@ export class SchemaStoreService {
     }
   }
 
+  /** Sustituye lo que falta por hacer en el esquema en general. */
+  loadTodo(todo: string): void {
+    if (todo !== this.todoSubject.value) {
+      this.todoSubject.next(todo);
+    }
+  }
+
   /** Cambia los límites de la raíz. Los que no se pueden editar en el panel se quedan, salvo que se ponga otro. */
   updateRootLimits(limits: ObjectLimits): void {
     const rootKeywords = this.rootKeywordsSubject.value;
@@ -182,9 +200,24 @@ export class SchemaStoreService {
     this.saveEdit({ rootKeywords: { ...Object.fromEntries(otherEntries), ...buildObjectLimits(limits) } });
   }
 
+  /** Cambia lo que falta por hacer en un campo (null = raíz). */
+  updateTodo(fieldId: string | null, text: string): void {
+    if (fieldId === null) {
+      this.todoSubject.next(text);
+      this.editedTodoSubject.next(text);
+    } else {
+      this.updateField(fieldId, { todo: text || undefined });
+    }
+  }
+
   /** Cambia las propiedades de `x-ui` que se pueden configurar. No toca los valores de los campos. */
   loadUiProperties(uiProperties: JsgUiProperty[]): void {
     this.uiPropertiesSubject.next(uiProperties);
+  }
+
+  /** Enseña en el mapa lo oculto en el formulario, o lo quita. No cambia ningún campo. */
+  setShowHidden(showHidden: boolean): void {
+    this.showHiddenSubject.next(showHidden);
   }
 
   /** Cambia los valores de `x-ui` de un campo (null = raíz). */

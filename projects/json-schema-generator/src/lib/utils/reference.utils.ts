@@ -6,7 +6,7 @@ import { JsgKeywords } from '../models/schema.model';
 const DEFINITIONS_PREFIX = '#/$defs/';
 
 /** Cómo se llama a la raíz del esquema en la lista de los que usan una definición. */
-const ROOT_PATH = 'la raíz';
+export const ROOT_PATH = 'la raíz';
 
 /** `$ref` de una definición de este esquema, con los caracteres especiales de su nombre escapados. */
 export function buildDefinitionReference(name: string): string {
@@ -80,7 +80,7 @@ function listFieldTexts(field: JsgField): string[] {
 }
 
 /** Recorre los campos y sus hijos, con su ruta. Uno sin nombre, como una opción, se llama como su tipo. */
-function visitFields(fields: JsgField[], visit: (field: JsgField, path: string) => void, parentPath = ''): void {
+export function visitFields(fields: JsgField[], visit: (field: JsgField, path: string) => void, parentPath = ''): void {
   for (const field of fields) {
     const path = parentPath + (field.name || field.type);
     visit(field, path);

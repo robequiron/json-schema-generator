@@ -17,6 +17,7 @@ import { JsonSchemaGeneratorComponent } from './components/json-schema-generator
 import { ObjectLimitsComponent } from './components/object-limits/object-limits.component';
 import { RuleListComponent } from './components/rule-list/rule-list.component';
 import { SchemaPreviewComponent } from './components/schema-preview/schema-preview.component';
+import { TodoNoteComponent } from './components/todo-note/todo-note.component';
 import { TypescriptImportComponent } from './components/typescript-import/typescript-import.component';
 import { UiPropertyListComponent } from './components/ui-property-list/ui-property-list.component';
 import { DropdownFilterDirective } from './directives/dropdown-filter.directive';
@@ -29,6 +30,7 @@ import { DropdownFilterDirective } from './directives/dropdown-filter.directive'
     ObjectLimitsComponent,
     RuleListComponent,
     SchemaPreviewComponent,
+    TodoNoteComponent,
     TypescriptImportComponent,
     UiPropertyListComponent,
     DropdownFilterDirective,

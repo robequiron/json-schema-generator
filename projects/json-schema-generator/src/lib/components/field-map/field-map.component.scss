@@ -7,34 +7,39 @@
   overflow: hidden;
 }
 
-// Las definiciones, en verde. Al buscar o al seleccionar una mandan los colores de json-map.
-:host ::ng-deep .jm-node--definition {
+// Color de los nodos con un estado propio. Al buscar o al seleccionar uno mandan los colores de json-map.
+@mixin node-color($background, $border, $text) {
   &:not(.jm-node--match) .jm-node__box {
-    fill: #ecfdf5;
+    fill: $background;
   }
 
   &:not(.jm-node--match):not(.jm-node--selected):not(.jm-node--sorting):not(:hover) .jm-node__box {
-    stroke: #10b981;
+    stroke: $border;
   }
 
   &:not(.jm-node--match) .jm-node__label {
-    fill: #065f46;
+    fill: $text;
   }
+}
+
+// Las definiciones, en verde.
+:host ::ng-deep .jm-node--definition {
+  @include node-color(#ecfdf5, #10b981, #065f46);
+}
+
+// Las referencias ($ref), en azul claro. El nodo del esquema es de un azul liso más fuerte.
+:host ::ng-deep .jm-node--reference {
+  @include node-color(#e0f2fe, #0284c7, #075985);
+}
+
+// Lo oculto en el formulario, en marrón.
+:host ::ng-deep .jm-node--hidden {
+  @include node-color(#f5ebe0, #8b5e34, #5c3a1e);
 }
 
 // Lo obsoleto, en rojo y tachado, para que no se confunda con un error, que no va tachado.
 :host ::ng-deep .jm-node--deprecated {
-  &:not(.jm-node--match) .jm-node__box {
-    fill: #fef2f2;
-  }
-
-  &:not(.jm-node--match):not(.jm-node--selected):not(.jm-node--sorting):not(:hover) .jm-node__box {
-    stroke: #ef4444;
-  }
-
-  &:not(.jm-node--match) .jm-node__label {
-    fill: #b91c1c;
-  }
+  @include node-color(#fef2f2, #ef4444, #b91c1c);
 
   .jm-node__label {
     text-decoration: line-through;

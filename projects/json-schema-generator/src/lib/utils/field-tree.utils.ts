@@ -85,6 +85,7 @@ export function convertToOptions(field: JsgField): Partial<JsgField> {
     readOnly: undefined,
     writeOnly: undefined,
     ui: undefined,
+    todo: undefined,
   };
   return {
     children: [firstOption, createOption([firstOption])],
@@ -112,12 +113,13 @@ export function convertFromOptions(field: JsgField, type: JsgFieldType): Partial
   if (!keptOption) {
     return { children: [], rules: undefined };
   }
-  const { id, name, title, required, description, deprecated, readOnly, writeOnly, ui, otherKeywords, ...optionContent } =
+  const { id, name, title, required, description, deprecated, readOnly, writeOnly, ui, todo, otherKeywords, ...optionContent } =
     keptOption;
   return {
     rules: undefined,
     ...optionContent,
     ui: field.ui || ui ? { ...ui, ...field.ui } : undefined,
+    todo: [field.todo, todo].filter(Boolean).join('\n') || undefined,
     otherKeywords:
       field.otherKeywords || otherKeywords ? { ...otherKeywords, ...field.otherKeywords } : undefined,
   };

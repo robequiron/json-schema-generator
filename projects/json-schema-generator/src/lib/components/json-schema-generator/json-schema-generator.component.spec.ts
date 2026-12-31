@@ -713,6 +713,42 @@ describe('JsonSchemaGeneratorComponent', () => {
     });
   });
 
+  describe('pendientes', () => {
+    const readNote = () => query<HTMLTextAreaElement>('jsg-todo-note textarea').value;
+    const writeNote = (text: string) => {
+      const control = query<HTMLTextAreaElement>('jsg-todo-note textarea');
+      control.value = text;
+      control.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    it('se apuntan al final del panel, en un campo o en la raíz, y no salen en el esquema', async () => {
+      const rootNotes: string[] = [];
+      let editedFields: JsgField[] = [];
+      fixture.componentInstance.todoChange.subscribe((todo) => rootNotes.push(todo));
+      fixture.componentInstance.fieldsChange.subscribe((fields) => (editedFields = fields));
+      setFields(LOADED_FIELDS);
+      await fixture.whenStable();
+      expect(query('.panel').lastElementChild?.tagName).toBe('JSG-TODO-NOTE');
+      writeNote('Revisarlo');
+      expect(rootNotes).toEqual(['Revisarlo']);
+
+      clickNode('nombre');
+      await fixture.whenStable();
+      expect(readNote()).toBe('');
+      writeNote('Falta el patrón');
+      expect(editedFields.find((field) => field.name === 'nombre')?.todo).toBe('Falta el patrón');
+      expect(JSON.stringify(emittedSchemas)).not.toContain('Falta el patrón');
+      writeNote('');
+      expect(editedFields.find((field) => field.name === 'nombre')?.todo).toBeUndefined();
+
+      fixture.componentInstance.selectField(null);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(readNote()).toBe('Revisarlo');
+    });
+  });
+
   describe('propiedades x-ui', () => {
     const UI_PROPERTIES: JsgUiProperty[] = [
       { name: 'label', control: 'text', label: 'Etiqueta' },
@@ -816,6 +852,114 @@ describe('JsonSchemaGeneratorComponent', () => {
         clickNode('nombre');
         typeInto('input.p-dropdown-label', '');
         expect(getLastUi()).toBeUndefined();
+      });
+    });
+
+    it('al marcar la que oculta el campo, su nodo cambia de estado en el mapa', () => {
+      const isHiddenInMap = () => fixture.nativeElement.querySelector('.jm-node--hidden') !== null;
+      fixture.componentRef.setInput('uiProperties', [{ name: 'oculto', control: 'boolean', marksHidden: true }]);
+      fixture.detectChanges();
+      expect(isHiddenInMap()).toBeFalse();
+      click('jsg-ui-property-list .p-checkbox-box');
+      fixture.detectChanges();
+      expect(getLastUi()).toEqual({ oculto: true });
+      expect(isHiddenInMap()).toBeTrue();
+      click('jsg-ui-property-list .p-checkbox-box');
+      fixture.detectChanges();
+      expect(isHiddenInMap()).toBeFalse();
+    });
+
+    describe('sin enseñar lo oculto (showHidden)', () => {
+      const createHidden = (name: string): JsgField => ({ ...LOADED_FIELDS[1], id: name, name, ui: { oculto: true } });
+      const createVisible = (name: string): JsgField => ({ ...LOADED_FIELDS[1], id: name, name });
+      const setShowHidden = (showHidden: boolean): void => {
+        fixture.componentRef.setInput('showHidden', showHidden);
+        fixture.detectChanges();
+      };
+
+      beforeEach(() => {
+        fixture.componentRef.setInput('uiProperties', [{ name: 'oculto', control: 'boolean', marksHidden: true }]);
+        const box: JsgField = { ...createHidden('caja'), type: 'object', children: [createVisible('dentro')] };
+        setFields([createVisible('uno'), createHidden('dos'), createVisible('tres'), box, createVisible('cuatro')]);
+        fixture.detectChanges();
+      });
+
+      it('lo quita del mapa y lo vuelve a poner, sin cambiar las propiedades', () => {
+        expect(nodeLabels()).toEqual(['uno', 'dos', 'tres', 'caja', 'dentro', 'cuatro']);
+        setShowHidden(false);
+        expect(nodeLabels()).toEqual(['uno', 'tres', 'cuatro']);
+        setShowHidden(true);
+        expect(nodeLabels()).toEqual(['uno', 'dos', 'tres', 'caja', 'dentro', 'cuatro']);
+        expect(emittedFields).toEqual([]);
+      });
+
+      it('el que se está editando y los que lo contienen se siguen viendo', () => {
+        clickNode('dentro');
+        setShowHidden(false);
+        expect(nodeLabels()).toEqual(['uno', 'tres', 'caja', 'dentro', 'cuatro']);
+        clickNode('uno');
+        fixture.detectChanges();
+        expect(nodeLabels()).toEqual(['uno', 'tres', 'cuatro']);
+        click('jsg-ui-property-list .p-checkbox-box');
+        fixture.detectChanges();
+        expect(nodeLabels()).toEqual(['uno', 'tres', 'cuatro']);
+        clickNode('tres');
+        fixture.detectChanges();
+        expect(nodeLabels()).toEqual(['tres', 'cuatro']);
+      });
+
+      it('al arrastrar, lo que no se ve se queda en su sitio', () => {
+        setShowHidden(false);
+        const map = fixture.debugElement.query(By.css('jm-json-map')).componentInstance;
+        const drop = (nodeId: string, index: number): string[] => {
+          map.nodeMove.emit({ node: { id: nodeId }, index } as never);
+          fixture.detectChanges();
+          return emittedFields[emittedFields.length - 1].map(({ name }) => name);
+        };
+        expect(drop('cuatro', 1)).toEqual(['uno', 'dos', 'cuatro', 'tres', 'caja']);
+        expect(drop('uno', 2)).toEqual(['dos', 'cuatro', 'tres', 'uno', 'caja']);
+      });
+    });
+
+    describe('con un icono (icon)', () => {
+      const getPreviewClass = () => query('jsg-ui-property-list .icon-preview i').className;
+
+      beforeEach(() => {
+        // La propiedad se puede llamar de cualquier forma.
+        fixture.componentRef.setInput('uiProperties', [{ name: 'dibujo', control: 'icon' }]);
+        fixture.detectChanges();
+      });
+
+      it('se busca y se elige en la lista, y se ve su dibujo', async () => {
+        query('jsg-ui-property-list .p-dropdown-trigger').click();
+        fixture.detectChanges();
+        const filter = document.querySelector('.p-dropdown-panel .p-dropdown-filter') as HTMLInputElement;
+        filter.value = 'cog';
+        filter.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const options = Array.from(document.querySelectorAll<HTMLElement>('.p-dropdown-panel .icon-option'));
+        expect(options.map((option) => option.textContent?.trim())).toEqual(['cog']);
+        expect(options[0].querySelector('i')?.className).toContain('pi pi-cog');
+        options[0].click();
+        fixture.detectChanges();
+        expect(getLastUi()).toEqual({ dibujo: 'pi pi-cog' });
+        expect(getPreviewClass()).toContain('pi pi-cog');
+      });
+
+      it('se puede escribir otra clase o quitarlo', () => {
+        typeInto('input.p-dropdown-label', 'fa fa-star');
+        expect(getLastUi()).toEqual({ dibujo: 'fa fa-star' });
+        expect(getPreviewClass()).toContain('fa fa-star');
+        typeInto('input.p-dropdown-label', '');
+        expect(getLastUi()).toBeUndefined();
+        expect(getPreviewClass()).not.toContain('fa-star');
+      });
+
+      it('un valor cargado que no es un texto no falla', () => {
+        setFields([{ ...LOADED_FIELDS[0], ui: { dibujo: { clase: 'pi' } } }]);
+        clickNode(LOADED_FIELDS[0].name);
+        expect(getPreviewClass()).not.toContain('pi');
       });
     });
 

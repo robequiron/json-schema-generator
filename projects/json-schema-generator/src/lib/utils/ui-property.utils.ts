@@ -6,6 +6,16 @@ export function appliesToType(property: JsgUiProperty, fieldType: JsgFieldType):
   return !property.fieldTypes || property.fieldTypes.includes(fieldType);
 }
 
+/** Propiedades de `x-ui` que indican que un campo está oculto en el formulario. */
+export function listHiddenMarks(properties: JsgUiProperty[]): string[] {
+  return properties.filter(({ control, marksHidden }) => control === 'boolean' && marksHidden).map(({ name }) => name);
+}
+
+/** Indica si un campo está oculto en el formulario. `hiddenMarks` son las propiedades de `listHiddenMarks`. */
+export function isHiddenField(field: JsgField, hiddenMarks: string[]): boolean {
+  return hiddenMarks.some((mark) => field.ui?.[mark] === true);
+}
+
 /** Un control vacío: sin texto, sin marcar o sin elementos. Un 0 no lo es. */
 export function isEmptyValue(value: unknown): boolean {
   return value === undefined || value === null || value === '' || value === false || (Array.isArray(value) && value.length === 0);

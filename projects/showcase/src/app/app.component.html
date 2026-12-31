@@ -108,13 +108,16 @@
     [definitionUses]="definitionUses"
     [ui]="file.document.ui"
     [rootKeywords]="file.document.rootKeywords"
+    [todo]="file.document.todo ?? ''"
     [uiProperties]="uiProperties"
+    [showHidden]="showHidden"
     (fieldsChange)="onDocumentChange('fieldsChange', { fields: $event })"
     (rulesChange)="onDocumentChange('rulesChange', { rules: $event })"
     (definitionsChange)="onDocumentChange('definitionsChange', { definitions: $event })"
     (definitionOpen)="openDefinition($event)"
     (uiChange)="onDocumentChange('uiChange', { ui: $event })"
     (rootKeywordsChange)="onDocumentChange('rootKeywordsChange', { rootKeywords: $event })"
+    (todoChange)="onDocumentChange('todoChange', { todo: $event })"
     (schemaChange)="log('schemaChange', $event)"></jsg-json-schema-generator>
 </main>
 
@@ -136,6 +139,22 @@
     <app-help-manual *ngIf="openDialog === 'help'"></app-help-manual>
     <div class="overlay__body" *ngIf="openDialog !== 'help'">
       <pre *ngIf="openDialog === 'usage'">{{ templateCode }}</pre>
+      <ng-container *ngIf="openDialog === 'todos'">
+        <p class="hint" *ngIf="!fileTodos.length">
+          No hay nada pendiente. Para apuntar algo, selecciona una propiedad y escribe en Pendiente (to-do), al final del panel.
+        </p>
+        <section class="todos" *ngFor="let group of fileTodos">
+          <h2>{{ group.file.name }} <small>{{ group.todos.length }}</small></h2>
+          <ul>
+            <li *ngFor="let todo of group.todos">
+              <button type="button" title="Ir a su formulario" (click)="openTodo(group.file, todo)">
+                <span class="todos__path">{{ todo.path }}{{ todo.isInDefinitions ? ' (en definiciones)' : '' }}</span>
+                <span class="todos__text">{{ todo.text }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </ng-container>
       <ng-container *ngIf="openDialog === 'events'">
         <p class="hint" *ngIf="!events.length">Edita una propiedad para ver los eventos.</p>
         <ol class="events" *ngIf="events.length">

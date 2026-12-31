@@ -119,6 +119,8 @@ export interface JsgField {
   rules?: JsgRule[];
   /** Propiedades personalizadas, que se copian a `x-ui`. No afectan a la validación. */
   ui?: JsgUiValues;
+  /** Lo que falta por hacer en el campo. No sale en el esquema: se guarda aparte, con `buildTodos`. */
+  todo?: string;
   /** Palabras clave de un esquema cargado que el editor no conoce. Se conservan tal cual. */
   otherKeywords?: JsgKeywords;
   /** Lo mismo, pero de los elementos de un array. */

@@ -51,6 +51,40 @@ h2 {
   @include theme.message(#991b1b, #fee2e2, #ef4444);
 }
 
+.icon-field {
+  display: flex;
+
+  p-dropdown {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // El dibujo y el desplegable se ven como un solo control.
+  ::ng-deep .p-dropdown {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+.icon-preview {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  color: theme.$text;
+  background: theme.$hover;
+  border: 1px solid theme.$border;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.icon-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
 @include theme.primeng;
 
 textarea.json {
