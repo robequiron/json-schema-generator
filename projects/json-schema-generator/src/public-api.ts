@@ -8,6 +8,7 @@ export * from './lib/models/document.model';
 export * from './lib/models/field.model';
 export * from './lib/models/rule.model';
 export * from './lib/models/schema.model';
+export type { SchemaView } from './lib/models/schema-view.model';
 export * from './lib/models/todo.model';
 export * from './lib/models/ui-property.model';
 export { buildJsonSchema } from './lib/utils/json-schema.builder';

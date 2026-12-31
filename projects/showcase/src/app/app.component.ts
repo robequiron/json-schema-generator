@@ -7,6 +7,7 @@ import {
   JsgTodo,
   JsgUiProperty,
   JsonSchemaGeneratorComponent,
+  SchemaView,
   applyTodos,
   findOmissions,
   listTodos,
@@ -28,6 +29,7 @@ import { detectIndent, downloadText, readJsonText, writeSchemaText } from './sch
 import { applyTheme, loadDarkMode, saveDarkMode } from './theme.utils';
 import { hasSameTodos, isTodoFile, readStoredTodos, storeTodos, writeTodoText } from './todo-storage.utils';
 import { EXAMPLE_UI_PROPERTIES } from './ui-properties.example';
+import { loadViewSettings, saveViewSettings } from './view-settings.utils';
 import {
   describeState,
   findFreeName,
@@ -79,8 +81,10 @@ export class AppComponent {
   definitionUses: JsgDefinitionUse[] = [];
   /** Propiedades x-ui que se pueden configurar en cada campo. */
   readonly uiProperties: JsgUiProperty[] = EXAMPLE_UI_PROPERTIES;
-  /** El mapa enseña lo oculto en el formulario. No se recuerda: al abrir la aplicación se ve todo. */
-  showHidden = true;
+  /** El mapa enseña lo oculto en el formulario. Se recuerda para la próxima vez. */
+  showHidden: boolean;
+  /** Cuánto ocupa el panel de abajo. Se recuerda para la próxima vez. */
+  schemaView: SchemaView;
   /** Se ve el mapa de los ficheros en lugar del de las propiedades. */
   isFileMapOpen = false;
   /** Ver > Modo oscuro. Se recuerda para la próxima vez. */
@@ -106,7 +110,7 @@ export class AppComponent {
   readonly desktop = (window as unknown as { jsonSchemaDesktop?: DesktopBridge }).jsonSchemaDesktop;
 
   /** Opciones de Ver: cuánto ocupa el panel de abajo, con los archivos y el JSON Schema. */
-  readonly schemaViewItems: [Parameters<JsonSchemaGeneratorComponent['showSchema']>[0], string][] = [
+  readonly schemaViewItems: [SchemaView, string][] = [
     ['full', 'Panel de abajo: todo el alto'],
     ['half', 'Panel de abajo: mitad'],
     ['hidden', 'Panel de abajo: oculto'],
@@ -132,6 +136,7 @@ export class AppComponent {
   ) {
     // El aviso del menú nativo llega fuera de Angular.
     this.desktop?.onAction((action) => zone.run(() => this.runFileAction(action)));
+    ({ showHidden: this.showHidden, schemaView: this.schemaView } = loadViewSettings());
     const workspace = readWorkspace();
     if (workspace) {
       this.openWorkspace(workspace);
@@ -157,7 +162,6 @@ export class AppComponent {
    */
   get menus(): ShowcaseMenu[] {
     const shortcutKey = this.isMac ? '⌘' : 'Ctrl';
-    const schemaView = this.generator?.schemaView ?? 'hidden';
     return [
       {
         label: 'Archivo',
@@ -199,7 +203,7 @@ export class AppComponent {
             ([view, label]): ShowcaseMenuItem => ({
               label,
               type: 'radio',
-              checked: schemaView === view,
+              checked: this.schemaView === view,
               click: () => this.generator?.showSchema(view),
             }),
           ),
@@ -208,7 +212,7 @@ export class AppComponent {
             label: 'Mostrar lo oculto en el formulario',
             type: 'checkbox',
             checked: this.showHidden,
-            click: () => (this.showHidden = !this.showHidden),
+            click: () => this.toggleHidden(),
           },
           { type: 'separator' },
           { label: 'Pendientes (to-do)…', click: () => this.showTodos() },
@@ -252,6 +256,17 @@ export class AppComponent {
     this.isDark = !this.isDark;
     applyTheme(this.isDark);
     saveDarkMode(this.isDark);
+  }
+
+  /** Enseña en el mapa lo oculto en el formulario, o lo quita. */
+  toggleHidden(): void {
+    this.showHidden = !this.showHidden;
+    this.saveView();
+  }
+
+  onSchemaViewChange(view: SchemaView): void {
+    this.schemaView = view;
+    this.saveView();
   }
 
   runMenuItem(item: ShowcaseMenuItem): void {
@@ -363,9 +378,9 @@ export class AppComponent {
   /** Pasa del mapa de las propiedades al de los ficheros, o al revés. */
   toggleFileMap(): void {
     this.isFileMapOpen = !this.isFileMapOpen;
-    if (this.isFileMapOpen && this.generator?.schemaView === 'full') {
+    if (this.isFileMapOpen && this.schemaView === 'full') {
       // A todo el alto, el panel de abajo taparía el mapa.
-      this.generator.showSchema('half');
+      this.generator?.showSchema('half');
     }
   }
 
@@ -659,6 +674,10 @@ export class AppComponent {
 
   private writeText(): string {
     return writeSchemaText(this.file.document, this.file);
+  }
+
+  private saveView(): void {
+    saveViewSettings({ showHidden: this.showHidden, schemaView: this.schemaView });
   }
 
   /** Recuerda los ficheros abiertos y avisa a la aplicación de escritorio de cómo está el actual. */

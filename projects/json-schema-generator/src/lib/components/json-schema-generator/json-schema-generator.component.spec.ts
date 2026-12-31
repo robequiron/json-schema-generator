@@ -335,6 +335,18 @@ describe('JsonSchemaGeneratorComponent', () => {
     expect(getHeights()[1]).withContext('vuelve al último tamaño').toBe(query('.workspace').offsetHeight);
   });
 
+  it('[schemaView] lo abre sin emitir, y al cambiarlo se emite y se recuerda el último tamaño', () => {
+    const emittedViews: string[] = [];
+    fixture.componentInstance.schemaViewChange.subscribe((view) => emittedViews.push(view));
+    fixture.componentRef.setInput('schemaView', 'full');
+    fixture.detectChanges();
+    expect(query('.workspace').classList).toContain('workspace--full');
+    expect(emittedViews).toEqual([]);
+    click('.schema__toggle');
+    click('.schema__toggle');
+    expect(emittedViews).toEqual(['hidden', 'full']);
+  });
+
   it('con darkMode usa los colores oscuros, y sin contenido a la izquierda del JSON Schema no deja hueco', () => {
     const getBackground = () => getComputedStyle(query('.panel')).backgroundColor;
     expect(getBackground()).toBe('rgb(255, 255, 255)');

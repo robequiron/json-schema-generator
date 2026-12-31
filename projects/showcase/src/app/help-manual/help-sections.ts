@@ -113,6 +113,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         text:
           'Los ficheros abiertos siguen ahí al volver a entrar, también con los cambios sin guardar. Para que ' +
           'lleguen a los ficheros del ordenador hay que guardarlos.',
+        notes: ['Del menú **Ver** se recuerdan el tamaño del panel de abajo, si se muestra lo oculto y el modo oscuro.'],
       },
     ],
   },
@@ -719,7 +720,7 @@ export const HELP_SECTIONS: HelpSection[] = [
           'Para quitar del mapa todo lo oculto, desmarca **Ver > Mostrar lo oculto en el formulario**. Para volver a verlo, ' +
             'márcalo otra vez. El esquema no cambia.',
           'Aunque no se muestre lo oculto, el campo que estás editando sigue en el mapa hasta que seleccionas otro.',
-          'Al abrir la aplicación se ve siempre todo.',
+          'Se recuerda para la próxima vez. Si al abrir la aplicación echas en falta un campo, mira si está desmarcado.',
         ],
         image: {
           file: 'oculto-mapa.png',

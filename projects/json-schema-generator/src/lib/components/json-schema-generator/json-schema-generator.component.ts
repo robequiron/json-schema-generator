@@ -45,6 +45,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Input() uiProperties: JsgUiProperty[] | null = [];
   /** El mapa enseña lo oculto en el formulario (`marksHidden`). Con false lo quita del mapa, pero sigue en el esquema. */
   @Input() showHidden = true;
+  /** Cuánto ocupa el JSON Schema sobre el mapa. Con `[(schemaView)]`, la aplicación puede recordarlo. */
+  @Input() schemaView: SchemaView = 'hidden';
   /** Colores del modo oscuro. La aplicación tiene que cargar además un tema oscuro de PrimeNG. */
   @HostBinding('class.jsg-dark') @Input() darkMode = false;
 
@@ -65,6 +67,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Output() readonly todoChange = new EventEmitter<string>();
   /** JSON Schema 2020-12 actualizado, en cada cambio del usuario. */
   @Output() readonly schemaChange = new EventEmitter<JsgSchema>();
+  /** Cuánto ocupa el JSON Schema, cuando cambia. */
+  @Output() readonly schemaViewChange = new EventEmitter<SchemaView>();
   /** El usuario ha pulsado una clave del JSON Schema, que selecciona su campo en el mapa. */
   @Output() readonly schemaKeySelect = new EventEmitter<void>();
 
@@ -78,8 +82,6 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
     { view: 'half', title: 'Mitad para el mapa y mitad para el JSON Schema', iconFill: 5 },
     { view: 'hidden', title: 'Ocultar el JSON Schema', iconFill: 2 },
   ];
-  /** Cuánto ocupa el JSON Schema sobre el mapa. */
-  schemaView: SchemaView = 'hidden';
   @ViewChild(FieldMapComponent) fieldMap?: FieldMapComponent;
   @ViewChild(TypescriptImportComponent) typeImport?: TypescriptImportComponent;
   @ViewChild('panel') panel?: ElementRef<HTMLElement>;
@@ -138,6 +140,9 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
     if (changes['showHidden']) {
       this.schemaStore.setShowHidden(this.showHidden);
     }
+    if (changes['schemaView'] && this.schemaView !== 'hidden') {
+      this.lastOpenView = this.schemaView;
+    }
   }
 
   /** Añade una propiedad en la raíz. */
@@ -182,6 +187,7 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
       this.lastOpenView = view;
     }
     this.fieldMap?.revealSelection();
+    this.schemaViewChange.emit(view);
   }
 
   /** Oculta el JSON Schema, o lo abre con el último tamaño que tuvo. */

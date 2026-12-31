@@ -85,6 +85,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `todo` | `string \| null` | `''` | Lo [pendiente](#pendientes) del esquema en general. Lo de cada campo va dentro de su propiedad, en `todo` |
 | `uiProperties` | `JsgUiProperty[] \| null` | `[]` | [Propiedades personalizadas](#propiedades-personalizadas-x-ui) que se pueden configurar en la raíz y en cada campo |
 | `showHidden` | `boolean` | `true` | El mapa enseña lo [oculto en el formulario](#mapa-de-propiedades). Con `false` lo quita del mapa, pero no del esquema |
+| `schemaView` | `'full' \| 'half' \| 'hidden'` | `'hidden'` | Cuánto ocupa el JSON Schema: todo el alto, la mitad o solo su barra. Con `[(schemaView)]` la aplicación puede recordarlo |
 | `darkMode` | `boolean` | `false` | Usa los colores del [modo oscuro](#modo-oscuro) |
 
 ### Outputs
@@ -99,6 +100,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `rootKeywordsChange` | `JsgKeywords` | Cuando el usuario cambia los límites de la raíz: otras propiedades, mínimo y máximo, o cómo son los nombres |
 | `todoChange` | `string` | Cuando el usuario cambia lo pendiente del esquema en general |
 | `schemaChange` | `JsgSchema` | En cada cambio del usuario: el JSON Schema completo |
+| `schemaViewChange` | `'full' \| 'half' \| 'hidden'` | Cuando cambia lo que ocupa el JSON Schema |
 | `schemaKeySelect` | `void` | Al pulsar una clave del JSON Schema, que selecciona su campo en el mapa. Sirve para quitar lo que se haya puesto [encima del mapa](#contenido-propio-encima-del-mapa) |
 
 - `fieldsChange`, `rulesChange`, `definitionsChange`, `uiChange`, `rootKeywordsChange` y `schemaChange` no se emiten al cargar `fields`, `rules`, `definitions`, `ui` o `rootKeywords`. Para tener el esquema de unas propiedades sin que el usuario las edite, usa
@@ -708,7 +710,7 @@ todos los controles. Arriba a la izquierda hay una **barra de menús**, la misma
 | --- | --- |
 | **Archivo** | [Nuevo, cargar y guardar](#menú-archivo) y **Cargar ejemplo** (abre el pedido de ejemplo como un fichero nuevo). Se pone en rojo si hay cambios sin guardar |
 | **Editar** | **Añadir propiedad** (en la raíz) y **Añadir definición** |
-| **Ver** | Cuánto ocupa el panel de abajo, con los archivos y el JSON Schema: **todo el alto**, **mitad** u **oculto**; **Mostrar lo oculto en el formulario**, que lo enseña o lo quita del mapa y al abrir la aplicación está siempre marcada; **Pendientes (to-do)…**, con lo que falta por hacer en los ficheros abiertos ([explicación](#pendientes)), y **Modo oscuro**, que se recuerda para la próxima vez |
+| **Ver** | Cuánto ocupa el panel de abajo, con los archivos y el JSON Schema: **todo el alto**, **mitad** u **oculto**; **Mostrar lo oculto en el formulario**, que lo enseña o lo quita del mapa; **Pendientes (to-do)…**, con lo que falta por hacer en los ficheros abiertos ([explicación](#pendientes)), y **Modo oscuro**. El tamaño del panel, lo oculto y el modo oscuro se recuerdan en el `localStorage` para la próxima vez |
 | **Ayuda** | **Ayuda** (el [manual de ayuda](#manual-de-ayuda)) y **Acerca de** (la versión, que es la de `electron/package.json`, y el autor) |
 
 Al pulsar un menú se abre; con uno abierto, pasar el ratón por otro lo abre, como en una aplicación de escritorio. Cada opción enseña su atajo. El modelo está en `projects/showcase/src/app/models/showcase-menu.model.ts` y las opciones en el getter `menus` de `app.component.ts`.
