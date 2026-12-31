@@ -344,11 +344,22 @@ describe('JsonSchemaGeneratorComponent', () => {
     expect(query('.bottom__start').offsetWidth).toBe(0);
   });
 
+  it('lo que pone la aplicación con jsgMap tapa el mapa, y sin nada no lo tapa', () => {
+    const cover = query('.map__cover');
+    expect(cover.offsetHeight).toBe(0);
+    cover.append(document.createElement('div'));
+    expect(cover.offsetHeight).toBe(query('.map').offsetHeight);
+    expect(cover.offsetWidth).toBe(query('.map').offsetWidth);
+    expect(getComputedStyle(query('jsg-field-map')).visibility).toBe('hidden');
+  });
+
   it('al pulsar una clave del JSON Schema, el detalle pasa al formulario de su propiedad', () => {
     const child: JsgField = { ...LOADED_FIELDS[0], id: 'hija', name: 'hija', minimum: 1 };
     setFields([...LOADED_FIELDS, { ...LOADED_FIELDS[1], id: 'objeto', name: 'objeto', type: 'object', children: [child] }]);
     const clickKey = (pointer: string) => click(`[data-pointer="${pointer}"] > .jv__line .jv__key`);
     const getName = () => query<HTMLInputElement>('[formcontrolname=name]').value;
+    let keySelectCount = 0;
+    fixture.componentInstance.schemaKeySelect.subscribe(() => keySelectCount++);
     click('.schema__toggle');
     clickKey('#/properties/nombre');
     expect(getName()).toBe('nombre');
@@ -362,6 +373,7 @@ describe('JsonSchemaGeneratorComponent', () => {
     expect(query('.panel').scrollTop).withContext('el formulario queda a la vista').toBe(0);
     clickKey('#/properties');
     expect(query('form')).withContext('la raíz no tiene formulario').toBeNull();
+    expect(keySelectCount).toBe(3);
     expect(emittedFields).toEqual([]);
   });
 

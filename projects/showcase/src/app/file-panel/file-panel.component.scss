@@ -55,6 +55,27 @@ button {
   }
 }
 
+// Como los iconos de la barra del JSON Schema.
+.map-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  color: var(--app-muted);
+
+  &:hover {
+    background: var(--app-hover);
+  }
+
+  &--active {
+    color: var(--app-text);
+    background: var(--app-soft);
+  }
+}
+
 .current,
 .option {
   display: flex;

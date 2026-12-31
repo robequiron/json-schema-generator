@@ -1,0 +1,17 @@
+<header class="bar">
+  <button type="button" class="back" (click)="mapClose.emit()">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    Volver a las propiedades
+  </button>
+  <h2>Mapa de los ficheros</h2>
+</header>
+<jm-json-map
+  #map
+  class="map"
+  [data]="mapRoot"
+  [config]="mapConfig"
+  searchPlaceholder="Buscar fichero"
+  searchScope="name"
+  [centerOnLoad]="false"
+  (nodeSelect)="selectNode($event)"
+></jm-json-map>

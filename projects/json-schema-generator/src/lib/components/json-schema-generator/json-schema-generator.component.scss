@@ -60,8 +60,24 @@
 }
 
 .map {
+  position: relative;
   min-width: 0;
   min-height: 0;
+
+  &__cover {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    &:empty {
+      display: none;
+    }
+
+    // Se oculta sin quitarlo, para que conserve su posición y su zoom.
+    &:not(:empty) + jsg-field-map {
+      visibility: hidden;
+    }
+  }
 }
 
 // Barra y contenido de abajo: lo que pone la aplicación y el JSON Schema.

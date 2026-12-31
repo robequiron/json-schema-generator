@@ -1,6 +1,10 @@
 <div class="layout" [class.resizing]="resizing" [style.--jsg-panel-width]="panelWidth + 'px'">
   <div class="workspace workspace--{{ schemaView }}">
-    <jsg-field-map class="map"></jsg-field-map>
+    <div class="map">
+      <!-- Lo que la aplicación quiera enseñar en lugar del mapa. Vacío no tapa nada. -->
+      <div class="map__cover"><ng-content select="[jsgMap]"></ng-content></div>
+      <jsg-field-map></jsg-field-map>
+    </div>
 
     <div class="bottom">
       <!-- Lo que la aplicación quiera poner a la izquierda del JSON Schema. Vacío no ocupa. -->
@@ -32,7 +36,7 @@
             </button>
           </div>
         </div>
-        <jsg-schema-preview class="schema__preview" [hidden]="schemaView === 'hidden'" (fieldSelect)="panel.scrollTop = 0"></jsg-schema-preview>
+        <jsg-schema-preview class="schema__preview" [hidden]="schemaView === 'hidden'" (fieldSelect)="onSchemaKeySelect()"></jsg-schema-preview>
       </section>
     </div>
   </div>

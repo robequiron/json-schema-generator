@@ -10,6 +10,17 @@
     <span class="name">{{ activeFile.name }}</span>
     <span class="unsaved" title="Cambios sin guardar" aria-label="sin guardar" *ngIf="hasUnsavedChanges(activeFile)">●</span>
   </span>
+  <button
+    type="button"
+    class="map-toggle"
+    [class.map-toggle--active]="isMapOpen"
+    [attr.aria-pressed]="isMapOpen"
+    [title]="isMapOpen ? 'Volver al mapa de las propiedades' : 'Ver el mapa de los ficheros'"
+    aria-label="Mapa de los ficheros"
+    (click)="mapToggle.emit()"
+  >
+    <i class="pi pi-sitemap" aria-hidden="true"></i>
+  </button>
 </header>
 
 <ng-container *ngIf="isOpen">

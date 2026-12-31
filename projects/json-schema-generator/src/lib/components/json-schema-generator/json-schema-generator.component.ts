@@ -65,6 +65,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Output() readonly todoChange = new EventEmitter<string>();
   /** JSON Schema 2020-12 actualizado, en cada cambio del usuario. */
   @Output() readonly schemaChange = new EventEmitter<JsgSchema>();
+  /** El usuario ha pulsado una clave del JSON Schema, que selecciona su campo en el mapa. */
+  @Output() readonly schemaKeySelect = new EventEmitter<void>();
 
   // 3. Variables públicas
   /** Ancho del panel derecho, en px. */
@@ -166,9 +168,12 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   /** Selecciona un campo por su `id` (null = raíz) y enseña su formulario desde arriba. */
   selectField(fieldId: string | null): void {
     this.schemaStore.selectField(fieldId);
-    if (this.panel) {
-      this.panel.nativeElement.scrollTop = 0;
-    }
+    this.scrollPanelToTop();
+  }
+
+  onSchemaKeySelect(): void {
+    this.scrollPanelToTop();
+    this.schemaKeySelect.emit();
   }
 
   showSchema(view: SchemaView): void {
@@ -222,5 +227,11 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+  }
+
+  private scrollPanelToTop(): void {
+    if (this.panel) {
+      this.panel.nativeElement.scrollTop = 0;
+    }
   }
 }

@@ -81,6 +81,8 @@ export class AppComponent {
   readonly uiProperties: JsgUiProperty[] = EXAMPLE_UI_PROPERTIES;
   /** El mapa enseña lo oculto en el formulario. No se recuerda: al abrir la aplicación se ve todo. */
   showHidden = true;
+  /** Se ve el mapa de los ficheros en lugar del de las propiedades. */
+  isFileMapOpen = false;
   /** Ver > Modo oscuro. Se recuerda para la próxima vez. */
   isDark = loadDarkMode();
   /** Diálogo abierto, o null. */
@@ -329,7 +331,9 @@ export class AppComponent {
 
   /** Cierra un fichero desde el panel Archivos. */
   async closeListedFile(file: SchemaFile): Promise<void> {
+    const wasFileMapOpen = this.isFileMapOpen;
     await this.runFileTask(() => this.closeFile(file));
+    this.isFileMapOpen = wasFileMapOpen;
   }
 
   /** Lee los ficheros elegidos en el navegador. */
@@ -356,7 +360,16 @@ export class AppComponent {
     }
   }
 
-  /** Pasa a editar otro de los ficheros abiertos. */
+  /** Pasa del mapa de las propiedades al de los ficheros, o al revés. */
+  toggleFileMap(): void {
+    this.isFileMapOpen = !this.isFileMapOpen;
+    if (this.isFileMapOpen && this.generator?.schemaView === 'full') {
+      // A todo el alto, el panel de abajo taparía el mapa.
+      this.generator.showSchema('half');
+    }
+  }
+
+  /** Pasa a editar otro de los ficheros abiertos y enseña sus propiedades. */
   selectFile(file: SchemaFile): void {
     if (!this.isBusy) {
       this.activate(file);
@@ -392,11 +405,13 @@ export class AppComponent {
       // El generador tiene que cargar el fichero antes de seleccionar el campo.
       this.changeDetector.detectChanges();
     }
+    this.isFileMapOpen = false;
     this.generator?.selectField(todo.fieldId);
   }
 
   /** Guarda en el fichero abierto un cambio que ha hecho el usuario en el generador. */
   onDocumentChange(changes: Partial<JsgDocument>): void {
+    this.isFileMapOpen = false;
     this.file.document = { ...this.file.document, ...changes };
     if (changes.definitions) {
       this.renameInLinkedFiles();
@@ -592,6 +607,7 @@ export class AppComponent {
   }
 
   private activate(file: SchemaFile): void {
+    this.isFileMapOpen = false;
     this.file = file;
     this.linkFiles();
     this.remember();
@@ -634,6 +650,8 @@ export class AppComponent {
     const hasNewName = name !== this.file.name;
     Object.assign(this.file, { name, path, original: JSON.parse(text), savedState: state, savedTodos });
     if (hasNewName) {
+      // Otra lista, para que el mapa de los ficheros se entere del nombre.
+      this.files = [...this.files];
       this.linkFiles();
     }
     this.remember();

@@ -76,6 +76,20 @@ export const HELP_SECTIONS: HelpSection[] = [
         ],
       },
       {
+        heading: 'Mapa de los ficheros',
+        text: 'Enseña los ficheros abiertos y cuáles usa cada uno, en el sitio del mapa de las propiedades.',
+        image: { file: 'mapa-ficheros.png', caption: 'De cada fichero cuelgan los que tienen las definiciones que usa.', width: 914 },
+        steps: [
+          'Pulsa el icono del mapa, en la barra de **Archivos**.',
+          'Pulsa un fichero para ver sus propiedades. Para seguir con el que tenías, pulsa **Volver a las propiedades**.',
+        ],
+        notes: [
+          'En la línea se lee la definición que se usa, o cuántas son. Al pasar el ratón por el fichero salen todas.',
+          'También se vuelve a las propiedades al pulsar una clave del JSON Schema o al editar algo.',
+          'Un fichero que usan varios sale varias veces, pero lo que usa él se dibuja solo una vez.',
+        ],
+      },
+      {
         heading: 'Menú Archivo',
         notes: [
           '**Nuevo JSON** añade un esquema vacío.',

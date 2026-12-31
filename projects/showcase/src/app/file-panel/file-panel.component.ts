@@ -19,12 +19,16 @@ export class FilePanelComponent {
   @Input() isBusy = false;
   /** El panel de abajo está abierto. Si no, solo se ve la barra. */
   @Input() isOpen = false;
+  /** Se está viendo el mapa de los ficheros, en lugar del de las propiedades. */
+  @Input() isMapOpen = false;
 
   // 2. Outputs
   @Output() readonly fileSelect = new EventEmitter<SchemaFile>();
   @Output() readonly fileClose = new EventEmitter<SchemaFile>();
   /** Se ha pulsado el título, que abre o cierra el panel de abajo. */
   @Output() readonly panelToggle = new EventEmitter<void>();
+  /** Se ha pulsado el icono que enseña o quita el mapa de los ficheros. */
+  @Output() readonly mapToggle = new EventEmitter<void>();
 
   // 3. Variables públicas
   filterText = '';

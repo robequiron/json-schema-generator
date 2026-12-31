@@ -1,0 +1,51 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--app-surface);
+}
+
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--app-border);
+
+  h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--app-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.back {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 10px;
+  font: inherit;
+  color: var(--app-text);
+  cursor: pointer;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+
+  &:hover {
+    background: var(--app-hover);
+  }
+
+  .pi {
+    font-size: 12px;
+  }
+}
+
+.map {
+  flex: 1;
+  min-height: 0;
+}

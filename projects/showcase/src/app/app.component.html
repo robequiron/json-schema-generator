@@ -63,13 +63,24 @@
     (definitionOpen)="openDefinition($event)"
     (uiChange)="onDocumentChange({ ui: $event })"
     (rootKeywordsChange)="onDocumentChange({ rootKeywords: $event })"
-    (todoChange)="onDocumentChange({ todo: $event })">
+    (todoChange)="onDocumentChange({ todo: $event })"
+    (schemaKeySelect)="isFileMapOpen = false">
+    <app-file-map
+      *ngIf="isFileMapOpen"
+      jsgMap
+      [files]="files"
+      [activeFile]="file"
+      (fileSelect)="selectFile($event)"
+      (mapClose)="isFileMapOpen = false"
+    ></app-file-map>
     <app-file-panel
       jsgBottomStart
       [files]="files"
       [activeFile]="file"
       [isBusy]="isBusy"
       [isOpen]="generatorView.schemaView !== 'hidden'"
+      [isMapOpen]="isFileMapOpen"
+      (mapToggle)="toggleFileMap()"
       (panelToggle)="generatorView.toggleSchema()"
       (fileSelect)="selectFile($event)"
       (fileClose)="closeListedFile($event)"

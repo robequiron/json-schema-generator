@@ -99,6 +99,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `rootKeywordsChange` | `JsgKeywords` | Cuando el usuario cambia los límites de la raíz: otras propiedades, mínimo y máximo, o cómo son los nombres |
 | `todoChange` | `string` | Cuando el usuario cambia lo pendiente del esquema en general |
 | `schemaChange` | `JsgSchema` | En cada cambio del usuario: el JSON Schema completo |
+| `schemaKeySelect` | `void` | Al pulsar una clave del JSON Schema, que selecciona su campo en el mapa. Sirve para quitar lo que se haya puesto [encima del mapa](#contenido-propio-encima-del-mapa) |
 
 - `fieldsChange`, `rulesChange`, `definitionsChange`, `uiChange`, `rootKeywordsChange` y `schemaChange` no se emiten al cargar `fields`, `rules`, `definitions`, `ui` o `rootKeywords`. Para tener el esquema de unas propiedades sin que el usuario las edite, usa
   `buildJsonSchema(fields, rules, ui, rootKeywords, definitions)`.
@@ -183,6 +184,17 @@ nada, no ocupa sitio. El showcase lo usa para la lista de archivos:
 ```
 
 Con el panel cerrado solo se ve su barra, de unos 34 píxeles: el contenido debe empezar por su título, y el resto queda oculto.
+
+### Contenido propio encima del mapa
+
+Lo que se ponga con `jsgMap` tapa el mapa de propiedades, que conserva debajo su posición y su zoom. Si no se pone nada, no tapa
+nada. El showcase lo usa para el mapa de los ficheros:
+
+```html
+<jsg-json-schema-generator [(fields)]="fields" (schemaKeySelect)="isFileMapOpen = false">
+  <app-file-map *ngIf="isFileMapOpen" jsgMap (mapClose)="isFileMapOpen = false"></app-file-map>
+</jsg-json-schema-generator>
+```
 
 ## Funciones
 
@@ -702,6 +714,10 @@ todos los controles. Arriba a la izquierda hay una **barra de menús**, la misma
 Al pulsar un menú se abre; con uno abierto, pasar el ratón por otro lo abre, como en una aplicación de escritorio. Cada opción enseña su atajo. El modelo está en `projects/showcase/src/app/models/showcase-menu.model.ts` y las opciones en el getter `menus` de `app.component.ts`.
 
 Abajo a la izquierda, al lado del JSON Schema, el panel **Archivos** tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro. Arriba tiene un filtro por nombre, y con Enter se abre el primero de la lista. Su título abre y cierra el panel de abajo. Cerrado, enseña el nombre del que se está editando, con un ● si tiene cambios sin guardar. Está en `projects/showcase/src/app/file-panel/`.
+
+El icono de la barra de **Archivos** cambia el mapa de las propiedades por el **mapa de los ficheros** abiertos. De **Archivos** cuelgan los que no usa ningún otro y, de cada uno, los ficheros de los que usa definiciones. En la línea se lee la definición, o cuántas son; al pasar el ratón por el fichero salen todas. Uno que usan varios sale en cada uno, pero lo que usa él solo se dibuja una vez.
+
+Se vuelve al mapa de las propiedades al pulsar un fichero (en el mapa o en la lista), con **Volver a las propiedades**, con el mismo icono, al pulsar una clave del JSON Schema o al editar algo. Está en `projects/showcase/src/app/file-map/`.
 
 Las propiedades `x-ui` del showcase son las que entiende Widget Generator. Están en
 `projects/showcase/src/app/ui-properties.example.ts`: para añadir otra, se pone un bloque más en esa lista.
