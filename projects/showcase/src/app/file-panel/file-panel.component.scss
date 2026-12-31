@@ -1,0 +1,137 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: var(--app-text);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+// Como la barra del JSON Schema, que está al lado.
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 10px;
+
+  h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--app-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.toggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 0;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+
+  &:hover {
+    color: var(--app-text);
+  }
+
+  .pi {
+    font-size: 11px;
+  }
+}
+
+.current,
+.option {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unsaved {
+  flex: none;
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.filter {
+  flex-shrink: 0;
+  margin: 2px 10px 6px;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--app-text);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+}
+
+.empty {
+  margin: 0;
+  padding: 6px 18px;
+  color: var(--app-muted);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px 10px;
+  overflow: auto;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    border-radius: 4px;
+
+    &:hover {
+      background: var(--app-hover);
+    }
+
+    &.active {
+      background: var(--app-soft);
+    }
+  }
+}
+
+.option {
+  padding: 5px 8px;
+  text-align: left;
+}
+
+.close {
+  flex: none;
+  padding: 5px 10px;
+  color: var(--app-muted);
+
+  .pi {
+    font-size: 11px;
+  }
+
+  &:hover:enabled {
+    color: var(--app-danger);
+    background: var(--app-danger-background);
+  }
+}

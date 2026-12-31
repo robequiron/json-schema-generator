@@ -48,7 +48,11 @@ h2 {
 }
 
 .error {
-  @include theme.message(#991b1b, #fee2e2, #ef4444);
+  @include theme.message(
+    var(--jsg-error-text, #991b1b),
+    var(--jsg-error-background, #fee2e2),
+    var(--jsg-error-border, #ef4444)
+  );
 }
 
 .icon-field {

@@ -10,6 +10,10 @@
   color: theme.$text;
 }
 
+:host(.jsg-dark) {
+  @include theme.dark-colors;
+}
+
 .layout {
   box-sizing: border-box;
   display: grid;
@@ -48,7 +52,7 @@
       visibility: hidden;
     }
 
-    .schema {
+    .bottom {
       position: absolute;
       inset: 0;
     }
@@ -60,12 +64,33 @@
   min-height: 0;
 }
 
+// Barra y contenido de abajo: lo que pone la aplicación y el JSON Schema.
+.bottom {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: theme.$surface;
+  border-top: 1px solid theme.$border;
+
+  &__start {
+    flex: 0 0 min(320px, 40%);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-right: 1px solid theme.$border;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
 .schema {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  background: #fff;
-  border-top: 1px solid theme.$border;
 
   &__bar {
     display: flex;
@@ -152,7 +177,7 @@
   min-width: 0;
   padding: 16px;
   overflow: auto;
-  background: #fff;
+  background: theme.$surface;
 
   h2 {
     @include theme.section-title;

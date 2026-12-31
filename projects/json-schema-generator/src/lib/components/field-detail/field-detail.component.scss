@@ -6,11 +6,19 @@
 }
 
 .error {
-  @include theme.message(#991b1b, #fee2e2, #ef4444);
+  @include theme.message(
+    var(--jsg-error-text, #991b1b),
+    var(--jsg-error-background, #fee2e2),
+    var(--jsg-error-border, #ef4444)
+  );
 }
 
 .warning {
-  @include theme.message(#92400e, #fffbeb, #f59e0b);
+  @include theme.message(
+    var(--jsg-warning-text, #92400e),
+    var(--jsg-warning-background, #fffbeb),
+    var(--jsg-warning-border, #f59e0b)
+  );
 }
 
 .detail-form {
@@ -61,7 +69,7 @@
   }
 
   .remove:enabled {
-    color: #b91c1c;
+    color: theme.$danger;
   }
 
   .remove:disabled {
@@ -84,7 +92,11 @@ textarea.json {
 
 // Objeto provisional, a falta de pegar su clase de TypeScript.
 .pending {
-  @include theme.message(#92400e, #fffbeb, #fde68a);
+  @include theme.message(
+    var(--jsg-warning-text, #92400e),
+    var(--jsg-warning-background, #fffbeb),
+    var(--jsg-warning-border, #fde68a)
+  );
 
   p {
     margin: 0 0 8px;
@@ -97,7 +109,11 @@ textarea.json {
 
 // Reglas que afectan a la propiedad, con el color de su nodo en el mapa.
 .field-rules {
-  @include theme.message(#5b21b6, #f5f3ff, #c4b5fd);
+  @include theme.message(
+    var(--jsg-rule-text, #5b21b6),
+    var(--jsg-rule-background, #f5f3ff),
+    var(--jsg-rule-border, #c4b5fd)
+  );
 
   p {
     margin: 0 0 6px;
@@ -106,11 +122,19 @@ textarea.json {
 }
 
 .deprecated {
-  @include theme.message(#b91c1c, #fef2f2, #fca5a5);
+  @include theme.message(
+    var(--jsg-error-text, #b91c1c),
+    var(--jsg-error-background, #fef2f2),
+    var(--jsg-error-border, #fca5a5)
+  );
 }
 
 .uses {
-  @include theme.message(#065f46, #ecfdf5, #6ee7b7);
+  @include theme.message(
+    var(--jsg-definition-text, #065f46),
+    var(--jsg-definition-background, #ecfdf5),
+    var(--jsg-definition-border, #6ee7b7)
+  );
 
   p {
     margin: 0;

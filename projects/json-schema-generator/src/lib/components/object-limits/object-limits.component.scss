@@ -7,7 +7,11 @@
 }
 
 .error {
-  @include theme.message(#991b1b, #fee2e2, #ef4444);
+  @include theme.message(
+    var(--jsg-error-text, #991b1b),
+    var(--jsg-error-background, #fee2e2),
+    var(--jsg-error-border, #ef4444)
+  );
 }
 
 // Las etiquetas pueden ocupar una o dos líneas: los dos inputs quedan a la misma altura.

@@ -1,0 +1,51 @@
+<header class="bar">
+  <h2>
+    <button type="button" class="toggle" [attr.aria-expanded]="isOpen" (click)="panelToggle.emit()">
+      <i class="pi" [ngClass]="isOpen ? 'pi-chevron-down' : 'pi-chevron-up'" aria-hidden="true"></i>
+      Archivos
+    </button>
+  </h2>
+  <!-- Con el panel cerrado también se sabe cuál se está editando. -->
+  <span class="current" *ngIf="!isOpen" [title]="activeFile.path || activeFile.name">
+    <span class="name">{{ activeFile.name }}</span>
+    <span class="unsaved" title="Cambios sin guardar" aria-label="sin guardar" *ngIf="hasUnsavedChanges(activeFile)">●</span>
+  </span>
+</header>
+
+<ng-container *ngIf="isOpen">
+  <input
+    class="filter"
+    type="text"
+    placeholder="Filtrar…"
+    aria-label="Filtrar los ficheros"
+    [value]="filterText"
+    (input)="onFilter($event)"
+    (keydown.enter)="selectFirstFile()"
+  >
+  <p class="empty" *ngIf="!filteredFiles.length">Ningún fichero contiene ese texto</p>
+  <ul class="list" aria-label="Ficheros abiertos">
+    <li *ngFor="let file of filteredFiles; trackBy: trackFile" [class.active]="file === activeFile">
+      <button
+        type="button"
+        class="option"
+        [attr.aria-current]="file === activeFile"
+        [disabled]="isBusy"
+        [title]="file.path || file.name"
+        (click)="selectFile(file)"
+      >
+        <span class="name">{{ file.name }}</span>
+        <span class="unsaved" *ngIf="hasUnsavedChanges(file)">● sin guardar</span>
+      </button>
+      <button
+        type="button"
+        class="close"
+        title="Cerrar. No borra el fichero del ordenador"
+        [attr.aria-label]="'Cerrar ' + file.name"
+        [disabled]="isBusy"
+        (click)="fileClose.emit(file)"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </li>
+  </ul>
+</ng-container>

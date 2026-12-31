@@ -317,7 +317,7 @@ describe('JsonSchemaGeneratorComponent', () => {
 
   it('el JSON Schema se abre a la mitad o a todo el alto, y se oculta del todo', () => {
     fixture.nativeElement.style.height = '600px';
-    const getHeights = () => ['.map', '.schema', 'jsg-schema-preview'].map((selector) => query(selector).offsetHeight);
+    const getHeights = () => ['.map', '.bottom', 'jsg-schema-preview'].map((selector) => query(selector).offsetHeight);
     const choose = (title: string) => click(`.schema__view[title^="${title}"]`);
     setFields(LOADED_FIELDS);
     expect(getHeights()[2]).withContext('empieza oculto').toBe(0);
@@ -333,6 +333,15 @@ describe('JsonSchemaGeneratorComponent', () => {
     expect(getHeights()[1]).withContext('queda la barra').toBeGreaterThan(20);
     click('.schema__toggle');
     expect(getHeights()[1]).withContext('vuelve al último tamaño').toBe(query('.workspace').offsetHeight);
+  });
+
+  it('con darkMode usa los colores oscuros, y sin contenido a la izquierda del JSON Schema no deja hueco', () => {
+    const getBackground = () => getComputedStyle(query('.panel')).backgroundColor;
+    expect(getBackground()).toBe('rgb(255, 255, 255)');
+    fixture.componentRef.setInput('darkMode', true);
+    fixture.detectChanges();
+    expect(getBackground()).toBe('rgb(7, 20, 38)');
+    expect(query('.bottom__start').offsetWidth).toBe(0);
   });
 
   it('al pulsar una clave del JSON Schema, el detalle pasa al formulario de su propiedad', () => {

@@ -14,17 +14,18 @@ import {
   renameExternalReferences,
 } from '@robequiron/json-schema-generator';
 
+import desktopPackage from '../../../../electron/package.json';
 import { moveLabelsToTitles } from './label-to-title.utils';
 import { DesktopBridge, FileAction } from './models/desktop-bridge.model';
 import { FileContent } from './models/file-content.model';
 import { FileTodos } from './models/file-todos.model';
-import { GeneratorEvent } from './models/generator-event.model';
 import { SchemaFile } from './models/schema-file.model';
 import { ShowcaseDialog } from './models/showcase-dialog.model';
 import { ShowcaseMenu, ShowcaseMenuItem } from './models/showcase-menu.model';
 import { Workspace } from './models/workspace.model';
 import { ORDER_DEFINITIONS, ORDER_FIELDS, ORDER_RULES, ORDER_UI } from './order.example';
-import { containsText, detectIndent, downloadText, readJsonText, writeSchemaText } from './schema-file.utils';
+import { detectIndent, downloadText, readJsonText, writeSchemaText } from './schema-file.utils';
+import { applyTheme, loadDarkMode, saveDarkMode } from './theme.utils';
 import { hasSameTodos, isTodoFile, readStoredTodos, storeTodos, writeTodoText } from './todo-storage.utils';
 import { EXAMPLE_UI_PROPERTIES } from './ui-properties.example';
 import {
@@ -41,19 +42,20 @@ import {
   storeWorkspace,
 } from './workspace.utils';
 
-/** Eventos que se conservan en la lista. */
-const MAX_EVENTS = 5;
+/** Autor que sale en Ayuda > Acerca de. */
+const AUTHOR = 'Roberto Guerra';
 
 const NEW_FILE_NAME = 'esquema.json';
 const EXAMPLE_FILE_NAME = 'pedido.json';
 const EMPTY_DOCUMENT: JsgDocument = { fields: [], rules: [], ui: {}, definitions: [], rootKeywords: {} };
-const EXAMPLE_DOCUMENT: JsgDocument = {
+// Con las etiquetas ya en los títulos, para que al volver a abrirlo no parezca cambiado.
+const EXAMPLE_DOCUMENT: JsgDocument = moveLabelsToTitles({
   fields: ORDER_FIELDS,
   rules: ORDER_RULES,
   ui: ORDER_UI,
   definitions: ORDER_DEFINITIONS,
   rootKeywords: {},
-};
+});
 
 @Component({
   selector: 'app-root',
@@ -64,19 +66,9 @@ export class AppComponent {
   // 3. Variables públicas
   @ViewChild(JsonSchemaGeneratorComponent) generator?: JsonSchemaGeneratorComponent;
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
-  /** Plantilla mínima para usar el generador. */
-  readonly templateCode = `<jsg-json-schema-generator
-  [(fields)]="fields"
-  [(rules)]="rules"
-  [(definitions)]="definitions"
-  [definitionFiles]="definitionFiles"
-  [definitionUses]="definitionUses"
-  (definitionOpen)="openDefinition($event)"
-  [(ui)]="ui"
-  [(rootKeywords)]="rootKeywords"
-  [(todo)]="todo"
-  [uiProperties]="uiProperties"
-  (schemaChange)="schema = $event"></jsg-json-schema-generator>`;
+  /** Nombre, descripción y versión de la aplicación, para Acerca de. */
+  readonly appInfo = desktopPackage;
+  readonly author = AUTHOR;
   /** Ficheros abiertos, en el orden en que se han abierto. Siempre hay alguno. */
   files: SchemaFile[] = [];
   /** El que se está editando. */
@@ -89,26 +81,21 @@ export class AppComponent {
   readonly uiProperties: JsgUiProperty[] = EXAMPLE_UI_PROPERTIES;
   /** El mapa enseña lo oculto en el formulario. No se recuerda: al abrir la aplicación se ve todo. */
   showHidden = true;
+  /** Ver > Modo oscuro. Se recuerda para la próxima vez. */
+  isDark = loadDarkMode();
   /** Diálogo abierto, o null. */
   openDialog: ShowcaseDialog | null = null;
   readonly dialogTitles: Record<ShowcaseDialog, string> = {
-    usage: 'Cómo se usa en tu plantilla',
-    events: 'Eventos que recibe tu aplicación',
     help: 'Ayuda',
+    about: 'Acerca de',
     todos: 'Pendientes de los ficheros abiertos',
   };
   /** Lo pendiente de los ficheros abiertos que tienen algo, como estaba al abrir su lista. */
   fileTodos: FileTodos[] = [];
-  /** Últimos eventos del generador, del más reciente al más antiguo. */
-  events: GeneratorEvent[] = [];
   /** Los ficheros abiertos están guardados en el navegador: al cerrar no se pierde nada. */
   isRemembered = true;
   /** Menú de la barra que está abierto (por su texto), o null. */
   openMenu: string | null = null;
-  /** Texto con el que `openMenu` indica que está abierto el selector de ficheros. */
-  readonly filesMenu = 'Ficheros abiertos';
-  /** Texto con el que se filtra la lista del selector de ficheros. */
-  fileFilter = '';
   /** Hay una operación con ficheros en marcha: no se empieza otra, ni se cambia de fichero, hasta que acabe. */
   isBusy = false;
   /** Por qué ha fallado la última operación con un fichero, o null. */
@@ -116,17 +103,16 @@ export class AppComponent {
   /** Aplicación de escritorio. En el navegador no existe, y los ficheros se suben y se descargan. */
   readonly desktop = (window as unknown as { jsonSchemaDesktop?: DesktopBridge }).jsonSchemaDesktop;
 
-  /** Opciones de Ver: cuánto ocupa el JSON Schema. */
+  /** Opciones de Ver: cuánto ocupa el panel de abajo, con los archivos y el JSON Schema. */
   readonly schemaViewItems: [Parameters<JsonSchemaGeneratorComponent['showSchema']>[0], string][] = [
-    ['full', 'JSON Schema: todo el alto'],
-    ['half', 'JSON Schema: mitad'],
-    ['hidden', 'JSON Schema: oculto'],
+    ['full', 'Panel de abajo: todo el alto'],
+    ['half', 'Panel de abajo: mitad'],
+    ['hidden', 'Panel de abajo: oculto'],
   ];
   /** Para mostrar ⌘ o Ctrl en los atajos. */
   readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   // 4. Variables privadas
-  private lastEventId = 0;
   /**
    * Los demás ficheros y los nombres de las definiciones como estaban al empezar a editar este. Al renombrar una se
    * parte siempre de ahí: si se partiera de cada letra escrita, se podría pasar por el nombre de otra definición.
@@ -150,16 +136,6 @@ export class AppComponent {
     } else {
       this.addFile(EXAMPLE_FILE_NAME, EXAMPLE_DOCUMENT);
     }
-  }
-
-  /** Al abrir el selector de ficheros se puede escribir directamente. */
-  @ViewChild('fileFilterInput') set fileFilterInput(input: ElementRef<HTMLInputElement> | undefined) {
-    input?.nativeElement.focus();
-  }
-
-  /** Ficheros abiertos cuyo nombre contiene el texto del filtro. */
-  get filteredFiles(): SchemaFile[] {
-    return this.files.filter((file) => containsText(file.name, this.fileFilter));
   }
 
   /** Ficheros que han cambiado al renombrar una definición de otro y están sin guardar. */
@@ -234,15 +210,15 @@ export class AppComponent {
           },
           { type: 'separator' },
           { label: 'Pendientes (to-do)…', click: () => this.showTodos() },
+          { type: 'separator' },
+          { label: 'Modo oscuro', type: 'checkbox', checked: this.isDark, click: () => this.toggleDarkMode() },
         ],
       },
       {
         label: 'Ayuda',
         submenu: [
-          { label: 'Cómo se usa', click: () => (this.openDialog = 'usage') },
-          { label: 'Eventos', click: () => (this.openDialog = 'events') },
-          { type: 'separator' },
           { label: 'Ayuda', click: () => (this.openDialog = 'help') },
+          { label: 'Acerca de', click: () => (this.openDialog = 'about') },
         ],
       },
     ];
@@ -261,7 +237,6 @@ export class AppComponent {
 
   toggleMenu(label: string): void {
     this.openMenu = this.openMenu === label ? null : label;
-    this.fileFilter = '';
   }
 
   /** Con un menú abierto, pasar el ratón por otro lo abre, como en una barra de menús normal. */
@@ -269,6 +244,12 @@ export class AppComponent {
     if (this.openMenu) {
       this.openMenu = label;
     }
+  }
+
+  toggleDarkMode(): void {
+    this.isDark = !this.isDark;
+    applyTheme(this.isDark);
+    saveDarkMode(this.isDark);
   }
 
   runMenuItem(item: ShowcaseMenuItem): void {
@@ -346,7 +327,7 @@ export class AppComponent {
     });
   }
 
-  /** Cierra un fichero desde el selector, que sigue abierto para poder cerrar otros. */
+  /** Cierra un fichero desde el panel Archivos. */
   async closeListedFile(file: SchemaFile): Promise<void> {
     await this.runFileTask(() => this.closeFile(file));
   }
@@ -375,23 +356,9 @@ export class AppComponent {
     }
   }
 
-  onFileFilter(event: Event): void {
-    this.fileFilter = (event.target as HTMLInputElement).value;
-  }
-
-  /** Con Enter se abre el primero de los que se ven, si se ha escrito algo. */
-  selectFirstFile(): void {
-    const [firstFile] = this.filteredFiles;
-    if (firstFile && this.fileFilter.trim()) {
-      this.selectFile(firstFile.id);
-    }
-  }
-
   /** Pasa a editar otro de los ficheros abiertos. */
-  selectFile(fileId: number): void {
-    const file = this.files.find((candidate) => candidate.id === fileId);
-    if (file && !this.isBusy) {
-      this.openMenu = null;
+  selectFile(file: SchemaFile): void {
+    if (!this.isBusy) {
       this.activate(file);
     }
   }
@@ -429,34 +396,16 @@ export class AppComponent {
   }
 
   /** Guarda en el fichero abierto un cambio que ha hecho el usuario en el generador. */
-  onDocumentChange(output: string, changes: Partial<JsgDocument>): void {
+  onDocumentChange(changes: Partial<JsgDocument>): void {
     this.file.document = { ...this.file.document, ...changes };
     if (changes.definitions) {
       this.renameInLinkedFiles();
     }
     this.remember();
-    this.log(output, Object.values(changes)[0]);
-  }
-
-  log(output: string, payload: unknown): void {
-    const event: GeneratorEvent = { id: ++this.lastEventId, output, payload: JSON.stringify(payload) };
-    this.events = [event, ...this.events].slice(0, MAX_EVENTS);
   }
 
   closeRenameNotice(): void {
     this.renamedFiles = [];
-  }
-
-  trackEvent(_index: number, event: GeneratorEvent): number {
-    return event.id;
-  }
-
-  trackFile(_index: number, file: SchemaFile): number {
-    return file.id;
-  }
-
-  hasUnsavedChanges(file: SchemaFile): boolean {
-    return hasUnsavedChanges(file);
   }
 
   /** Hace una operación con ficheros, si no hay otra en marcha, y enseña el error si falla. */

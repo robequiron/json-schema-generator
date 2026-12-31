@@ -27,62 +27,6 @@
     </div>
   </nav>
   <input #fileInput type="file" accept=".json,application/json" multiple hidden (change)="onFilesSelected($event)">
-  <h1>JSON Schema <small>generador 2020-12</small></h1>
-  <!-- Selector de ficheros abiertos. Es propio porque un <select> no admite un botón en cada opción. -->
-  <div class="files" (click)="$event.stopPropagation()">
-    <button
-      type="button"
-      class="files__current"
-      aria-label="Ficheros abiertos"
-      [attr.aria-expanded]="openMenu === filesMenu"
-      [disabled]="isBusy"
-      [title]="file.path || 'Cambiar de fichero'"
-      (click)="toggleMenu(filesMenu)"
-    >
-      <span class="files__name">{{ file.name }}</span>
-      <span class="files__unsaved" *ngIf="hasUnsavedChanges(file)">● sin guardar</span>
-      <i class="pi pi-chevron-down" aria-hidden="true"></i>
-    </button>
-    <ul class="files__list" *ngIf="openMenu === filesMenu">
-      <li class="files__filter">
-        <input
-          #fileFilterInput
-          type="text"
-          placeholder="Filtrar…"
-          aria-label="Filtrar los ficheros"
-          [value]="fileFilter"
-          (input)="onFileFilter($event)"
-          (keydown.enter)="selectFirstFile()"
-        >
-      </li>
-      <li class="files__empty" *ngIf="!filteredFiles.length">Ningún fichero contiene ese texto</li>
-      <li *ngFor="let option of filteredFiles; trackBy: trackFile" [class.files__item--active]="option === file">
-        <button
-          type="button"
-          class="files__option"
-          [attr.aria-current]="option === file"
-          [disabled]="isBusy"
-          [title]="option.path || option.name"
-          (click)="selectFile(option.id)"
-        >
-          <span class="files__name">{{ option.name }}</span>
-          <span class="files__unsaved" *ngIf="hasUnsavedChanges(option)">● sin guardar</span>
-        </button>
-        <button
-          type="button"
-          class="files__close"
-          title="Cerrar. No borra el fichero del ordenador"
-          [attr.aria-label]="'Cerrar ' + option.name"
-          [disabled]="isBusy"
-          (click)="closeListedFile(option)"
-        >
-          <i class="pi pi-times" aria-hidden="true"></i>
-        </button>
-      </li>
-    </ul>
-  </div>
-  <span class="spacer"></span>
-  <span class="status">&#64;robequiron/json-schema-generator</span>
 </header>
 
 <p class="file-error" role="alert" *ngIf="fileError">
@@ -101,6 +45,7 @@
 
 <main>
   <jsg-json-schema-generator
+    #generatorView
     [fields]="file.document.fields"
     [rules]="file.document.rules"
     [definitions]="file.document.definitions"
@@ -111,20 +56,32 @@
     [todo]="file.document.todo ?? ''"
     [uiProperties]="uiProperties"
     [showHidden]="showHidden"
-    (fieldsChange)="onDocumentChange('fieldsChange', { fields: $event })"
-    (rulesChange)="onDocumentChange('rulesChange', { rules: $event })"
-    (definitionsChange)="onDocumentChange('definitionsChange', { definitions: $event })"
+    [darkMode]="isDark"
+    (fieldsChange)="onDocumentChange({ fields: $event })"
+    (rulesChange)="onDocumentChange({ rules: $event })"
+    (definitionsChange)="onDocumentChange({ definitions: $event })"
     (definitionOpen)="openDefinition($event)"
-    (uiChange)="onDocumentChange('uiChange', { ui: $event })"
-    (rootKeywordsChange)="onDocumentChange('rootKeywordsChange', { rootKeywords: $event })"
-    (todoChange)="onDocumentChange('todoChange', { todo: $event })"
-    (schemaChange)="log('schemaChange', $event)"></jsg-json-schema-generator>
+    (uiChange)="onDocumentChange({ ui: $event })"
+    (rootKeywordsChange)="onDocumentChange({ rootKeywords: $event })"
+    (todoChange)="onDocumentChange({ todo: $event })">
+    <app-file-panel
+      jsgBottomStart
+      [files]="files"
+      [activeFile]="file"
+      [isBusy]="isBusy"
+      [isOpen]="generatorView.schemaView !== 'hidden'"
+      (panelToggle)="generatorView.toggleSchema()"
+      (fileSelect)="selectFile($event)"
+      (fileClose)="closeListedFile($event)"
+    ></app-file-panel>
+  </jsg-json-schema-generator>
 </main>
 
 <div class="overlay" *ngIf="openDialog" (click)="closeDialog()">
   <div
     class="overlay__panel"
     [class.overlay__panel--help]="openDialog === 'help'"
+    [class.overlay__panel--about]="openDialog === 'about'"
     role="dialog"
     aria-modal="true"
     aria-labelledby="dialog-title"
@@ -138,7 +95,17 @@
     </header>
     <app-help-manual *ngIf="openDialog === 'help'"></app-help-manual>
     <div class="overlay__body" *ngIf="openDialog !== 'help'">
-      <pre *ngIf="openDialog === 'usage'">{{ templateCode }}</pre>
+      <div class="about" *ngIf="openDialog === 'about'">
+        <img src="assets/icon.svg" alt="" width="72" height="72">
+        <h2>{{ appInfo.productName }}</h2>
+        <p>{{ appInfo.description }}</p>
+        <dl>
+          <dt>Versión</dt>
+          <dd>{{ appInfo.version }}</dd>
+          <dt>Autor</dt>
+          <dd>{{ author }}</dd>
+        </dl>
+      </div>
       <ng-container *ngIf="openDialog === 'todos'">
         <p class="hint" *ngIf="!fileTodos.length">
           No hay nada pendiente. Para apuntar algo, selecciona una propiedad y escribe en Pendiente (to-do), al final del panel.
@@ -154,15 +121,6 @@
             </li>
           </ul>
         </section>
-      </ng-container>
-      <ng-container *ngIf="openDialog === 'events'">
-        <p class="hint" *ngIf="!events.length">Edita una propiedad para ver los eventos.</p>
-        <ol class="events" *ngIf="events.length">
-          <li *ngFor="let event of events; trackBy: trackEvent">
-            <strong>{{ event.output }}</strong>
-            <code [title]="event.payload">{{ event.payload }}</code>
-          </li>
-        </ol>
       </ng-container>
     </div>
   </div>

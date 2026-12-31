@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostBinding, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { JsgDefinitionFile, JsgDefinitionLocation, JsgDefinitionUse } from '../../models/definition-file.model';
@@ -45,6 +45,8 @@ export class JsonSchemaGeneratorComponent implements OnChanges, OnDestroy {
   @Input() uiProperties: JsgUiProperty[] | null = [];
   /** El mapa enseña lo oculto en el formulario (`marksHidden`). Con false lo quita del mapa, pero sigue en el esquema. */
   @Input() showHidden = true;
+  /** Colores del modo oscuro. La aplicación tiene que cargar además un tema oscuro de PrimeNG. */
+  @HostBinding('class.jsg-dark') @Input() darkMode = false;
 
   // 2. Outputs
   /** Propiedades actualizadas, en cada cambio del usuario. */

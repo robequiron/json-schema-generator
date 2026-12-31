@@ -1,4 +1,44 @@
 // Mismos estilos generales que la demo de json-map.
+// Colores de la aplicación. Los del generador los pone él, con [darkMode].
+:root {
+  --app-text: #1e293b;
+  --app-label: #475569;
+  --app-muted: #64748b;
+  --app-faint: #94a3b8;
+  --app-border: #cbd5e1;
+  --app-soft: #e2e8f0;
+  --app-hover: #f1f5f9;
+  --app-subtle: #f8fafc;
+  --app-surface: #fff;
+  --app-danger: #b91c1c;
+  --app-danger-background: #fee2e2;
+  --app-notice: #065f46;
+  --app-notice-background: #ecfdf5;
+  --app-link: #1d4ed8;
+  --app-selected: #dbeafe;
+}
+
+// Modo oscuro, a juego con el tema lara-dark-blue de PrimeNG. La clase la pone theme.utils.ts.
+.app-dark {
+  color-scheme: dark;
+
+  --app-text: #e5e7eb;
+  --app-label: #cbd5e1;
+  --app-muted: #9ca3af;
+  --app-faint: #7b8794;
+  --app-border: #274060;
+  --app-soft: #16304f;
+  --app-hover: #10253f;
+  --app-subtle: #0a1a30;
+  --app-surface: #071426;
+  --app-danger: #fca5a5;
+  --app-danger-background: #3f1d22;
+  --app-notice: #a7f3d0;
+  --app-notice-background: #12382f;
+  --app-link: #93c5fd;
+  --app-selected: #1e3a5f;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -12,8 +52,8 @@ body {
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
-  color: #1e293b;
-  background: #e2e8f0;
+  color: var(--app-text);
+  background: var(--app-soft);
 }
 
 code,

@@ -24,22 +24,38 @@
 
 // Las definiciones, en verde.
 :host ::ng-deep .jm-node--definition {
-  @include node-color(#ecfdf5, #10b981, #065f46);
+  @include node-color(
+    var(--jsg-definition-background, #ecfdf5),
+    var(--jsg-definition-border, #10b981),
+    var(--jsg-definition-text, #065f46)
+  );
 }
 
 // Las referencias ($ref), en azul claro. El nodo del esquema es de un azul liso más fuerte.
 :host ::ng-deep .jm-node--reference {
-  @include node-color(#e0f2fe, #0284c7, #075985);
+  @include node-color(
+    var(--jsg-reference-background, #e0f2fe),
+    var(--jsg-reference-border, #0284c7),
+    var(--jsg-reference-text, #075985)
+  );
 }
 
 // Lo oculto en el formulario, en marrón.
 :host ::ng-deep .jm-node--hidden {
-  @include node-color(#f5ebe0, #8b5e34, #5c3a1e);
+  @include node-color(
+    var(--jsg-hidden-background, #f5ebe0),
+    var(--jsg-hidden-border, #8b5e34),
+    var(--jsg-hidden-text, #5c3a1e)
+  );
 }
 
 // Lo obsoleto, en rojo y tachado, para que no se confunda con un error, que no va tachado.
 :host ::ng-deep .jm-node--deprecated {
-  @include node-color(#fef2f2, #ef4444, #b91c1c);
+  @include node-color(
+    var(--jsg-error-background, #fef2f2),
+    var(--jsg-error-border, #ef4444),
+    var(--jsg-error-text, #b91c1c)
+  );
 
   .jm-node__label {
     text-decoration: line-through;

@@ -26,8 +26,27 @@ const REVEAL_MARGIN = 48;
 /** Nodos que no son un campo: el esquema completo y el que agrupa las definiciones. */
 const FIXED_NODE_IDS: (string | null)[] = [MAP_ROOT_ID, MAP_DEFINITIONS_ID];
 
-/** Color de las propiedades a las que afecta una regla. */
-const RULE_THEME: JmMapConfig['theme'] = { internalBackground: '#f5f3ff', internalBorder: '#8b5cf6', internalText: '#5b21b6' };
+/**
+ * Colores del mapa. Son variables para que cambien con el modo oscuro (`_theme.scss`); los del modo claro son los de
+ * json-map, menos `internal`, que aquí son las propiedades a las que afecta una regla.
+ */
+const MAP_THEME: JmMapConfig['theme'] = {
+  background: 'var(--jsg-map-background, #f8fafc)',
+  nodeBackground: 'var(--jsg-surface, #ffffff)',
+  nodeBorder: 'var(--jsg-map-line, #94a3b8)',
+  nodeText: 'var(--jsg-text, #1e293b)',
+  lineColor: 'var(--jsg-map-line, #94a3b8)',
+  labelColor: 'var(--jsg-text-muted, #64748b)',
+  toggleBackground: 'var(--jsg-surface, #ffffff)',
+  actionBackground: 'var(--jsg-surface, #ffffff)',
+  actionBorder: 'var(--jsg-map-line, #94a3b8)',
+  actionIcon: 'var(--jsg-label, #475569)',
+  errorBackground: 'var(--jsg-error-background, #fee2e2)',
+  matchBackground: 'var(--jsg-match-background, #fef3c7)',
+  internalBackground: 'var(--jsg-rule-background, #f5f3ff)',
+  internalBorder: 'var(--jsg-rule-border, #8b5cf6)',
+  internalText: 'var(--jsg-rule-text, #5b21b6)',
+};
 
 const ADD_ACTION: JmNodeAction = { name: 'add', icon: 'pi pi-plus', title: 'Añadir propiedad' };
 const CONVERT_ACTION: JmNodeAction = { name: 'convertToDefinition', icon: 'pi pi-link', title: 'Convertir en definición' };
@@ -50,7 +69,7 @@ export class FieldMapComponent implements OnInit, OnDestroy {
    * mismo nodo principal, se cambian sus hijos y se renueva `mapConfig`, que hace que se dibuje de nuevo.
    */
   mapRoot = createMapRoot();
-  mapConfig: JmMapConfig = { theme: RULE_THEME };
+  mapConfig: JmMapConfig = { theme: MAP_THEME };
   /** Conversión de la que se avisa. Al cerrar el aviso se conserva, para que no se quede vacío mientras desaparece. */
   conversion: DefinitionConversion | null = null;
   isConversionOpen = false;

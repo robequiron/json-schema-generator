@@ -10,7 +10,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         text:
           'Con esta aplicación se crea un JSON Schema sin escribirlo a mano: se dibuja en el mapa y se rellena ' +
           'en un formulario.',
-        image: { file: 'pantalla.png', caption: 'El mapa a la izquierda, el detalle a la derecha y el JSON Schema abajo.' },
+        image: { file: 'pantalla.png', caption: 'El mapa a la izquierda, el detalle a la derecha y, abajo, los archivos y el JSON Schema.', width: 1300 },
       },
       {
         heading: 'Crear un esquema',
@@ -68,8 +68,12 @@ export const HELP_SECTIONS: HelpSection[] = [
     blocks: [
       {
         text:
-          'Puedes tener varios ficheros abiertos. El selector de la barra de arriba sirve para pasar de uno a ' +
-          'otro y señala los que están **sin guardar**. Si hay muchos, escribe parte del nombre para filtrarlos.',
+          'Puedes tener varios ficheros abiertos. Están abajo a la izquierda, en el panel **Archivos**: pulsa uno para ' +
+          'editarlo. También señala los que están **sin guardar**. Si hay muchos, escribe parte del nombre para filtrarlos.',
+        notes: [
+          'Pulsa el título **Archivos** para abrir o cerrar el panel de abajo.',
+          'Con el panel cerrado se ve el nombre del que estás editando. Un **●** al lado indica que está sin guardar.',
+        ],
       },
       {
         heading: 'Menú Archivo',
@@ -83,11 +87,10 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         heading: 'Cerrar un fichero',
-        steps: ['Abre el selector de ficheros de la barra de arriba.', 'Pulsa la **✕** del que quieras quitar.'],
+        steps: ['Abre el panel **Archivos**, abajo a la izquierda.', 'Pulsa la **✕** del que quieras quitar.'],
         notes: [
-          'Se quita del selector y de los que se recuerdan. El fichero del ordenador no se borra.',
+          'Se quita de la lista y de los que se recuerdan. El fichero del ordenador no se borra.',
           'Si tiene cambios sin guardar, se muestra ese fichero y se pregunta antes de cerrarlo.',
-          'El selector sigue abierto, para poder cerrar varios seguidos.',
           'Al cerrar el último, queda un esquema vacío.',
         ],
       },
@@ -913,15 +916,31 @@ export const HELP_SECTIONS: HelpSection[] = [
     blocks: [
       {
         text:
-          'El panel de abajo enseña el esquema que se va a guardar y se actualiza con cada cambio. Los iconos ' +
+          'El panel de abajo, a la derecha de los archivos, enseña el esquema que se va a guardar y se actualiza con cada cambio. Los iconos ' +
           'de su barra lo ponen a todo el alto, a la mitad o lo ocultan.',
       },
       {
         notes: [
+          'El tamaño del panel también se elige en el menú **Ver**.',
           'Pulsa una clave para abrir el formulario de esa propiedad.',
           'Al pasar el ratón por una línea salen los botones para copiar su valor o su ruta. En la primera, se ' +
             'copia el esquema completo.',
         ],
+      },
+    ],
+  },
+  {
+    id: 'aspecto-version',
+    title: 'Modo oscuro y versión',
+    blocks: [
+      {
+        heading: 'Modo oscuro',
+        text: 'Elige **Ver > Modo oscuro** para ponerlo o quitarlo. Se recuerda para la próxima vez.',
+        image: { file: 'modo-oscuro.png', caption: 'La aplicación en modo oscuro.', width: 1300 },
+      },
+      {
+        heading: 'Versión',
+        text: 'La versión y el autor están en **Ayuda > Acerca de**.',
       },
     ],
   },

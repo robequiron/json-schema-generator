@@ -1,18 +1,66 @@
-// Colores y botones de json-map, compartidos por los componentes.
-$text: #1e293b;
-$text-muted: #64748b;
-$label: #475569;
-$border: #cbd5e1;
-$border-soft: #e2e8f0;
-$hover: #f1f5f9;
+// Colores y botones de json-map, compartidos por los componentes. Cada color es una variable CSS con el valor del modo claro;
+// los del modo oscuro los pone `dark-colors`.
+$surface: var(--jsg-surface, #fff);
+$subtle: var(--jsg-subtle, #f8fafc);
+$text: var(--jsg-text, #1e293b);
+$text-muted: var(--jsg-text-muted, #64748b);
+$label: var(--jsg-label, #475569);
+$border: var(--jsg-border, #cbd5e1);
+$border-soft: var(--jsg-border-soft, #e2e8f0);
+$hover: var(--jsg-hover, #f1f5f9);
 $primary: var(--primary-color, #3b82f6);
+$danger: var(--jsg-error-text, #b91c1c);
+$warning: var(--jsg-warning-text, #b45309);
+
+// Modo oscuro, a juego con el tema lara-dark-blue de PrimeNG. Incluye los del visor JSON (--jv-).
+@mixin dark-colors {
+  color-scheme: dark;
+
+  --jsg-surface: #071426;
+  --jsg-subtle: #0a1a30;
+  --jsg-text: #e5e7eb;
+  --jsg-text-muted: #9ca3af;
+  --jsg-label: #cbd5e1;
+  --jsg-border: #274060;
+  --jsg-border-soft: #16304f;
+  --jsg-hover: #10253f;
+  --jsg-map-background: #040d19;
+  --jsg-map-line: #64748b;
+
+  --jsg-error-text: #fca5a5;
+  --jsg-error-background: #3f1d22;
+  --jsg-error-border: #ef4444;
+  --jsg-warning-text: #fcd34d;
+  --jsg-warning-background: #3a2e12;
+  --jsg-warning-border: #b45309;
+  --jsg-rule-text: #ddd6fe;
+  --jsg-rule-background: #2e2557;
+  --jsg-rule-border: #8b5cf6;
+  --jsg-definition-text: #a7f3d0;
+  --jsg-definition-background: #12382f;
+  --jsg-definition-border: #10b981;
+  --jsg-reference-text: #bae6fd;
+  --jsg-reference-background: #0c3450;
+  --jsg-reference-border: #0ea5e9;
+  --jsg-hidden-text: #ecd3b8;
+  --jsg-hidden-background: #443020;
+  --jsg-hidden-border: #b07d4f;
+  --jsg-match-background: #5c4510;
+
+  --jv-color-key: #c4b5fd;
+  --jv-color-string: #86efac;
+  --jv-color-number: #93c5fd;
+  --jv-color-boolean: #fdba74;
+  --jv-color-warning: #fbbf24;
+  --jv-color-hover: rgb(255 255 255 / 0.05);
+}
 
 @mixin button {
   padding: 5px 10px;
   font: inherit;
   color: $text;
   cursor: pointer;
-  background: #fff;
+  background: $surface;
   border: 1px solid $border;
   border-radius: 6px;
 
@@ -105,6 +153,10 @@ $primary: var(--primary-color, #3b82f6);
           }
         }
       }
+    }
+
+    .p-checkbox-box:not(.p-highlight) {
+      border-color: $border;
     }
 
     .p-checkbox-label {
@@ -224,7 +276,7 @@ $primary: var(--primary-color, #3b82f6);
   }
 
   .warning {
-    color: #b45309;
+    color: $warning;
   }
 
   .cancel,
@@ -234,7 +286,7 @@ $primary: var(--primary-color, #3b82f6);
   }
 
   .confirm {
-    color: #fff;
+    color: var(--primary-color-text, #fff);
     background: $primary;
     border-color: $primary;
 

@@ -85,6 +85,7 @@ Se pueden poner varios generadores en la misma página: cada uno tiene sus propi
 | `todo` | `string \| null` | `''` | Lo [pendiente](#pendientes) del esquema en general. Lo de cada campo va dentro de su propiedad, en `todo` |
 | `uiProperties` | `JsgUiProperty[] \| null` | `[]` | [Propiedades personalizadas](#propiedades-personalizadas-x-ui) que se pueden configurar en la raíz y en cada campo |
 | `showHidden` | `boolean` | `true` | El mapa enseña lo [oculto en el formulario](#mapa-de-propiedades). Con `false` lo quita del mapa, pero no del esquema |
+| `darkMode` | `boolean` | `false` | Usa los colores del [modo oscuro](#modo-oscuro) |
 
 ### Outputs
 
@@ -158,6 +159,30 @@ Al guardar, `keepOriginalStyle(esquema, original)` mantiene el orden de las clav
 Los colores y las medidas son los de json-map. El tipo de letra de los paneles es el de la aplicación, y el azul principal
 es el del tema de PrimeNG (`--primary-color`). La vista previa usa además las variables `--jv-*` de
 `@robequiron/json-viewer`.
+
+### Modo oscuro
+
+Con `[darkMode]="true"` el mapa, los paneles, los avisos y el JSON Schema se ven en oscuro. Los campos los dibuja PrimeNG, así que la
+aplicación tiene que cargar además uno de sus temas oscuros, como `lara-dark-blue`, en lugar del claro. El showcase lo hace en
+`projects/showcase/src/app/theme.utils.ts`: `angular.json` compila los dos temas y se carga el que toca.
+
+Los colores son variables CSS (`--jsg-surface`, `--jsg-text`, `--jsg-border`…) y están todos en `_theme.scss`.
+
+### Contenido propio junto al JSON Schema
+
+Lo que se ponga dentro del componente con `jsgBottomStart` sale en el panel de abajo, a la izquierda del JSON Schema. Si no se pone
+nada, no ocupa sitio. El showcase lo usa para la lista de archivos:
+
+```html
+<jsg-json-schema-generator #generator [(fields)]="fields">
+  <app-file-panel
+    jsgBottomStart
+    [isOpen]="generator.schemaView !== 'hidden'"
+    (panelToggle)="generator.toggleSchema()"></app-file-panel>
+</jsg-json-schema-generator>
+```
+
+Con el panel cerrado solo se ve su barra, de unos 34 píxeles: el contenido debe empezar por su título, y el resto queda oculto.
 
 ## Funciones
 
@@ -671,12 +696,12 @@ todos los controles. Arriba a la izquierda hay una **barra de menús**, la misma
 | --- | --- |
 | **Archivo** | [Nuevo, cargar y guardar](#menú-archivo) y **Cargar ejemplo** (abre el pedido de ejemplo como un fichero nuevo). Se pone en rojo si hay cambios sin guardar |
 | **Editar** | **Añadir propiedad** (en la raíz) y **Añadir definición** |
-| **Ver** | Cuánto ocupa el JSON Schema: **todo el alto**, **mitad** u **oculto**; **Mostrar lo oculto en el formulario**, que lo enseña o lo quita del mapa y al abrir la aplicación está siempre marcada, y **Pendientes (to-do)…**, con lo que falta por hacer en los ficheros abiertos ([explicación](#pendientes)) |
-| **Ayuda** | **Cómo se usa** (la plantilla para usar la librería), **Eventos** (los últimos que recibe la aplicación) y **Ayuda** (el [manual de ayuda](#manual-de-ayuda)) |
+| **Ver** | Cuánto ocupa el panel de abajo, con los archivos y el JSON Schema: **todo el alto**, **mitad** u **oculto**; **Mostrar lo oculto en el formulario**, que lo enseña o lo quita del mapa y al abrir la aplicación está siempre marcada; **Pendientes (to-do)…**, con lo que falta por hacer en los ficheros abiertos ([explicación](#pendientes)), y **Modo oscuro**, que se recuerda para la próxima vez |
+| **Ayuda** | **Ayuda** (el [manual de ayuda](#manual-de-ayuda)) y **Acerca de** (la versión, que es la de `electron/package.json`, y el autor) |
 
 Al pulsar un menú se abre; con uno abierto, pasar el ratón por otro lo abre, como en una aplicación de escritorio. Cada opción enseña su atajo. El modelo está en `projects/showcase/src/app/models/showcase-menu.model.ts` y las opciones en el getter `menus` de `app.component.ts`.
 
-Al lado, un selector tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro. Arriba tiene un filtro por nombre, y con Enter se abre el primero de la lista.
+Abajo a la izquierda, al lado del JSON Schema, el panel **Archivos** tiene los ficheros abiertos, señala los que tienen cambios sin guardar y sirve para pasar de uno a otro. Arriba tiene un filtro por nombre, y con Enter se abre el primero de la lista. Su título abre y cierra el panel de abajo. Cerrado, enseña el nombre del que se está editando, con un ● si tiene cambios sin guardar. Está en `projects/showcase/src/app/file-panel/`.
 
 Las propiedades `x-ui` del showcase son las que entiende Widget Generator. Están en
 `projects/showcase/src/app/ui-properties.example.ts`: para añadir otra, se pone un bloque más en esa lista.
@@ -728,8 +753,8 @@ Es un cuadro de diálogo con un índice y una sección para cada parte de la apl
 
 ### Varios ficheros abiertos
 
-- Cada fichero nuevo o cargado se añade al selector, sin cerrar los que había. **Cargar JSON…** permite elegir varios a la vez.
-- En el selector, la **✕** de cada fichero lo cierra: lo quita de la lista y del `localStorage`, y no borra nada del ordenador. Si
+- Cada fichero nuevo o cargado se añade al panel **Archivos**, sin cerrar los que había. **Cargar JSON…** permite elegir varios a la vez.
+- En el panel **Archivos**, la **✕** de cada fichero lo cierra: lo quita de la lista y del `localStorage`, y no borra nada del ordenador. Si
   tiene cambios sin guardar, se muestra y se pregunta antes. La lista sigue abierta para cerrar otros, y al cerrar el último
   queda un esquema vacío.
 - Las definiciones de los demás ficheros abiertos se pueden elegir en una referencia. **Editar la definición** pasa a su
@@ -757,7 +782,7 @@ El JSON es el JSON Schema que se está editando.
 | **Cargar JSON…** | Ctrl/⌘ + O | Elige uno o varios ficheros y los abre | Igual |
 | **Guardar** | Ctrl/⌘ + S | Escribe en el fichero abierto. Si es nuevo, pregunta dónde | Lo descarga |
 | **Guardar como…** | Ctrl/⌘ + Mayús + S | Pregunta dónde y sigue con ese fichero | Lo descarga |
-| **Cerrar fichero** | Ctrl/⌘ + Mayús + W | Cierra el que se está editando y lo quita del selector. No borra nada del ordenador | Igual, sin atajo |
+| **Cerrar fichero** | Ctrl/⌘ + Mayús + W | Cierra el que se está editando y lo quita del panel **Archivos**. No borra nada del ordenador | Igual, sin atajo |
 
 - Los atajos los recoge la propia página, también en la aplicación de escritorio, cuyo menú nativo ya solo tiene Edición, Ver y Ventana (y Salir en Windows y Linux).
 - Con cambios sin guardar, pregunta antes de cerrar el fichero. En la aplicación de escritorio se puede guardar, no guardar o cancelar.
