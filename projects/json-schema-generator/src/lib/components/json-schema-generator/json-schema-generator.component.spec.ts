@@ -624,6 +624,23 @@ describe('JsonSchemaGeneratorComponent', () => {
     expect(query('jsg-field-detail .more').offsetHeight).toBeGreaterThan(0);
   });
 
+  it('marca y desmarca un campo como identificador', () => {
+    const getPrice = () => emittedSchemas[emittedSchemas.length - 1].properties?.['precio'];
+    const checkbox = 'jsg-field-detail p-checkbox[formcontrolname=isIdentifier] .p-checkbox-box';
+    setFields([LOADED_FIELDS[0]]);
+    clickNode('precio');
+    click(checkbox);
+    expect(getPrice()).toEqual({ type: 'number', 'x-identifier': true });
+    expect(query('jsg-field-detail .toggle').textContent).toContain('1 en uso');
+    // Con varios tipos, la marca se queda en el campo y no pasa a sus opciones.
+    setType('oneOf');
+    expect(getPrice()).toEqual({ oneOf: [{ type: 'number' }, { type: 'string' }], 'x-identifier': true });
+    setType('number');
+    expect(getPrice()).toEqual({ type: 'number', 'x-identifier': true });
+    click(checkbox);
+    expect(getPrice()).toEqual({ type: 'number' });
+  });
+
   describe('varios tipos', () => {
     const getSchema = () => emittedSchemas[emittedSchemas.length - 1].properties?.['nombre'];
 

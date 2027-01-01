@@ -84,6 +84,7 @@ export function convertToOptions(field: JsgField): Partial<JsgField> {
     deprecated: undefined,
     readOnly: undefined,
     writeOnly: undefined,
+    isIdentifier: undefined,
     ui: undefined,
     todo: undefined,
   };
@@ -113,8 +114,21 @@ export function convertFromOptions(field: JsgField, type: JsgFieldType): Partial
   if (!keptOption) {
     return { children: [], rules: undefined };
   }
-  const { id, name, title, required, description, deprecated, readOnly, writeOnly, ui, todo, otherKeywords, ...optionContent } =
-    keptOption;
+  const {
+    id,
+    name,
+    title,
+    required,
+    description,
+    deprecated,
+    readOnly,
+    writeOnly,
+    isIdentifier,
+    ui,
+    todo,
+    otherKeywords,
+    ...optionContent
+  } = keptOption;
   return {
     rules: undefined,
     ...optionContent,
