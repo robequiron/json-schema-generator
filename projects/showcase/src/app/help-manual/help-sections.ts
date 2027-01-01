@@ -209,12 +209,14 @@ export const HELP_SECTIONS: HelpSection[] = [
           '**Solo lectura:** el valor lo pone el sistema y no se debe cambiar, como un identificador.',
           '**Solo escritura:** el valor se envía, pero no se vuelve a enseñar, como una contraseña.',
           '**Obsoleto:** el campo sigue valiendo, pero no se debe usar en configuraciones nuevas.',
+          '**Identificador (x-identifier):** el campo distingue a cada elemento de una lista de objetos, como el número de ' +
+            'cada coche de un tren. Al ver los datos con el visor de JSON, avisa si se repite y no deja cambiarlo en todos a la vez.',
           'Solo lectura y solo escritura se contradicen: marca solo una.',
         ],
       },
       {
         text:
-          'De estas cuatro, Widget Generator solo usa **Obsoleto**. Las demás quedan en el esquema, pero no cambian ' +
+          'De estas opciones, Widget Generator solo usa **Obsoleto**. Las demás quedan en el esquema, pero no cambian ' +
           'el formulario.',
       },
       {

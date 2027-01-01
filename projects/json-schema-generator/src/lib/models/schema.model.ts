@@ -78,4 +78,6 @@ export interface JsgSchema {
   not?: JsgSchema;
   /** Propiedades personalizadas: no son parte de JSON Schema ni afectan a la validación. */
   'x-ui'?: JsgUiValues;
+  /** El campo identifica a su elemento dentro de un array. Tampoco es parte de JSON Schema. */
+  'x-identifier'?: boolean;
 }

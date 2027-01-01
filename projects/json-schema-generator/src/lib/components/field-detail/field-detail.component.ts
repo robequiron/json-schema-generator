@@ -119,6 +119,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     deprecated: new FormControl(false, { nonNullable: true }),
     readOnly: new FormControl(false, { nonNullable: true }),
     writeOnly: new FormControl(false, { nonNullable: true }),
+    isIdentifier: new FormControl(false, { nonNullable: true }),
     minLength: new FormControl<number | null>(null, COUNT_VALIDATORS),
     maxLength: new FormControl<number | null>(null, COUNT_VALIDATORS),
     format: new FormControl<string | null>(null),
@@ -275,7 +276,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
     if (!field) {
       return 0;
     }
-    const optionValues: unknown[] = [field.deprecated, field.readOnly, field.writeOnly];
+    const optionValues: unknown[] = [field.deprecated, field.readOnly, field.writeOnly, field.isIdentifier];
     if (this.selectedType !== 'boolean') {
       optionValues.push(field.examples?.length);
     }
@@ -519,6 +520,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       deprecated: field.deprecated ?? false,
       readOnly: field.readOnly ?? false,
       writeOnly: field.writeOnly ?? false,
+      isIdentifier: field.isIdentifier ?? false,
       minLength: field.minLength ?? null,
       maxLength: field.maxLength ?? null,
       pattern: field.pattern ?? null,
@@ -556,6 +558,7 @@ export class FieldDetailComponent implements OnInit, OnDestroy {
       deprecated: formValue.deprecated || undefined,
       readOnly: formValue.readOnly || undefined,
       writeOnly: formValue.writeOnly || undefined,
+      isIdentifier: formValue.isIdentifier || undefined,
       minLength: formValue.minLength ?? undefined,
       maxLength: formValue.maxLength ?? undefined,
       pattern: formValue.pattern ?? undefined,

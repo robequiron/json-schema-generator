@@ -56,6 +56,23 @@ const EDITABLE_SCHEMA = {
 };
 
 describe('parseJsonSchema', () => {
+  it('lee x-identifier en cualquier tipo, y conserva el que no es true', () => {
+    const { fields, definitions } = expectSameText({
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      properties: {
+        numero: { type: 'integer', 'x-identifier': true },
+        codigo: { 'x-identifier': true, $ref: '#/$defs/codigo' },
+        libre: { 'x-identifier': true, const: 1 },
+        normal: { type: 'string', 'x-identifier': false },
+      },
+      $defs: { codigo: { type: 'string', 'x-identifier': true } },
+    });
+    expect(fields.map((field) => field.isIdentifier)).toEqual([true, true, true, undefined]);
+    expect(fields.map((field) => field.otherKeywords)).toEqual([undefined, undefined, undefined, { 'x-identifier': false }]);
+    expect(definitions[0].isIdentifier).toBeTrue();
+  });
+
   it('lee todo lo que genera el editor, sin dejar nada aparte', () => {
     const { fields, rules, ui, rootKeywords } = expectSameText(EDITABLE_SCHEMA);
     expect(fields.map((field) => field.type)).toEqual(['string', 'string', 'number', 'array', 'array', 'array', 'oneOf']);

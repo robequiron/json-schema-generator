@@ -303,6 +303,7 @@ Las menos usadas están en **Más opciones**, que se despliega pulsando su títu
 | Múltiplo de | `number`, `integer` | `multipleOf` |
 | Texto de ejemplo que se muestra en el JSON Schema | Todos menos `boolean` | `examples`. En un `object` o un `array` se escribe una lista JSON |
 | Solo lectura, solo escritura y obsoleto | Todos | `readOnly`, `writeOnly` y `deprecated` |
+| Identificador | Todos | `x-identifier`: el campo distingue a cada elemento de un array de objetos |
 
 - Las opciones vacías no aparecen en el esquema. Un `0` sí cuenta como valor.
 - Al cambiar el tipo, el esquema solo incluye las opciones del tipo nuevo, y se borran el valor por defecto y los ejemplos.
@@ -311,6 +312,8 @@ Las menos usadas están en **Más opciones**, que se despliega pulsando su títu
 - Una cantidad negativa o con decimales no sale en el esquema, ni un múltiplo que no sea mayor que 0.
 - `format` es informativo: cada validador decide si lo comprueba. En Ajv hace falta el paquete `ajv-formats`.
 - El título, el valor por defecto, los ejemplos y las marcas tampoco cambian qué datos son válidos.
+- `x-identifier` no es de JSON Schema: lo usa `@robequiron/json-viewer`, en versiones posteriores a la 1.5.1. Avisa si el valor
+  se repite en el mismo array, y no deja cambiarlo en todos los elementos a la vez. Fuera de un array no hace nada.
 
 ### Combinación (allOf)
 
@@ -512,7 +515,7 @@ Con un texto de ejemplo y un orden, el campo sale así:
 - Un control vacío no aparece en el esquema. Un `0` sí cuenta como valor.
 - Al cambiar el tipo de un campo se borran sus valores que no son para el tipo nuevo, según `fieldTypes`.
 - Los valores que no están en `uiProperties` no se ven en el panel, pero se conservan y salen en el esquema.
-- Ajv, en su modo estricto, rechaza las palabras que no conoce. Para validar con él, usa `ajv.addVocabulary(['x-ui'])`.
+- Ajv, en su modo estricto, rechaza las palabras que no conoce. Para validar con él, usa `ajv.addVocabulary(['x-ui', 'x-identifier'])`.
 
 ### Pendientes
 

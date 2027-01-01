@@ -60,6 +60,8 @@ export interface JsgField {
   readOnly?: boolean;
   /** Solo se puede escribir, por ejemplo una contraseña. */
   writeOnly?: boolean;
+  /** Identifica a su elemento entre los de un array de objetos. Se copia a `x-identifier` y no afecta a la validación. */
+  isIdentifier?: boolean;
   /** Solo para string. */
   minLength?: number;
   /** Solo para string. */

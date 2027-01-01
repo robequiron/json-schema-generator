@@ -316,6 +316,7 @@ function applyAnnotations(fieldSchema: JsgSchema, field: JsgField): void {
   if (field.deprecated) fieldSchema.deprecated = true;
   if (field.readOnly) fieldSchema.readOnly = true;
   if (field.writeOnly) fieldSchema.writeOnly = true;
+  if (field.isIdentifier) fieldSchema['x-identifier'] = true;
 }
 
 /** Indica si una restricción tiene valor (un 0 cuenta como valor). */

@@ -355,6 +355,10 @@
     <p-checkbox formControlName="readOnly" [binary]="true" label="Solo lectura"></p-checkbox>
     <p-checkbox formControlName="writeOnly" [binary]="true" label="Solo escritura"></p-checkbox>
     <p-checkbox formControlName="deprecated" [binary]="true" label="Obsoleto"></p-checkbox>
+    <p-checkbox formControlName="isIdentifier" [binary]="true" label="Identificador (x-identifier)"></p-checkbox>
+    <p class="hint" *ngIf="fieldForm.controls.isIdentifier.value">
+      Distingue a cada elemento de un array de objetos. El visor de JSON avisa si se repite y no deja cambiarlo en todos a la vez.
+    </p>
   </div>
 
   <p class="hint" *ngIf="otherKeywordNames && !pendingType">

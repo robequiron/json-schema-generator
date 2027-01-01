@@ -18,6 +18,20 @@ describe('buildJsonSchema', () => {
     });
   });
 
+  it('marca un identificador con x-identifier', () => {
+    const number = createTestField({ name: 'numero', type: 'integer', isIdentifier: true });
+    const schema = buildJsonSchema([
+      createTestField({ name: 'coches', type: 'array', itemType: 'object', children: [number, createTestField({ name: 'clase' })] }),
+    ]);
+    expect(schema.properties?.['coches']).toEqual({
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { numero: { type: 'integer', 'x-identifier': true }, clase: { type: 'string' } },
+      },
+    });
+  });
+
   it('incluye solo las opciones del tipo y acepta 0 como valor', () => {
     const schema = buildJsonSchema([
       createTestField({ name: 'texto', minLength: 0, pattern: '', minimum: 3, description: ' Hola ' }),

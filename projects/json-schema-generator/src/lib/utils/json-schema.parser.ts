@@ -13,7 +13,17 @@ import { isSameSchema, keepOriginalStyle } from './schema-compare.utils';
 const SCALAR_TYPES: unknown[] = ['string', 'number', 'integer', 'boolean'];
 
 /** Palabras clave que se leen en cualquier campo, sea del tipo que sea. */
-const COMMON_KEYWORDS = ['title', 'description', 'default', 'examples', 'deprecated', 'readOnly', 'writeOnly', 'x-ui'];
+const COMMON_KEYWORDS = [
+  'title',
+  'description',
+  'default',
+  'examples',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'x-identifier',
+  'x-ui',
+];
 
 /** Límites de un campo, que se llaman igual en el editor y en el esquema, con el tipo de su valor. */
 const LIMIT_TYPES: Partial<Record<JsgFieldType, [keyof JsgField, string][]>> = {
@@ -212,6 +222,7 @@ function readCommonKeywords(schema: JsgKeywords): Partial<JsgField> {
     deprecated: schema['deprecated'] === true || undefined,
     readOnly: schema['readOnly'] === true || undefined,
     writeOnly: schema['writeOnly'] === true || undefined,
+    isIdentifier: schema['x-identifier'] === true || undefined,
     ui: readUi(schema['x-ui']),
   };
 }
